@@ -121,6 +121,8 @@ class ApplicationController extends Controller
 
         $application = Application::create($data);
         $application->load('jobOffer.company', 'profile.user');
+        try { \App\Services\CollaborationNotifier::mirrorJobApplication($application, $request->user()); }
+catch (\Throwable $e) { \Log::warning('mirrorJobApplication: ' . $e->getMessage()); }
 
         try {
             $company = $application->jobOffer->company;
@@ -337,6 +339,8 @@ class ApplicationController extends Controller
         }
 
         $application->transitionTo($data['status']);
+        try { \App\Services\CollaborationNotifier::syncJobApplication($application->fresh()); }
+catch (\Throwable $e) { \Log::warning('syncJobApplication: ' . $e->getMessage()); }
 
         if (array_key_exists('recruiter_notes', $data)) {
             $application->update(['recruiter_notes' => $data['recruiter_notes']]);

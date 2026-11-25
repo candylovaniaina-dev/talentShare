@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers\University;
 
+use App\Http\Controllers\University\Concerns\PublicUrl;
 use App\Models\UniversityConvention;
-use App\Models\UniversityStudent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
-/** P0-23 — Préparation documentaire : conventions de stage tripartites (structure + pièce jointe) */
+/** Emplacement : app/Http/Controllers/University/ConventionController.php */
 class ConventionController extends BaseUniversityController
 {
+    use PublicUrl;
+
     private function rules(int $uid): array
     {
         return [
@@ -32,15 +34,27 @@ class ConventionController extends BaseUniversityController
     public function index(Request $r)
     {
         $uid = $this->uni($r)->id;
-        $rows = UniversityConvention::with(['student:id,full_name,program_id', 'company'])->where('university_id', $uid)
+        $rows = UniversityConvention::with([
+                'student:id,full_name,program_id,user_id,level',
+                'student.program:id,name',
+                'student.user:id,avatar_path',
+                'student.user.professionalProfile:id,user_id,avatar_path',
+                'company',
+            ])->where('university_id', $uid)
             ->when($r->filled('status'), fn ($q) => $q->where('status', $r->query('status')))
             ->orderByDesc('updated_at')->get();
 
         return ['conventions' => $rows->map(fn ($c) => [
             'id' => $c->id, 'title' => $c->title, 'type' => $c->type, 'status' => $c->status,
             'start_date' => optional($c->start_date)->format('Y-m-d'), 'end_date' => optional($c->end_date)->format('Y-m-d'),
+            'started_at' => $c->started_at,
             'academic_tutor' => $c->academic_tutor, 'company_tutor' => $c->company_tutor, 'notes' => $c->notes,
-            'document_path' => $c->document_path, 'student' => $c->student, 'student_id' => $c->student_id,
+            'document_path' => $c->document_path,
+            'student' => $c->student ? [
+                'id' => $c->student->id, 'full_name' => $c->student->full_name, 'level' => $c->student->level,
+                'program' => $c->student->program?->name, 'avatar_url' => $this->studentAvatar($c->student),
+            ] : null,
+            'student_id' => $c->student_id,
             'company_id' => $c->company_id, 'company' => $this->companyCard($c->company), 'updated_at' => $c->updated_at,
         ])];
     }

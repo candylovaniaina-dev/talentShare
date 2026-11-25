@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\ResourceSharingController;
 use App\Http\Controllers\Api\CompanyProposalController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\University\ConventionAccessController; // ✅ AJOUT
 use Illuminate\Support\Facades\Route;
 
 // =============================================
@@ -435,6 +436,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('resources', [\App\Http\Controllers\University\ResourceController::class, 'store']);
             Route::get('resources/needs', [\App\Http\Controllers\University\ResourceController::class, 'needs']);
             Route::get('resources/requests', [\App\Http\Controllers\University\ResourceController::class, 'requests']);
+            // ✅ AJOUT : Détail d'une requête de ressource
+            Route::get('resources/requests/{id}', [\App\Http\Controllers\University\ResourceController::class, 'requestShow'])->whereNumber('id');
+            
             Route::put('resources/requests/{id}', [\App\Http\Controllers\University\ResourceController::class, 'respond']);
             Route::put('resources/{id}', [\App\Http\Controllers\University\ResourceController::class, 'update']);
             Route::delete('resources/{id}', [\App\Http\Controllers\University\ResourceController::class, 'destroy']);
@@ -449,7 +453,14 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('opportunities', [\App\Http\Controllers\University\OpportunityController::class, 'store']);
             Route::put('opportunities/{id}', [\App\Http\Controllers\University\OpportunityController::class, 'update']);
             Route::delete('opportunities/{id}', [\App\Http\Controllers\University\OpportunityController::class, 'destroy']);
-
+Route::get('opportunities/reach', [\App\Http\Controllers\University\OpportunityController::class, 'reach']);
+Route::get('opportunities/{id}/applications', [\App\Http\Controllers\University\OpportunityController::class, 'applications'])->whereNumber('id');
+Route::put('opportunities/{id}/applications/{appId}', [\App\Http\Controllers\University\OpportunityController::class, 'review'])->whereNumber(['id', 'appId']);
+            // ============================================================
+            // BLOC 1 : GESTION DES CONVENTIONS (CRUD Université)
+            // URL : /api/university/conventions/...
+            // Middleware : 'university' (accès réservé aux universités)
+            // ============================================================
             Route::get('conventions', [\App\Http\Controllers\University\ConventionController::class, 'index']);
             Route::post('conventions', [\App\Http\Controllers\University\ConventionController::class, 'store']);
             Route::put('conventions/{id}', [\App\Http\Controllers\University\ConventionController::class, 'update']);
@@ -460,23 +471,41 @@ Route::middleware('auth:sanctum')->group(function () {
             // ✅ AJOUT : Routes pour les diffusions (Broadcasts)
             Route::get('broadcasts', [\App\Http\Controllers\University\BroadcastController::class, 'index']);
             Route::post('broadcasts', [\App\Http\Controllers\University\BroadcastController::class, 'store']);
+            Route::get('student-detect',   [\App\Http\Controllers\University\StudentController::class, 'detect']);
+            Route::get('student-discover', [\App\Http\Controllers\University\StudentController::class, 'discover']);
+            Route::post('student-attach',  [\App\Http\Controllers\University\StudentController::class, 'attach']);
         });
     });
 
     Route::get('academic/directory', [\App\Http\Controllers\University\DirectoryController::class, 'index']);
     Route::get('academic/directory/{id}', [\App\Http\Controllers\University\DirectoryController::class, 'show']);
 
+    // ============================================================
+    // BLOC 2 : ACCÈS PARTAGÉ AUX CONVENTIONS (Université + Entreprise)
+    // URL : /api/conventions/...
+    // Middleware : aucun middleware 'university' strict ici
+    //              (l'entreprise doit aussi pouvoir consulter)
+    // ============================================================
+    Route::get   ('conventions/{id}',                    [ConventionAccessController::class, 'show'])->whereNumber('id');
+    Route::post  ('conventions/{id}/start',              [ConventionAccessController::class, 'start'])->whereNumber('id');
+    Route::post  ('conventions/{id}/files',              [ConventionAccessController::class, 'upload'])->whereNumber('id');
+    Route::get   ('conventions/{id}/files/{file}/download', [ConventionAccessController::class, 'download']);
+    Route::delete('conventions/{id}/files/{file}',       [ConventionAccessController::class, 'destroyFile']);
+Route::get('company/university-conventions', [ConventionAccessController::class, 'companyIndex']);
     Route::get('company/university-partnerships', [\App\Http\Controllers\University\DirectoryController::class, 'companyPartnerships']);
     Route::post('company/university-partnerships', [\App\Http\Controllers\University\DirectoryController::class, 'companyRequest']);
     Route::put('company/university-partnerships/{id}', [\App\Http\Controllers\University\DirectoryController::class, 'companyRespond']);
     Route::get('company/university-resources', [\App\Http\Controllers\University\ResourceController::class, 'companyBrowse']);
     Route::post('company/university-resources/{id}/interest', [\App\Http\Controllers\University\ResourceController::class, 'companyInterest']);
     Route::delete('company/university-resources/{id}/interest', [\App\Http\Controllers\University\ResourceController::class, 'companyWithdraw']);
-
+Route::get('company/university-opportunities', [\App\Http\Controllers\University\DirectoryController::class, 'companyOpportunities']);
     Route::get('student/university', [\App\Http\Controllers\University\StudentSelfController::class, 'mine']);
     Route::post('student/university/request', [\App\Http\Controllers\University\StudentSelfController::class, 'request']);
     Route::delete('student/university/{id}', [\App\Http\Controllers\University\StudentSelfController::class, 'cancel']);
     Route::get('student/university-opportunities', [\App\Http\Controllers\University\StudentSelfController::class, 'opportunities']);
+    Route::get('student/university-opportunities/{id}', [\App\Http\Controllers\University\StudentSelfController::class, 'showOpportunity'])->whereNumber('id');
+Route::post('student/university-opportunities/{id}/apply', [\App\Http\Controllers\University\StudentSelfController::class, 'applyOpportunity'])->whereNumber('id');
+Route::delete('student/university-opportunities/{id}/apply', [\App\Http\Controllers\University\StudentSelfController::class, 'withdrawOpportunity'])->whereNumber('id');
     Route::get('talents/{userId}/academic-badge', [\App\Http\Controllers\University\StudentSelfController::class, 'badge'])->whereNumber('userId');
 
 });

@@ -1,11 +1,10 @@
-
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, AlertTriangle, X, Sparkles } from "lucide-react";
+import { Check, AlertTriangle, X, Inbox } from "lucide-react";
 
 /* ==========================================================================
    DESIGN SYSTEM — TALENTSHARE
-   Plus Jakarta Sans · Teal · Slate · Light SaaS
+   Plus Jakarta Sans · Bleu marine #0B1F33 · Turquoise #16B8B1
    ========================================================================== */
 
 export const FONT = "font-['Plus_Jakarta_Sans',sans-serif]";
@@ -45,18 +44,18 @@ const LEVEL_KEYS = Object.keys(LEVELS);
 export const STATE = {
   available: {
     label: "Disponible",
-    dot: "bg-emerald-500",
-    chip: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
+    dot: "bg-[#16B8B1]",
+    chip: "bg-[#E8F8F7] text-[#0B6F6B] ring-1 ring-[#16B8B1]/25 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:ring-[#16B8B1]/25",
   },
   on_mission: {
     label: "En mission",
     dot: "bg-amber-500",
-    chip: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
+    chip: "bg-amber-50 text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/20",
   },
   reserved: {
     label: "Réservé",
     dot: "bg-sky-500",
-    chip: "bg-sky-50 text-sky-700 ring-1 ring-sky-100",
+    chip: "bg-sky-50 text-sky-700 ring-1 ring-sky-100 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20",
   },
 };
 
@@ -65,25 +64,28 @@ export const STATE = {
    ========================================================================== */
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#13A69F] px-4 py-2.5 text-[13px] font-bold text-white shadow-[0_3px_10px_rgba(19,166,159,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0E928C] hover:shadow-[0_6px_16px_rgba(19,166,159,0.22)] focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-[13px] font-bold text-white transition-colors duration-200 hover:bg-[#123A50] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/25 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#36D0C8]";
+
+export const btnAccent =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#0B1F33] shadow-[0_8px_20px_-8px_rgba(22,184,177,0.7)] transition-all duration-200 hover:bg-[#2BD0C9] hover:shadow-[0_10px_24px_-8px_rgba(22,184,177,0.85)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
 
 export const btnDark =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#172B3B] px-4 py-2.5 text-[13px] font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[#243E50] focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/30 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#123A50] focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/15";
 
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition-all duration-200 hover:border-teal-200 hover:bg-teal-50/60 hover:text-teal-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/10 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition-colors duration-200 hover:border-[#16B8B1]/50 hover:bg-[#E8F8F7]/60 hover:text-[#0B6F6B] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-[#16B8B1]/10 dark:hover:text-[#7CF0EA]";
 
 export const btnSoft =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-teal-100 bg-teal-50 px-4 py-2.5 text-[13px] font-bold text-teal-700 transition-all hover:border-teal-200 hover:bg-teal-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/15 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#E8F8F7] px-4 py-2.5 text-[13px] font-bold text-[#0B6F6B] transition-colors hover:bg-[#D3F2F0] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/15 disabled:opacity-50 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/20";
 
 export const btnDanger =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const inputCls =
-  "w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-700 placeholder:font-normal placeholder:text-slate-400 outline-none transition-all duration-200 hover:border-slate-300 focus:border-[#13A69F] focus:ring-4 focus:ring-teal-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60";
+  "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-[13px] font-medium text-[#0B1F33] placeholder:font-normal placeholder:text-slate-400 outline-none transition-all duration-200 hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:bg-white/[0.07]";
 
 export const cardCls =
-  "rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.025)] transition-colors";
+  "rounded-2xl border border-slate-200/80 bg-white transition-colors dark:border-white/10 dark:bg-[#0F2536]";
 
 /* ==========================================================================
    UTILITAIRES
@@ -197,7 +199,7 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
   return (
     <div
       role="tablist"
-      className={`inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-200/70 bg-slate-100/80 p-1 ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl bg-slate-100/80 p-1 dark:bg-white/5 ${className}`}
     >
       {tabs.map((t) => {
         const active = t.id === value;
@@ -209,19 +211,19 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(t.id)}
-            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-[12px] font-bold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/15 ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-[12px] font-bold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
               active
-                ? "bg-white text-[#147F7B] shadow-[0_1px_4px_rgba(15,23,42,0.09)]"
-                : "text-slate-500 hover:bg-white/60 hover:text-slate-800"
+                ? "bg-[#0B1F33] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+                : "text-slate-500 hover:bg-white/70 hover:text-[#0B1F33] dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
             }`}
           >
             {t.label}
             {t.count != null && (
               <span
-                className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
                   active
-                    ? "bg-teal-50 text-teal-700"
-                    : "bg-slate-200/70 text-slate-500"
+                    ? "bg-white/20 dark:bg-[#0B1F33]/15"
+                    : "bg-slate-200/70 text-slate-500 dark:bg-white/10 dark:text-slate-400"
                 }`}
               >
                 {t.count}
@@ -235,7 +237,7 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
 }
 
 /* ==========================================================================
-   MODALE
+   MODALE (en-tête compact)
    ========================================================================== */
 
 export function ModalFrame({
@@ -275,26 +277,28 @@ export function ModalFrame({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#102A38]/55 p-3 backdrop-blur-[5px] sm:p-5 ${FONT}`}
+      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#071522]/60 p-3 backdrop-blur-sm sm:p-5 ${FONT}`}
       onClick={onClose}
     >
       <div
-        className={`relative flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-[24px] border border-white/70 bg-white shadow-[0_28px_90px_-20px_rgba(15,40,55,0.35)]`}
+        role="dialog"
+        aria-modal="true"
+        className={`relative flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_30px_90px_-20px_rgba(7,21,34,0.55)] dark:border-white/10 dark:bg-[#0F2536]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex shrink-0 items-center gap-3.5 border-b border-slate-100 bg-white px-5 py-4 sm:px-6">
+        <div className="relative flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0F2536] sm:px-6">
           {Icon && (
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-[#119B95] ring-1 ring-teal-100/80">
-              <Icon size={20} strokeWidth={2} />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+              <Icon size={19} strokeWidth={2} />
             </span>
           )}
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[16px] font-extrabold tracking-tight text-slate-900">
+            <h2 className="truncate text-[15px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500">
+              <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 {subtitle}
               </p>
             )}
@@ -304,24 +308,24 @@ export function ModalFrame({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-400 transition hover:rotate-90 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X size={17} />
           </button>
         </div>
 
         {headerExtra && (
-          <div className="shrink-0 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
+          <div className="shrink-0 border-b border-slate-100 bg-slate-50/60 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
             {headerExtra}
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-white">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-white dark:bg-[#0F2536]">
           {children}
         </div>
 
         {footer && (
-          <div className="shrink-0 border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 sm:px-6">
+          <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0F2536] sm:px-6">
             {footer}
           </div>
         )}
@@ -347,17 +351,33 @@ export function Avatar({ name, src, size = 44, square = false }) {
     .map((w) => w[0]?.toUpperCase())
     .join("");
 
+  // Construction de l'URL de la photo
+  const getAvatarUrl = (path) => {
+    if (!path) return null;
+
+    // URL déjà complète
+    if (/^https?:\/\//i.test(path)) return path;
+
+    // Chemin relatif : utilisation du serveur Laravel
+    const backendUrl =
+      import.meta.env.VITE_BACKEND_URL || window.location.origin;
+
+    return `${backendUrl.replace(/\/$/, "")}/storage/${path.replace(/^\/+/, "")}`;
+  };
+
+  const avatarUrl = getAvatarUrl(src);
+
   return (
     <span
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center overflow-hidden border border-teal-100 bg-gradient-to-br from-[#DDF8F4] to-[#BDECE5] font-extrabold text-[#147F7B] ${
+      className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#DDF8F4] to-[#A9E6E0] font-extrabold text-[#0B6F6B] ring-2 ring-white dark:from-[#16B8B1]/25 dark:to-[#0F9691]/25 dark:text-[#7CF0EA] dark:ring-[#0F2536] ${
         square ? "rounded-2xl" : "rounded-full"
       }`}
     >
-      {src && !err ? (
+      {avatarUrl && !err ? (
         <img
-          src={src}
-          alt=""
+          src={avatarUrl}
+          alt={name || "Photo de profil"}
           onError={() => setErr(true)}
           className="h-full w-full object-cover"
         />
@@ -388,7 +408,7 @@ export function StateBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${cfg.chip}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${cfg.chip}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
       {cfg.label}
@@ -400,7 +420,7 @@ export function StateBadge({
 /** Témoin « salarié temporaire » ou « prêté à » */
 export function TempBadge({ children = "Salarié temporaire" }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-violet-100 bg-violet-50 px-2.5 py-1 text-[10px] font-bold text-violet-700">
+    <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700 ring-1 ring-violet-100 dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/20">
       {children}
     </span>
   );
@@ -416,7 +436,7 @@ export function LevelBars({ level }) {
         <span
           key={k}
           className={`h-1 w-2 rounded-full ${
-            i <= idx ? "bg-[#16B8B1]" : "bg-slate-200"
+            i <= idx ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-white/15"
           }`}
         />
       ))}
@@ -436,7 +456,7 @@ export function SkillChips({ skills = [], max = 5 }) {
       {list.slice(0, max).map((s, i) => (
         <span
           key={`${s.name}-${i}`}
-          className="inline-flex items-center rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600"
+          className="inline-flex items-center rounded-full border border-[#16B8B1]/25 bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-semibold text-[#0B6F6B] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
         >
           {s.name}
           <LevelBars level={s.level} />
@@ -444,7 +464,7 @@ export function SkillChips({ skills = [], max = 5 }) {
       ))}
 
       {list.length > max && (
-        <span className="self-center px-1 text-[10px] font-bold text-slate-400">
+        <span className="self-center px-1 text-[11px] font-bold text-slate-400">
           +{list.length - max}
         </span>
       )}
@@ -458,17 +478,17 @@ export function SkillChips({ skills = [], max = 5 }) {
 
 export function Meter({ value = 0, tone = "teal", className = "" }) {
   const tones = {
-    teal: "bg-[#16B8B1]",
-    amber: "bg-amber-400",
-    violet: "bg-violet-400",
-    emerald: "bg-emerald-400",
+    teal: "bg-gradient-to-r from-[#16B8B1] to-[#36D0C8]",
+    amber: "bg-gradient-to-r from-amber-400 to-amber-300",
+    violet: "bg-gradient-to-r from-violet-500 to-violet-400",
+    emerald: "bg-gradient-to-r from-emerald-500 to-emerald-400",
   };
 
   const color = tones[tone] || tones.teal;
 
   return (
     <div
-      className={`h-1.5 w-full overflow-hidden rounded-full bg-slate-100 ${className}`}
+      className={`h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10 ${className}`}
     >
       <div
         className={`h-full rounded-full ${color} transition-all duration-700`}
@@ -488,34 +508,34 @@ export function WaiterRow({ w, index }) {
   const logo = w.company?.logo_url || w.logo_url || null;
 
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-violet-100/80 bg-violet-50/60 p-3.5">
+    <div className="flex items-start gap-3 rounded-2xl border border-violet-100/80 bg-violet-50/50 p-3.5 dark:border-violet-400/15 dark:bg-violet-400/[0.05]">
       <Avatar name={name} src={logo} size={40} square />
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-[13px] font-bold text-slate-800">
+          <p className="truncate text-[13px] font-bold text-[#0B1F33] dark:text-white">
             {name}
           </p>
 
-          <span className="rounded-lg bg-white px-2 py-0.5 text-[10px] font-extrabold text-violet-700">
+          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-violet-700 dark:bg-white/10 dark:text-violet-300">
             n°{w.position || index + 1}
           </span>
 
           {w.status === "notified" && (
-            <span className="rounded-lg bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+            <span className="rounded-full bg-[#E8F8F7] px-2 py-0.5 text-[10px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/15 dark:text-[#7CF0EA]">
               Notifiée
             </span>
           )}
         </div>
 
         {w.desired_start_at && (
-          <p className="mt-1 text-[11px] font-medium text-slate-500">
+          <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             Souhaite démarrer le {fmtDate(w.desired_start_at)}
           </p>
         )}
 
         {w.message && (
-          <p className="mt-1.5 line-clamp-2 text-xs italic leading-5 text-slate-600">
+          <p className="mt-1.5 line-clamp-2 text-xs italic leading-5 text-slate-600 dark:text-slate-300">
             « {w.message} »
           </p>
         )}
@@ -530,15 +550,15 @@ export function WaiterRow({ w, index }) {
 
 export function Empty({ title, text, children }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-14 text-center">
-      <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50 text-[#13A69F]">
-       
+    <div className="flex flex-col items-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center dark:border-white/10 dark:bg-white/[0.02]">
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+        <Inbox size={24} />
       </span>
 
-      <h3 className="text-sm font-extrabold text-slate-800">{title}</h3>
+      <h3 className="text-sm font-extrabold text-[#0B1F33] dark:text-white">{title}</h3>
 
       {text && (
-        <p className="mt-2 max-w-sm text-[13px] leading-6 text-slate-500">
+        <p className="mt-2 max-w-sm text-[13px] leading-6 text-slate-500 dark:text-slate-400">
           {text}
         </p>
       )}
@@ -554,17 +574,17 @@ export function Skeleton({ rows = 4 }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="animate-pulse rounded-2xl border border-slate-100 bg-white p-5"
+          className="animate-pulse rounded-2xl border border-slate-100 bg-white p-5 dark:border-white/10 dark:bg-[#0F2536]"
         >
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-full bg-slate-100" />
+            <div className="h-11 w-11 rounded-2xl bg-slate-100 dark:bg-white/10" />
             <div className="flex-1 space-y-2">
-              <div className="h-3 w-1/3 rounded-full bg-slate-100" />
-              <div className="h-2.5 w-1/2 rounded-full bg-slate-50" />
+              <div className="h-3 w-1/3 rounded-full bg-slate-100 dark:bg-white/10" />
+              <div className="h-2.5 w-1/2 rounded-full bg-slate-50 dark:bg-white/5" />
             </div>
           </div>
-          <div className="mt-5 h-2.5 w-3/4 rounded-full bg-slate-100" />
-          <div className="mt-3 h-2.5 w-1/2 rounded-full bg-slate-50" />
+          <div className="mt-5 h-2.5 w-3/4 rounded-full bg-slate-100 dark:bg-white/10" />
+          <div className="mt-3 h-2.5 w-1/2 rounded-full bg-slate-50 dark:bg-white/5" />
         </div>
       ))}
     </div>
@@ -602,7 +622,7 @@ export function SuccessScreen({
     <div
       role="alertdialog"
       aria-modal="true"
-      className={`fixed inset-0 z-[10050] flex items-center justify-center overflow-y-auto bg-[#102A38]/45 p-5 backdrop-blur-sm ${FONT}`}
+      className={`fixed inset-0 z-[10050] flex items-center justify-center overflow-y-auto bg-[#071522]/65 p-5 backdrop-blur-md ${FONT}`}
     >
       <style>{`
         @keyframes tsPop {
@@ -619,59 +639,76 @@ export function SuccessScreen({
         }
       `}</style>
 
-      <div className="w-full max-w-md rounded-[26px] border border-white/80 bg-white p-7 text-center shadow-[0_30px_90px_-20px_rgba(15,40,55,0.35)] sm:p-9">
-        <span
-          data-ts-anim
-          className={`mx-auto flex h-[68px] w-[68px] items-center justify-center rounded-[22px] ring-8 ${
+      <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200/80 bg-white text-center shadow-[0_30px_90px_-20px_rgba(7,21,34,0.6)] dark:border-white/10 dark:bg-[#0F2536]">
+        <div
+          className={`relative flex h-32 items-center justify-center overflow-hidden ${
             warn
-              ? "bg-amber-50 text-amber-600 ring-amber-50/60"
-              : "bg-teal-50 text-[#119B95] ring-teal-50/60"
+              ? "bg-gradient-to-br from-[#0B1F33] via-[#3A2E12] to-[#B45309]"
+              : "bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88]"
           }`}
-          style={{ animation: "tsPop .45s ease-out both" }}
         >
-          {warn ? (
-            <AlertTriangle size={30} />
-          ) : (
-            <Check size={32} strokeWidth={2.6} />
-          )}
-        </span>
-
-        <h2
-          data-ts-anim
-          className="mt-6 text-xl font-extrabold tracking-tight text-slate-900"
-          style={{ animation: "tsUp .4s .1s ease-out both" }}
-        >
-          {title}
-        </h2>
-
-        {text && (
-          <p
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.14]"
+            style={{
+              backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
+              backgroundSize: "16px 16px",
+            }}
+          />
+          <span
             data-ts-anim
-            className="mt-2 text-[13px] leading-6 text-slate-500"
-            style={{ animation: "tsUp .4s .18s ease-out both" }}
+            className={`relative flex h-[72px] w-[72px] items-center justify-center rounded-full ${
+              warn
+                ? "bg-amber-400 text-[#0B1F33]"
+                : "bg-[#16B8B1] text-[#0B1F33] shadow-[0_12px_30px_-8px_rgba(22,184,177,0.7)]"
+            }`}
+            style={{ animation: "tsPop .45s ease-out both" }}
           >
-            {text}
-          </p>
-        )}
+            {warn ? (
+              <AlertTriangle size={30} />
+            ) : (
+              <Check size={34} strokeWidth={3} />
+            )}
+          </span>
+        </div>
 
-        {details.length > 0 && (
-          <ul className="mt-5 space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-left text-xs leading-5 text-slate-600">
-            {details.map((d, i) => (
-              <li key={i} className="flex gap-2">
-                <Check size={14} className="mt-0.5 shrink-0 text-teal-600" />
-                <span>{d}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="p-7 sm:p-8">
+          <h2
+            data-ts-anim
+            className="text-xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white"
+            style={{ animation: "tsUp .4s .1s ease-out both" }}
+          >
+            {title}
+          </h2>
 
-        <button
-          autoFocus
-          onClick={onClose}
-          className={`${btnPrimary} mt-7 w-full py-3`}
-        >
-          {actionLabel}
-        </button>
+          {text && (
+            <p
+              data-ts-anim
+              className="mt-2 text-[13px] leading-6 text-slate-500 dark:text-slate-400"
+              style={{ animation: "tsUp .4s .18s ease-out both" }}
+            >
+              {text}
+            </p>
+          )}
+
+          {details.length > 0 && (
+            <ul className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 text-left text-xs leading-5 text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+              {details.map((d, i) => (
+                <li key={i} className="flex gap-2">
+                  <Check size={14} className="mt-0.5 shrink-0 text-[#16B8B1]" />
+                  <span>{d}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <button
+            autoFocus
+            onClick={onClose}
+            className={`${btnAccent} mt-7 w-full py-3`}
+          >
+            {actionLabel}
+          </button>
+        </div>
       </div>
     </div>,
     document.body
@@ -693,29 +730,31 @@ export function ConfirmDialog({
 }) {
   return createPortal(
     <div
-      className={`fixed inset-0 z-[10040] flex items-center justify-center bg-[#102A38]/45 p-4 backdrop-blur-sm ${FONT}`}
+      className={`fixed inset-0 z-[10040] flex items-center justify-center bg-[#071522]/60 p-4 backdrop-blur-sm ${FONT}`}
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-[24px] border border-white/80 bg-white p-6 shadow-[0_24px_70px_-18px_rgba(15,40,55,0.35)]"
+        className="w-full max-w-sm rounded-[26px] border border-slate-200/80 bg-white p-6 shadow-[0_24px_70px_-18px_rgba(7,21,34,0.5)] dark:border-white/10 dark:bg-[#0F2536]"
       >
         <div
           className={`mb-4 flex h-11 w-11 items-center justify-center rounded-2xl ${
-            danger ? "bg-rose-50 text-rose-600" : "bg-teal-50 text-teal-700"
+            danger
+              ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
+              : "bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]"
           }`}
         >
           {danger ? <AlertTriangle size={20} /> : <Check size={20} />}
         </div>
 
-        <h3 className="text-[15px] font-extrabold text-slate-900">
+        <h3 className="text-[15px] font-extrabold text-[#0B1F33] dark:text-white">
           {title}
         </h3>
 
         {text && (
-          <p className="mt-2 text-[13px] leading-6 text-slate-500">
+          <p className="mt-2 text-[13px] leading-6 text-slate-500 dark:text-slate-400">
             {text}
           </p>
         )}

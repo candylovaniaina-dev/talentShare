@@ -6,13 +6,12 @@ import { useAuth } from "../context/AuthContext";
 import {
   Loader2,
   Search,
-  Briefcase,
+  Newspaper,
   TrendingUp,
   Users,
   Building2,
-  Plus,
+  ClipboardList,
   ArrowUpRight,
-  Sparkles,
 } from "lucide-react";
 
 export default function Accueil() {
@@ -56,72 +55,55 @@ export default function Accueil() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-6xl space-y-6 pb-8">
+      <div className="mx-auto max-w-6xl space-y-6 pb-8 font-['Plus_Jakarta_Sans',sans-serif]">
         {/* Welcome banner */}
-        <section className="relative overflow-hidden rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-6 sm:p-8">
+        <section className="relative overflow-hidden rounded-[28px] border border-[var(--border-app)] bg-[var(--bg-surface)] p-6 sm:p-9">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
 
-          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400">
-                <Sparkles size={13} />
-                Votre espace TalentShare
-              </span>
+          <div className="relative max-w-2xl">
+            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-[var(--text-app)] sm:text-[34px]">
+              Bonjour, {firstName} !
+            </h1>
 
-              <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--text-app)] sm:text-3xl">
-                Bonjour, {firstName} !
-              </h1>
+            <p className="mt-3 max-w-xl text-sm leading-7 text-[var(--text-muted)] sm:text-[15px]">
+              Découvrez de nouvelles opportunités, développez votre réseau
+              professionnel et connectez-vous avec les talents et les
+              entreprises.
+            </p>
 
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)] sm:text-base">
-                Découvrez de nouvelles opportunités, développez votre réseau
-                professionnel et connectez-vous avec les talents et les
-                entreprises.
-              </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                to="/actualite"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-[#0B1F33] shadow-[0_12px_28px_-12px_rgba(16,185,129,.8)] transition hover:-translate-y-0.5 hover:bg-emerald-400"
+              >
+                <Newspaper size={16} />
+                Explorer les offres
+                <ArrowUpRight size={15} />
+              </Link>
 
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  to="/actualite"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-[#0B1F33] shadow-lg shadow-emerald-500/10 transition hover:-translate-y-0.5 hover:bg-emerald-400"
-                >
-                  <Briefcase size={16} />
-                  Explorer les offres
-                  <ArrowUpRight size={15} />
-                </Link>
-
-                <Link
-                  to="/explore-dashboard"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-5 py-3 text-sm font-semibold text-[var(--text-app)] transition hover:border-emerald-500/40"
-                >
-                  <Search size={16} />
-                  Explorer les talents
-                </Link>
-              </div>
-            </div>
-
-            <div className="hidden shrink-0 sm:flex">
-              <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-emerald-500/20 bg-emerald-500/10">
-                <TrendingUp size={48} className="text-emerald-400" />
-              </div>
+              <Link
+                to="/explore-dashboard"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-6 py-3 text-sm font-semibold text-[var(--text-app)] transition hover:border-emerald-500/40"
+              >
+                <Search size={16} />
+                Explorer les talents
+              </Link>
             </div>
           </div>
         </section>
 
         {/* Quick actions */}
         <section>
-          <div className="mb-3">
-            <h2 className="text-base font-bold text-[var(--text-app)]">
-              Accès rapides
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
-              Accédez directement aux fonctionnalités principales.
-            </p>
-          </div>
+          <SectionTitle
+            title="Accès rapides"
+            text="Accédez directement aux fonctionnalités principales."
+          />
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
             <QuickAction
               to="/actualite"
-              icon={Briefcase}
+              icon={Newspaper}
               title="Offres d'emploi"
               description="Trouvez votre prochaine opportunité."
               tone="emerald"
@@ -137,7 +119,7 @@ export default function Accueil() {
 
             <QuickAction
               to="/resource-requests"
-              icon={Plus}
+              icon={ClipboardList}
               title="Demandes"
               description="Accédez à vos demandes de ressources."
               tone="violet"
@@ -145,20 +127,16 @@ export default function Accueil() {
           </div>
         </section>
 
-        {/* Platform statistics */}
+        {/* Platform statistics : bandeau compact */}
         <section>
-          <div className="mb-3">
-            <h2 className="text-base font-bold text-[var(--text-app)]">
-              TalentShare en chiffres
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
-              Quelques indicateurs de la plateforme.
-            </p>
-          </div>
+          <SectionTitle
+            title="TalentShare en chiffres"
+            text="Quelques indicateurs de la plateforme."
+          />
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StatCard
-              icon={Briefcase}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-px overflow-hidden rounded-3xl bg-[var(--border-app)] ring-1 ring-[var(--border-app)]">
+            <StatCell
+              icon={Newspaper}
               label="Offres publiées"
               value={stats.offers}
               loading={loading}
@@ -166,7 +144,7 @@ export default function Accueil() {
               link="/actualite"
             />
 
-            <StatCard
+            <StatCell
               icon={Users}
               label="Profils professionnels"
               value={stats.talents}
@@ -175,7 +153,7 @@ export default function Accueil() {
               link="/explore-dashboard"
             />
 
-            <StatCard
+            <StatCell
               icon={Building2}
               label="Entreprises"
               value={stats.companies}
@@ -186,7 +164,7 @@ export default function Accueil() {
         </section>
 
         {/* Community section */}
-        <section className="relative overflow-hidden rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-6 sm:p-8">
+        <section className="relative overflow-hidden rounded-[28px] border border-[var(--border-app)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-emerald-500/10 blur-3xl" />
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -195,7 +173,7 @@ export default function Accueil() {
             </div>
 
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-[var(--text-app)]">
+              <h2 className="text-lg font-extrabold tracking-tight text-[var(--text-app)]">
                 Faites avancer votre carrière
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
@@ -207,7 +185,7 @@ export default function Accueil() {
 
             <Link
               to="/actualite"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm font-semibold text-[var(--text-app)] transition hover:border-emerald-500/40 hover:text-emerald-400"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-5 py-3 text-sm font-semibold text-[var(--text-app)] transition hover:border-emerald-500/40 hover:text-emerald-400"
             >
               Découvrir
               <ArrowUpRight size={15} />
@@ -219,21 +197,35 @@ export default function Accueil() {
   );
 }
 
-function QuickAction({ to, icon: Icon, title, description, tone }) {
-  const tones = {
-    emerald: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
-    blue: "border-blue-500/20 bg-blue-500/10 text-blue-400",
-    violet: "border-violet-500/20 bg-violet-500/10 text-violet-400",
-  };
+function SectionTitle({ title, text }) {
+  return (
+    <div className="mb-3 flex items-start gap-2.5">
+      <span className="mt-1 h-4 w-1 rounded-full bg-emerald-500" />
+      <div>
+        <h2 className="text-base font-bold leading-tight tracking-tight text-[var(--text-app)]">
+          {title}
+        </h2>
+        <p className="mt-0.5 text-sm text-[var(--text-muted)]">{text}</p>
+      </div>
+    </div>
+  );
+}
 
+const TONES = {
+  emerald: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+  blue: "border-blue-500/20 bg-blue-500/10 text-blue-400",
+  violet: "border-violet-500/20 bg-violet-500/10 text-violet-400",
+};
+
+function QuickAction({ to, icon: Icon, title, description, tone }) {
   return (
     <Link
       to={to}
-      className="group rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/40 hover:shadow-lg hover:shadow-black/5"
+      className="group rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-5 transition duration-200 hover:border-emerald-500/40 hover:shadow-[0_22px_44px_-24px_rgba(0,0,0,.35)]"
     >
       <div className="flex items-start justify-between gap-3">
         <span
-          className={`flex h-11 w-11 items-center justify-center rounded-xl border ${tones[tone]}`}
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${TONES[tone]}`}
         >
           <Icon size={20} />
         </span>
@@ -244,7 +236,7 @@ function QuickAction({ to, icon: Icon, title, description, tone }) {
         />
       </div>
 
-      <h3 className="mt-4 text-sm font-bold text-[var(--text-app)]">
+      <h3 className="mt-4 text-[15px] font-bold tracking-tight text-[var(--text-app)]">
         {title}
       </h3>
 
@@ -255,51 +247,44 @@ function QuickAction({ to, icon: Icon, title, description, tone }) {
   );
 }
 
-function StatCard({ icon: Icon, label, value, loading, tone, link }) {
-  const tones = {
-    emerald: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
-    blue: "border-blue-500/20 bg-blue-500/10 text-blue-400",
-    violet: "border-violet-500/20 bg-violet-500/10 text-violet-400",
-  };
-
+function StatCell({ icon: Icon, label, value, loading, tone, link }) {
   const Wrapper = link ? Link : "div";
   const wrapperProps = link ? { to: link } : {};
 
   return (
     <Wrapper
       {...wrapperProps}
-      className={`group block rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-5 transition ${
-        link ? "hover:border-emerald-500/40 hover:shadow-lg hover:shadow-black/5" : ""
+      className={`group flex items-center gap-3.5 bg-[var(--bg-surface)] px-5 py-4 transition ${
+        link ? "hover:bg-[var(--bg-surface-hover)]" : ""
       }`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span
-          className={`flex h-11 w-11 items-center justify-center rounded-xl border ${tones[tone]}`}
-        >
-          <Icon size={19} />
-        </span>
+      <span
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${TONES[tone]}`}
+      >
+        <Icon size={19} />
+      </span>
 
-        {link && (
-          <ArrowUpRight
-            size={16}
-            className="text-[var(--text-faint)] transition group-hover:text-emerald-400"
-          />
-        )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-medium text-[var(--text-muted)]">
+          {label}
+        </p>
+        <div className="mt-0.5 flex items-center gap-2">
+          {loading ? (
+            <Loader2 size={18} className="animate-spin text-emerald-400" />
+          ) : (
+            <p className="text-[22px] font-extrabold leading-none tracking-tight text-[var(--text-app)]">
+              {Number(value || 0).toLocaleString("fr-FR")}
+            </p>
+          )}
+        </div>
       </div>
 
-      <p className="mt-4 text-xs font-medium text-[var(--text-muted)]">
-        {label}
-      </p>
-
-      <div className="mt-1 flex items-center gap-2">
-        {loading ? (
-          <Loader2 size={19} className="animate-spin text-emerald-400" />
-        ) : (
-          <p className="text-2xl font-bold tracking-tight text-[var(--text-app)]">
-            {Number(value || 0).toLocaleString("fr-FR")}
-          </p>
-        )}
-      </div>
+      {link && (
+        <ArrowUpRight
+          size={16}
+          className="shrink-0 text-[var(--text-faint)] transition group-hover:text-emerald-400"
+        />
+      )}
     </Wrapper>
   );
 }

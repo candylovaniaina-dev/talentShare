@@ -1,18 +1,29 @@
-import React, { useState, useMemo } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Calendar as CalendarIcon,
-  MapPin,
-  Clock,
-  CheckCircle2,
-} from "lucide-react";
+import React, { useEffect, useState, useMemo } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+function useJakartaFont() {
+  useEffect(() => {
+    if (document.getElementById("jakarta-font")) return;
+    const l = document.createElement("link");
+    l.id = "jakarta-font";
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l);
+  }, []);
+}
 
 const STATUS_COLORS = {
-  available: "bg-[#0F9F87] text-white hover:bg-[#087F70]",
-  partially_available: "bg-amber-300 text-[#26334B] hover:bg-amber-400",
-  unavailable: "bg-rose-400 text-white hover:bg-rose-500",
-  on_mission: "bg-blue-600 text-white hover:bg-blue-700",
+  available: "bg-[#16B8B1] text-[#0B2235]",
+  partially_available: "bg-amber-300 text-[#26334B]",
+  unavailable: "bg-rose-400 text-white",
+  on_mission: "bg-[#3478E8] text-white",
+};
+
+const STATUS_DOTS = {
+  available: "bg-[#16B8B1]",
+  partially_available: "bg-amber-400",
+  unavailable: "bg-rose-400",
+  on_mission: "bg-[#3478E8]",
 };
 
 const STATUS_LABELS = {
@@ -29,7 +40,12 @@ const MONTHS_FR = [
   "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
 ];
 
+const sameDay = (a, b) =>
+  a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+
 export default function AvailabilityCalendar({ windows = [], onDayClick }) {
+  useJakartaFont();
+
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
@@ -48,10 +64,7 @@ export default function AvailabilityCalendar({ windows = [], onDayClick }) {
     }
 
     for (let i = 1; i <= totalDays; i++) {
-      arr.push({
-        date: new Date(currentYear, currentMonth, i),
-        isCurrentMonth: true,
-      });
+      arr.push({ date: new Date(currentYear, currentMonth, i), isCurrentMonth: true });
     }
 
     while (arr.length < 42) {
@@ -79,6 +92,21 @@ export default function AvailabilityCalendar({ windows = [], onDayClick }) {
     });
   };
 
+  // Calcul automatique : périodes du mois affiché + prochaine disponibilité
+  const monthInfo = useMemo(() => {
+    const start = new Date(currentYear, currentMonth, 1);
+    const end = new Date(currentYear, currentMonth + 1, 0, 23, 59, 59);
+    const inMonth = windows.filter((w) => new Date(w.start_at) <= end && new Date(w.end_at) >= start);
+
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const next = windows
+      .filter((w) => w.status === "available" && new Date(w.end_at) >= now)
+      .sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0];
+
+    return { count: inMonth.length, next };
+  }, [windows, currentMonth, currentYear]);
+
   const prevMonth = () => {
     if (currentMonth === 0) {
       setCurrentMonth(11);
@@ -103,134 +131,111 @@ export default function AvailabilityCalendar({ windows = [], onDayClick }) {
     setSelectedDate(new Date());
   };
 
-  const isToday = (date) =>
-    date.getDate() === today.getDate() &&
-    date.getMonth() === today.getMonth() &&
-    date.getFullYear() === today.getFullYear();
+  const isToday = (date) => sameDay(date, today);
+  const isSelected = (date) => !!selectedDate && sameDay(date, selectedDate);
 
-  const isSelected = (date) =>
-    !!selectedDate &&
-    date.getDate() === selectedDate.getDate() &&
-    date.getMonth() === selectedDate.getMonth() &&
-    date.getFullYear() === selectedDate.getFullYear();
+  const selectedWindow = selectedDate ? getWindowForDay(selectedDate) : null;
 
-  const selectedWindow = selectedDate
-    ? getWindowForDay(selectedDate)
-    : null;
+  const workloadSuffix = (unit) => (unit === "percentage" ? "%" : unit === "hours_per_week" ? " h/sem" : " j/sem");
+
+  const longDate = (d) =>
+    d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="space-y-5 text-[#12364D] dark:text-slate-200">
-      {/* En-tête du calendrier */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E7FAF4] text-[#087F70] dark:bg-emerald-500/10 dark:text-emerald-300">
-            <CalendarIcon size={21} />
-          </div>
-
-          <div>
-            <h4 className="text-lg font-bold tracking-tight text-[#12364D] dark:text-white">
-              {MONTHS_FR[currentMonth]} {currentYear}
-            </h4>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Consultez vos périodes de disponibilité
-            </p>
-          </div>
+    <div className="space-y-5 font-['Plus_Jakarta_Sans',sans-serif] text-[#0B2235] dark:text-slate-200">
+      {/* Navigation du mois */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h4 className="text-[17px] font-semibold tracking-tight text-[#0B2235] dark:text-white">
+            {MONTHS_FR[currentMonth]} {currentYear}
+          </h4>
+          <p className="mt-0.5 text-[12px] text-slate-400">
+            {monthInfo.count === 0
+              ? "Aucune période ce mois-ci"
+              : `${monthInfo.count} période${monthInfo.count > 1 ? "s" : ""} ce mois-ci`}
+            {monthInfo.next && (
+              <>
+                {" · "}prochaine disponibilité le{" "}
+                {new Date(monthInfo.next.start_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+              </>
+            )}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={goToToday}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#12364D] transition hover:border-[#6EE7C8] hover:bg-[#F0FCF8] dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10"
+            className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[12px] font-medium text-[#0B2235] transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:bg-transparent dark:text-white"
           >
             Aujourd'hui
           </button>
-
           <button
             type="button"
             onClick={prevMonth}
             aria-label="Mois précédent"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#6EE7C8] hover:bg-[#F0FCF8] hover:text-[#087F70] dark:border-white/10 dark:bg-white/10 dark:text-slate-300 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:bg-transparent dark:text-slate-300"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={17} />
           </button>
-
           <button
             type="button"
             onClick={nextMonth}
             aria-label="Mois suivant"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#6EE7C8] hover:bg-[#F0FCF8] hover:text-[#087F70] dark:border-white/10 dark:bg-white/10 dark:text-slate-300 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:bg-transparent dark:text-slate-300"
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={17} />
           </button>
         </div>
       </div>
 
       {/* Grille */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm sm:p-4 dark:border-white/10 dark:bg-[#0B1F33]">
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+      <div className="rounded-2xl border border-slate-200/70 bg-white p-2 shadow-sm sm:p-4 dark:border-white/10 dark:bg-[#0F2A40]">
+        <div className="grid grid-cols-7 gap-y-1">
           {DAYS_FR.map((day) => (
-            <div
-              key={day}
-              className="py-2 text-center text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:text-xs dark:text-slate-500"
-            >
+            <div key={day} className="py-2 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 sm:text-[11px]">
               {day}
             </div>
           ))}
 
           {days.map(({ date, isCurrentMonth }, index) => {
-            const window = getWindowForDay(date);
-            const statusClass = window
-              ? STATUS_COLORS[window.status]
-              : "";
+            const win = getWindowForDay(date);
+            const col = index % 7;
+
+            // Les jours d'une même période se rejoignent en bande continue sur une ligne
+            const prev = col > 0 ? days[index - 1] : null;
+            const next = col < 6 ? days[index + 1] : null;
+            const joinPrev = !!win && !!prev && getWindowForDay(prev.date)?.id === win.id;
+            const joinNext = !!win && !!next && getWindowForDay(next.date)?.id === win.id;
 
             const selected = isSelected(date);
             const currentDay = isToday(date);
+            const painted = win && isCurrentMonth;
 
             return (
               <button
                 key={index}
                 type="button"
-                onClick={() => {
-                  setSelectedDate(date);
-                  if (window && onDayClick) {
-                    // La sélection reste visuelle ; l'action de modification
-                    // est proposée dans le panneau de détails.
-                  }
-                }}
+                onClick={() => setSelectedDate(date)}
                 aria-pressed={selected}
-                aria-label={`${date.toLocaleDateString("fr-FR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}${window ? `, ${STATUS_LABELS[window.status] || window.status}` : ""}`}
-                className={`group relative flex aspect-square min-h-0 items-center justify-center rounded-xl text-xs font-semibold transition sm:rounded-2xl sm:text-sm ${
-                  !isCurrentMonth
-                    ? "text-slate-300 dark:text-slate-600"
-                    : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/5"
-                } ${
-                  selected
-                    ? "z-10 ring-2 ring-[#12364D] ring-offset-2 dark:ring-emerald-400 dark:ring-offset-[#0B1F33]"
-                    : ""
-                } ${
-                  currentDay && !window
-                    ? "border border-[#6EE7C8] bg-[#F0FCF8] text-[#087F70] dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300"
-                    : ""
-                }`}
+                aria-label={`${longDate(date)}${win ? `, ${STATUS_LABELS[win.status] || win.status}` : ""}`}
+                className="group relative flex aspect-square items-center justify-center text-[12px] font-medium sm:text-[13px]"
               >
                 <span
-                  className={`relative flex h-full w-full items-center justify-center rounded-xl transition sm:rounded-2xl ${
-                    statusClass && isCurrentMonth ? statusClass : ""
-                  } ${
-                    !isCurrentMonth && statusClass ? "opacity-30" : ""
-                  }`}
+                  className={[
+                    "relative flex h-[88%] items-center justify-center transition",
+                    joinPrev ? "ml-0 rounded-l-none" : "ml-0.5 rounded-l-xl",
+                    joinNext ? "mr-0 rounded-r-none" : "mr-0.5 rounded-r-xl",
+                    "w-full",
+                    painted ? STATUS_COLORS[win.status] || "" : "",
+                    !isCurrentMonth ? (win ? `${STATUS_COLORS[win.status] || ""} opacity-25` : "text-slate-300 dark:text-slate-600") : "",
+                    isCurrentMonth && !win ? "text-slate-700 group-hover:bg-slate-50 dark:text-slate-200 dark:group-hover:bg-white/5" : "",
+                    currentDay && !win ? "border border-[#16B8B1] bg-[#16B8B1]/10 text-[#0F9691]" : "",
+                    selected ? "ring-2 ring-[#0B2235] ring-offset-2 dark:ring-[#16B8B1] dark:ring-offset-[#0F2A40]" : "",
+                  ].join(" ")}
                 >
                   {date.getDate()}
-
-                  {currentDay && window && (
-                    <span className="absolute bottom-1 h-1 w-1 rounded-full bg-white sm:bottom-1.5 sm:h-1.5 sm:w-1.5" />
-                  )}
+                  {currentDay && win && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-current" />}
                 </span>
               </button>
             );
@@ -239,146 +244,79 @@ export default function AvailabilityCalendar({ windows = [], onDayClick }) {
       </div>
 
       {/* Légende */}
-      <div className="flex flex-wrap gap-x-4 gap-y-3 rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-3 dark:border-white/10 dark:bg-white/5">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 px-1">
         {Object.entries(STATUS_LABELS).map(([status, label]) => (
           <div key={status} className="flex items-center gap-2">
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                status === "available"
-                  ? "bg-[#0F9F87]"
-                  : status === "partially_available"
-                    ? "bg-amber-400"
-                    : status === "unavailable"
-                      ? "bg-rose-400"
-                      : "bg-blue-600"
-              }`}
-            />
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              {label}
-            </span>
+            <span className={`h-2 w-2 rounded-full ${STATUS_DOTS[status]}`} />
+            <span className="text-[11.5px] text-slate-500 dark:text-slate-300">{label}</span>
           </div>
         ))}
       </div>
 
       {/* Détails de la date sélectionnée */}
       {selectedDate && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#0B1F33]">
-          <div className="flex items-start gap-3 border-b border-slate-100 bg-gradient-to-r from-[#F0FCF8] to-white p-4 dark:border-white/10 dark:from-emerald-500/10 dark:to-transparent">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#087F70] shadow-sm ring-1 ring-slate-100 dark:bg-white/10 dark:text-emerald-300 dark:ring-white/10">
-              <CalendarIcon size={18} />
-            </div>
+        <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm dark:border-white/10 dark:bg-[#0F2A40]">
+          <div className={`h-1 ${selectedWindow ? `${STATUS_DOTS[selectedWindow.status] || "bg-slate-300"}` : "bg-slate-200 dark:bg-white/10"}`} />
 
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Jour sélectionné
-              </p>
-              <p className="mt-1 text-sm font-bold capitalize text-[#12364D] dark:text-white">
-                {selectedDate.toLocaleDateString("fr-FR", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </p>
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/10">
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-slate-400">Jour sélectionné</p>
+              <p className="mt-1 text-[14px] font-semibold capitalize text-[#0B2235] dark:text-white">{longDate(selectedDate)}</p>
             </div>
-
             {isToday(selectedDate) && (
-              <span className="rounded-full border border-[#6EE7C8] bg-[#E7FAF4] px-2.5 py-1 text-[10px] font-semibold text-[#087F70] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                Aujourd'hui
-              </span>
+              <span className="rounded-full bg-[#16B8B1]/12 px-2.5 py-1 text-[10.5px] font-medium text-[#0F9691] dark:text-[#5fd6d0]">Aujourd'hui</span>
             )}
           </div>
 
-          <div className="p-4 sm:p-5">
+          <div className="p-5">
             {selectedWindow ? (
               <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2
-                    size={19}
-                    className="mt-0.5 shrink-0 text-[#0F9F87] dark:text-emerald-400"
-                  />
-                  <div>
-                    <p className="text-sm font-bold text-[#12364D] dark:text-white">
-                      {STATUS_LABELS[selectedWindow.status] ||
-                        selectedWindow.status}
-                    </p>
-                    {selectedWindow.type && (
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Type : {selectedWindow.type}
-                      </p>
-                    )}
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOTS[selectedWindow.status] || "bg-slate-300"}`} />
+                  <p className="text-[14px] font-semibold text-[#0B2235] dark:text-white">
+                    {STATUS_LABELS[selectedWindow.status] || selectedWindow.status}
+                  </p>
+                  {selectedWindow.type && <span className="text-[12px] text-slate-400">· {selectedWindow.type}</span>}
                 </div>
 
-                {selectedWindow.workload_value != null && (
-                  <div className="flex items-start gap-3">
-                    <Clock
-                      size={17}
-                      className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Charge de travail
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <dl className="divide-y divide-slate-100 dark:divide-white/5">
+                  {selectedWindow.workload_value != null && (
+                    <div className="flex items-baseline justify-between py-2.5 first:pt-0">
+                      <dt className="text-[12px] text-slate-400">Charge de travail</dt>
+                      <dd className="text-[13px] font-medium text-[#0B2235] dark:text-white">
                         {selectedWindow.workload_value}
-                        {selectedWindow.workload_unit === "percentage"
-                          ? "%"
-                          : selectedWindow.workload_unit === "hours_per_week"
-                            ? " h/sem"
-                            : " j/sem"}
-                      </p>
+                        {workloadSuffix(selectedWindow.workload_unit)}
+                      </dd>
                     </div>
-                  </div>
-                )}
-
-                {selectedWindow.location_city && (
-                  <div className="flex items-start gap-3">
-                    <MapPin
-                      size={17}
-                      className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Localisation
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {selectedWindow.location_city}
-                      </p>
+                  )}
+                  {selectedWindow.location_city && (
+                    <div className="flex items-baseline justify-between py-2.5 first:pt-0">
+                      <dt className="text-[12px] text-slate-400">Localisation</dt>
+                      <dd className="text-[13px] font-medium text-[#0B2235] dark:text-white">{selectedWindow.location_city}</dd>
                     </div>
-                  </div>
-                )}
+                  )}
+                </dl>
 
                 {selectedWindow.notes && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/5">
-                    <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      {selectedWindow.notes}
-                    </p>
-                  </div>
+                  <p className="whitespace-pre-wrap rounded-xl bg-slate-50 px-4 py-3 text-[12.5px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                    {selectedWindow.notes}
+                  </p>
                 )}
 
                 {onDayClick && (
                   <button
                     type="button"
                     onClick={() => onDayClick(selectedWindow)}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#12364D] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1A3266] sm:w-auto dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    className="rounded-full bg-[#16B8B1] px-5 py-2.5 text-[12.5px] font-semibold text-[#0B2235] transition hover:bg-[#0F9691] hover:text-white"
                   >
                     Modifier cette disponibilité
-                    <ChevronRight size={16} className="text-[#6EE7C8]" />
                   </button>
                 )}
               </div>
             ) : (
-              <div className="py-4 text-center">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-slate-500">
-                  <CalendarIcon size={19} />
-                </div>
-                <p className="mt-3 text-sm font-semibold text-[#12364D] dark:text-white">
-                  Aucune disponibilité
-                </p>
-                <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  Aucune période n'est déclarée pour cette date.
-                </p>
+              <div className="py-3 text-center">
+                <p className="text-[13.5px] font-medium text-[#0B2235] dark:text-white">Aucune disponibilité</p>
+                <p className="mx-auto mt-1 max-w-xs text-[12px] leading-relaxed text-slate-400">Aucune période n'est déclarée pour cette date.</p>
               </div>
             )}
           </div>

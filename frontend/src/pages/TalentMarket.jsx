@@ -19,6 +19,7 @@ import {
   fmtDate, workloadLabel, apiError, workingDays, workloadFactor,
   daysUntil, relDays, usePersisted, btnPrimary, btnGhost, inputCls, cardCls,
 } from "../components/talent-market/ui";
+import CompanyUniversityResources from "../components/university/CompanyUniversityResources";
 
 /* ========================================================================== */
 /*  DESIGN SYSTEM                                                             */
@@ -48,6 +49,7 @@ const TABS = [
   { id: "market", label: "Marché des talents" },
   { id: "pool", label: "Mon vivier" },
   { id: "waiting", label: "Mes attentes" },
+  { id: "universities", label: "Universités" },
 ];
 
 const INIT = {
@@ -318,22 +320,15 @@ function TalentCard({
   compareLocked, currentCompanyId,
 }) {
   const free = o.state === "available";
-  const accent = free
-    ? "bg-emerald-400"
+  const band = free
+    ? "from-[#0B1F33] via-[#0F3A4A] to-[#0E6B6B]"
     : o.state === "reserved"
-      ? "bg-sky-400"
-      : "bg-amber-400";
+      ? "from-[#1B2A6B] via-[#243B94] to-[#3478E8]"
+      : "from-[#7A3E00] via-[#B45F06] to-[#E8913A]";
 
-  const stop = (fn) => (e) => {
-    e.stopPropagation();
-    fn();
-  };
+  const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 
-  const soon =
-    !free &&
-    o.available_from &&
-    daysUntil(o.available_from) !== null &&
-    daysUntil(o.available_from) <= 30;
+  const soon = !free && o.available_from && daysUntil(o.available_from) !== null && daysUntil(o.available_from) <= 30;
 
   // Comportement temporaire conservé depuis ta version.
   const alreadyProposed = true;
@@ -343,133 +338,69 @@ function TalentCard({
       onClick={() => onOpen(o.id)}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") onOpen(o.id);
-      }}
-      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-[0_16px_36px_-18px_rgba(14,145,140,0.30)] focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20 dark:bg-[#101D35] ${
-        compared
-          ? "border-teal-300 ring-4 ring-teal-500/10 dark:border-teal-400/50"
-          : "border-slate-200/80 dark:border-white/10"
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onOpen(o.id); }}
+      className={`group flex cursor-pointer flex-col overflow-hidden rounded-[22px] border bg-white transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#131E47] ${
+        compared ? "border-[#16B8B1] ring-4 ring-[#16B8B1]/10" : "border-slate-200/80 dark:border-white/10"
       }`}
     >
-      <span className={`absolute inset-y-0 left-0 w-1 ${accent}`} />
-
-      {alreadyProposed && (
-        <div className="absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-full border border-teal-100 bg-teal-50 px-2.5 py-1 text-[10px] font-bold text-teal-800 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-200">
-          <CheckCircle2 size={12} />
-          Déjà proposé
+      <div className={`relative flex items-center justify-between gap-2 bg-gradient-to-br px-5 py-3.5 text-white ${band}`}>
+        <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
+        <div className="relative flex flex-wrap items-center gap-2">
+          <StateBadge state={o.state} availableFrom={o.available_from} indefinite={o.indefinite} />
+          {soon && <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-semibold">Libre {relDays(o.available_from)}</span>}
         </div>
-      )}
+        {alreadyProposed && (
+          <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10.5px] font-semibold">
+            <CheckCircle2 size={12} />Déjà proposé
+          </span>
+        )}
+      </div>
 
-      <div className="flex flex-1 flex-col gap-4 p-5 pl-6">
-        <div className="flex items-start gap-3.5">
-          <div className="relative shrink-0">
-            <Avatar name={o.talent.name} src={o.talent.avatar_url} size={54} />
-            <span
-              className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-[#101D35] ${
-                free ? "bg-emerald-400" : "bg-amber-400"
-              }`}
-            />
-          </div>
-
-          <div className="min-w-0 flex-1 pt-0.5">
-            <h3 className="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
-              {o.talent.name}
-            </h3>
-            {o.talent.headline && (
-              <p className="mt-1 truncate text-[12px] font-semibold text-teal-700 dark:text-teal-300">
-                {o.talent.headline}
-              </p>
-            )}
-            <p className="mt-1 truncate text-[11px] text-slate-400">
-              {o.company.name}
-              {o.company.is_verified ? " · Vérifiée" : ""}
-              {o.location_city ? ` · ${o.location_city}` : ""}
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <div className="flex items-center gap-3.5">
+          <Avatar name={o.talent.name} src={o.talent.avatar_url} size={54} />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-[15px] font-bold text-[#0B1F33] dark:text-white">{o.talent.name}</h3>
+            {o.talent.headline && <p className="mt-0.5 truncate text-[12px] font-semibold text-[#0F9691]">{o.talent.headline}</p>}
+            <p className="mt-0.5 truncate text-[11.5px] text-slate-400">
+              {o.company.name}{o.company.is_verified ? " · Vérifiée" : ""}{o.location_city ? ` · ${o.location_city}` : ""}
             </p>
           </div>
-
-          <div className={`shrink-0 text-right ${alreadyProposed ? "pt-7" : ""}`}>
+          <div className="shrink-0 text-right">
             {o.daily_rate ? (
               <>
-                <p className="text-[17px] font-extrabold leading-none tracking-tight text-slate-900 dark:text-white">
-                  {formatPrice(o.daily_rate, o.currency)}
-                </p>
-                <p className="mt-1.5 text-[10px] font-medium text-slate-400">
-                  par jour
-                </p>
+                <p className="text-[17px] font-extrabold leading-none text-[#0B1F33] dark:text-white">{formatPrice(o.daily_rate, o.currency)}</p>
+                <p className="mt-1 text-[10.5px] text-slate-400">par jour</p>
               </>
-            ) : (
-              <span className="text-[10px] font-semibold text-slate-400">
-                Tarif à discuter
-              </span>
-            )}
+            ) : <span className="text-[11px] font-semibold text-slate-400">Tarif à discuter</span>}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <StateBadge state={o.state} availableFrom={o.available_from} indefinite={o.indefinite} />
-          {soon && (
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-              Libre {relDays(o.available_from)}
-            </span>
-          )}
+        <p className="line-clamp-2 text-[14px] font-bold leading-snug text-[#0B1F33] dark:text-slate-100">{o.title}</p>
+        <SkillChips skills={o.skills} max={4} />
+
+        <div className="mt-auto flex flex-wrap gap-1.5">
+          {[MISSION_TYPES[o.mission_type], LOCATIONS[o.location_type], workloadLabel(o.workload_value, o.workload_unit)].filter(Boolean).map((t) => (
+            <span key={t} className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11.5px] font-medium text-slate-600 dark:bg-white/5 dark:text-slate-300">{t}</span>
+          ))}
         </div>
+      </div>
 
-        <div>
-          <p className="line-clamp-1 text-[13px] font-bold text-slate-800 dark:text-slate-100">
-            {o.title}
-          </p>
-          <div className="mt-2.5">
-            <SkillChips skills={o.skills} max={4} />
-          </div>
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 dark:border-white/10">
+        <div className="flex items-center gap-1">
+          <button onClick={stop(onFollow)} className={`rounded-lg px-2.5 py-2 text-[12px] font-semibold transition ${followed ? "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5"}`}>
+            {followed ? "♥ Suivi" : "♡ Suivre"}
+          </button>
+          <button onClick={stop(onCompare)} disabled={!compared && compareLocked}
+            className={`rounded-lg px-2.5 py-2 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${compared ? "bg-[#16B8B1]/12 text-[#0F9691]" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5"}`}>
+            {compared ? "✓ Comparé" : "Comparer"}
+          </button>
         </div>
-
-        <div className="mt-auto space-y-3 border-t border-slate-100 pt-3.5 dark:border-white/[0.07]">
-          <div className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            <span>{MISSION_TYPES[o.mission_type]}</span>
-            <span className="text-slate-300">·</span>
-            <span>{LOCATIONS[o.location_type]}</span>
-            <span className="text-slate-300">·</span>
-            <span>{workloadLabel(o.workload_value, o.workload_unit)}</span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
-              <button
-                onClick={stop(onFollow)}
-                className={`rounded-lg px-2.5 py-2 text-[11px] font-bold transition ${
-                  followed
-                    ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
-                    : "text-slate-500 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-                }`}
-              >
-                {followed ? "♥ Suivi" : "♡ Suivre"}
-              </button>
-              <button
-                onClick={stop(onCompare)}
-                disabled={!compared && compareLocked}
-                className={`rounded-lg px-2.5 py-2 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  compared
-                    ? "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300"
-                    : "text-slate-500 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
-                }`}
-              >
-                {compared ? "✓ Comparé" : "Comparer"}
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {o.waitlist_count > 0 && (
-                <span className="rounded-full bg-violet-50 px-2 py-1 text-[10px] font-bold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
-                  {o.waitlist_count} en attente
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1 text-[12px] font-bold text-teal-700 transition group-hover:gap-2 dark:text-teal-300">
-                {free ? "Emprunter" : "Attendre"}
-                <ChevronRight size={14} />
-              </span>
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+          {o.waitlist_count > 0 && <span className="rounded-full bg-violet-50 px-2 py-1 text-[10.5px] font-bold text-violet-600 dark:bg-violet-400/10 dark:text-violet-300">{o.waitlist_count} en attente</span>}
+          <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0F9691]">
+            {free ? "Emprunter" : "Attendre"}<ChevronRight size={14} className="transition group-hover:translate-x-0.5" />
+          </span>
         </div>
       </div>
     </article>
@@ -1706,9 +1637,11 @@ export default function TalentMarket() {
             refreshKey={refreshKey}
             show={show}
             celebrate={celebrate}
-            onChanged={bump}
+                 onChanged={bump}
           />
         )}
+
+        {tab === "universities" && <CompanyUniversityResources />}
       </main>
 
       {offerId && (

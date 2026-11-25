@@ -1,111 +1,161 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Building2, CalendarDays, ChevronRight, FileSignature, Pencil, Trash2 } from "lucide-react";
 import api from "../../services/api";
-import { Badge, Btn, Card, Empty, Field, Input, LABELS, Modal, PageHead, Select, Spinner, SuccessModal, Tabs, Textarea, convTone, errMsg, fileUrl, fmtDate, useFetch, useToast } from "./ui";
+import { Photo, cx, errText, fmt } from "../../components/university/uniShared";
+import { Board, Btn, Chips, Empty, Field, ListRow, Modal, PickGrid, Stepper, Tag, TimeBar, inputCls, span } from "../../components/university/uniKit";
 
-const EMPTY = { student_id: "", company_id: "", title: "", type: "internship", status: "draft", start_date: "", end_date: "", academic_tutor: "", company_tutor: "", notes: "" };
-const FLOW = ["draft", "to_sign", "signed", "archived"];
+/* Emplacement : src/pages/university/UniversityConventions.jsx (remplace l'ancien fichier)
+ * Onglet « Conventions » : le filtre, la recherche et le mode (Pipeline / Liste) viennent de la page parente. */
 
-export default function UniversityConventions() {
-  const loc = useLocation();
-  const [tab, setTab] = useState("all");
-  const { data, loading, reload } = useFetch("/university/conventions");
-  const { data: studs } = useFetch("/university/students", { per_page: 100, verification_status: "verified" });
-  const { data: partners } = useFetch("/university/partnerships", { status: "active" });
-  const { data: me } = useFetch("/university/me");
-  const canWrite = ["owner", "admin", "internship_office"].includes(me?.role);
+const TYPES = { internship: "Stage", alternance: "Alternance", tripartite: "Tripartite", other: "Autre" };
+const STEPS = ["draft", "to_sign", "signed", "archived"];
+const STEP_LABELS = ["Brouillon", "À signer", "Signée", "Archivée"];
+const TONE = { draft: "slate", to_sign: "amber", signed: "emerald", archived: "slate" };
+const NEXT = { draft: ["to_sign", "Passer à signer"], to_sign: ["signed", "Marquer signée"], signed: ["archived", "Archiver"] };
+const EMPTY = { student_id: "", company_id: "", title: "", type: "internship", start_date: "", end_date: "", academic_tutor: "", company_tutor: "", notes: "" };
 
-  const [form, setForm] = useState(null);
+export const META = {
+  cols: [
+    { id: "draft", label: "Brouillon", dot: "bg-slate-400", top: "border-t-slate-400" },
+    { id: "to_sign", label: "À signer", dot: "bg-amber-400", top: "border-t-amber-400" },
+    { id: "signed", label: "Signée", dot: "bg-emerald-500", top: "border-t-emerald-500" },
+    { id: "archived", label: "Archivée", dot: "bg-slate-300", top: "border-t-slate-300" },
+  ],
+  status: (c) => c.status,
+  text: (c) => `${c.title} ${c.student?.full_name || ""} ${c.company?.name || ""}`,
+  types: Object.entries(TYPES),
+  type: (c) => c.type,
+  desc: "Conventions de stage et d'alternance",
+  action: "Nouvelle convention",
+  searchHint: "Rechercher une convention…",
+};
+
+/* ---------------- Modale création / édition ---------------- */
+export function ConventionFormModal({ initial, onClose, onSaved, notify }) {
+  const [f, setF] = useState({ ...EMPTY, ...initial });
+  const [students, setStudents] = useState(null);
+  const [companies, setCompanies] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(null);
-  const [toast, notify] = useToast();
-  const fileRef = useRef();
-  const [uploadFor, setUploadFor] = useState(null);
+  const editing = !!initial?.id;
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  const onInput = (k) => (e) => set(k)(e.target.value);
 
-  useEffect(() => { if (loc.state?.studentId) setForm({ ...EMPTY, student_id: loc.state.studentId }); }, [loc.state]);
+  // Étudiants vérifiés et partenaires actifs : chargés automatiquement à l'ouverture
+  useEffect(() => {
+    api.get("/university/students", { params: { verification_status: "verified", per_page: 200 } })
+      .then((r) => setStudents(r.data.data || [])).catch(() => setStudents([]));
+    api.get("/university/partnerships", { params: { status: "active" } }).then((r) => {
+      const list = r.data.partnerships || r.data.partners || r.data.data || (Array.isArray(r.data) ? r.data : []);
+      setCompanies(list.map((p) => p.company || p).filter((c) => c?.id && c?.name));
+    }).catch(() => setCompanies([]));
+  }, []);
 
-  const all = data?.conventions || [];
-  const rows = tab === "all" ? all : all.filter((c) => c.status === tab);
+  const studentItems = (students || []).map((s) => ({ id: s.id, title: s.full_name, sub: [s.program?.name || s.program, s.level].filter(Boolean).join(" · "), img: s.avatar_url }));
+  const companyItems = (companies || []).map((c) => ({ id: c.id, title: c.name, sub: [c.sector, c.city].filter(Boolean).join(" · "), img: c.logo_url }));
 
   const save = async () => {
     setBusy(true);
+    const body = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, f[k] === "" || f[k] === undefined ? null : f[k]]));
     try {
-      const body = Object.fromEntries(Object.entries(form).filter(([k, v]) => v !== "" && !["id", "student", "company", "document_path", "updated_at"].includes(k)));
-      form.id ? await api.put(`/university/conventions/${form.id}`, body) : await api.post("/university/conventions", body);
-      setForm(null); reload(); setDone(form.id ? "Convention mise à jour" : "Convention créée");
-    } catch (e) { notify(errMsg(e), "err"); } finally { setBusy(false); }
+      if (editing) await api.put(`/university/conventions/${initial.id}`, body);
+      else await api.post("/university/conventions", body);
+      onSaved();
+    } catch (e) { notify(errText(e), "err"); setBusy(false); }
   };
-  const status = (id, s) => api.put(`/university/conventions/${id}/status`, { status: s }).then(reload).catch((e) => notify(errMsg(e), "err"));
-  const del = (id) => window.confirm("Supprimer cette convention ?") && api.delete(`/university/conventions/${id}`).then(reload);
-  const upload = async (e) => {
-    const f = e.target.files?.[0]; if (!f || !uploadFor) return;
-    const fd = new FormData(); fd.append("document", f);
-    try { await api.post(`/university/conventions/${uploadFor}/document`, fd); reload(); notify("Document ajouté"); } catch (er) { notify(errMsg(er), "err"); }
-    e.target.value = ""; setUploadFor(null);
-  };
-
-  if (loading) return <Spinner />;
-  const next = (s) => FLOW[Math.min(FLOW.indexOf(s) + 1, FLOW.length - 1)];
-  const nextLabel = { draft: "Passer à signer", to_sign: "Marquer signée", signed: "Archiver" };
 
   return (
-    <div className="font-['Plus_Jakarta_Sans',sans-serif]">
-      <PageHead title="Conventions de stage" subtitle="Préparez le cadre documentaire université · entreprise · étudiant. La signature en ligne viendra dans une prochaine étape."
-        actions={canWrite && <Btn onClick={() => setForm({ ...EMPTY })}>Nouvelle convention</Btn>} />
-      <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" hidden onChange={upload} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "all", label: "Toutes", count: all.length }, ...FLOW.map((s) => ({ id: s, label: LABELS.convention[s], count: all.filter((c) => c.status === s).length }))]} />
+    <Modal open onClose={onClose} wide icon={FileSignature}
+      title={editing ? "Modifier la convention" : "Nouvelle convention"} subtitle="Choisissez l'étudiant et l'entreprise d'un clic."
+      footer={<><Btn variant="ghost" onClick={onClose}>Annuler</Btn><Btn onClick={save} loading={busy} disabled={!f.student_id || !f.title.trim()}>Enregistrer</Btn></>}>
+      <Field label="Intitulé"><input className={inputCls} value={f.title} onChange={onInput("title")} maxLength={200} placeholder="Stage de fin d'études en développement web" /></Field>
+      <Field label="Étudiant"><PickGrid items={studentItems} value={f.student_id} onChange={set("student_id")} loading={students === null} empty="Aucun étudiant vérifié." /></Field>
+      <Field label="Entreprise"><PickGrid items={companyItems} value={f.company_id} onChange={set("company_id")} loading={companies === null} noneLabel="Sans entreprise" round="rounded-xl" empty="Aucune entreprise partenaire active." /></Field>
+      <Field label="Type"><Chips value={f.type} onChange={set("type")} options={Object.entries(TYPES).map(([value, label]) => ({ value, label }))} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Début"><input type="date" className={inputCls} value={f.start_date ?? ""} onChange={onInput("start_date")} /></Field>
+        <Field label="Fin"><input type="date" className={inputCls} value={f.end_date ?? ""} min={f.start_date || undefined} onChange={onInput("end_date")} /></Field>
+        <Field label="Tuteur académique"><input className={inputCls} value={f.academic_tutor ?? ""} onChange={onInput("academic_tutor")} /></Field>
+        <Field label="Tuteur en entreprise"><input className={inputCls} value={f.company_tutor ?? ""} onChange={onInput("company_tutor")} /></Field>
+      </div>
+      <Field label="Notes"><textarea rows={3} className={inputCls} value={f.notes ?? ""} onChange={onInput("notes")} /></Field>
+    </Modal>
+  );
+}
 
-      <Card className="mt-5 overflow-hidden">
-        {rows.length === 0 ? <Empty title="Aucune convention" text="Créez une convention pour un étudiant et son entreprise d'accueil, puis joignez le document final." action={canWrite && <Btn size="sm" onClick={() => setForm({ ...EMPTY })}>Nouvelle convention</Btn>} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-[13px]">
-              <thead><tr className="border-b border-[#E4EBF1] text-[11.5px] font-semibold text-slate-400 dark:border-white/10"><th className="px-5 py-3">Convention</th><th className="px-3 py-3">Étudiant</th><th className="px-3 py-3">Entreprise</th><th className="px-3 py-3">Période</th><th className="px-3 py-3">Statut</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
-              <tbody>
-                {rows.map((c) => (
-                  <tr key={c.id} className="border-b border-[#E4EBF1] last:border-0 dark:border-white/10">
-                    <td className="px-5 py-3"><p className="font-semibold text-[#0B1F33] dark:text-white">{c.title}</p><p className="text-[11.5px] text-slate-400">{LABELS.convType[c.type]}</p></td>
-                    <td className="px-3 py-3">{c.student?.full_name}</td>
-                    <td className="px-3 py-3 text-[#526B83] dark:text-slate-300">{c.company?.name || "—"}</td>
-                    <td className="px-3 py-3 text-[12px] text-slate-500">{c.start_date ? `${fmtDate(c.start_date)} → ${fmtDate(c.end_date)}` : "—"}</td>
-                    <td className="px-3 py-3"><Badge tone={convTone[c.status]}>{LABELS.convention[c.status]}</Badge></td>
-                    <td className="px-5 py-3">
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        {c.document_path && <a href={fileUrl(c.document_path)} target="_blank" rel="noreferrer"><Btn size="sm" variant="soft">Document</Btn></a>}
-                        {canWrite && <>
-                          <Btn size="sm" variant="ghost" onClick={() => { setUploadFor(c.id); fileRef.current?.click(); }}>{c.document_path ? "Remplacer" : "Joindre"}</Btn>
-                          {c.status !== "archived" && <Btn size="sm" variant="dark" onClick={() => status(c.id, next(c.status))}>{nextLabel[c.status]}</Btn>}
-                          <Btn size="sm" variant="ghost" onClick={() => setForm({ ...EMPTY, ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v ?? ""])) })}>Modifier</Btn>
-                          <Btn size="sm" variant="danger" onClick={() => del(c.id)}>Supprimer</Btn>
-                        </>}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+/* ---------------- Carte (pipeline) ---------------- */
+function ConvCard({ c, col, canWrite, onNext, onEdit, onRemove }) {
+  const next = NEXT[c.status];
+  const s = span(c.start_date, c.end_date);
+  return (
+    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-slate-200/80 bg-white transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#131E47]", col.top)}>
+      <Link to={`/conventions/${c.id}`} className="block space-y-3 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]">
+        <div className="flex items-start gap-3">
+          <Photo src={c.student?.avatar_url} name={c.student?.full_name} size={44} round="rounded-full" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="truncate text-[14px] font-bold text-[#0B1F33] dark:text-white">{c.student?.full_name || "Étudiant"}</p>
+              <Tag tone="blue">{TYPES[c.type] || c.type}</Tag>
+              {c.started_at && <Tag tone="teal">En cours</Tag>}
+            </div>
+            <p className="line-clamp-2 text-[13px] text-slate-600 dark:text-slate-300">{c.title}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-slate-400"><Building2 size={12} />{c.company?.name || "Sans entreprise"}<span className="text-slate-300">#{c.id}</span></p>
+          </div>
+        </div>
+        <div className="rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
+          <Stepper steps={STEP_LABELS} current={Math.max(0, STEPS.indexOf(c.status))} />
+          {s && <div className="mt-3"><TimeBar start={c.start_date} end={c.end_date} /></div>}
+        </div>
+        <p className="flex items-center gap-2 text-[12px] text-slate-500">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
+          {c.start_date ? `${fmt(c.start_date)} → ${fmt(c.end_date)}` : "Dates à définir"}
+        </p>
+      </Link>
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-white/10">
+        <Link to={`/conventions/${c.id}`} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F9691]">Ouvrir<ChevronRight size={13} /></Link>
+        {canWrite && (
+          <div className="flex items-center gap-1">
+            {next && <Btn size="sm" variant="dark" onClick={() => onNext(c, next[0])}>{next[1]}</Btn>}
+            <button type="button" onClick={() => onEdit(c)} aria-label="Modifier" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:hover:bg-white/10"><Pencil size={13} /></button>
+            <button type="button" onClick={() => onRemove(c)} aria-label="Supprimer" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13} /></button>
           </div>
         )}
-      </Card>
+      </div>
+    </article>
+  );
+}
 
-      <Modal open={!!form} onClose={() => setForm(null)} wide title={form?.id ? "Modifier la convention" : "Nouvelle convention"} subtitle="Les informations seront reprises dans le document final."
-        footer={<><Btn variant="ghost" onClick={() => setForm(null)}>Annuler</Btn><Btn onClick={save} loading={busy} disabled={!form?.student_id || !form?.title}>Enregistrer</Btn></>}>
-        {form && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Étudiant"><Select value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })}><option value="">Choisir…</option>{(studs?.data || []).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}</Select></Field>
-            <Field label="Entreprise d'accueil"><Select value={form.company_id} onChange={(e) => setForm({ ...form, company_id: e.target.value })}><option value="">À définir</option>{(partners?.partnerships || []).map((p) => <option key={p.company.id} value={p.company.id}>{p.company.name}</option>)}</Select></Field>
-            <Field label="Intitulé" className="sm:col-span-2"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Convention de stage — Développeur web" /></Field>
-            <Field label="Type"><Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{Object.entries(LABELS.convType).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-            <Field label="Statut"><Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>{FLOW.map((s) => <option key={s} value={s}>{LABELS.convention[s]}</option>)}</Select></Field>
-            <Field label="Début"><Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></Field>
-            <Field label="Fin"><Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} /></Field>
-            <Field label="Tuteur pédagogique"><Input value={form.academic_tutor} onChange={(e) => setForm({ ...form, academic_tutor: e.target.value })} /></Field>
-            <Field label="Tuteur en entreprise"><Input value={form.company_tutor} onChange={(e) => setForm({ ...form, company_tutor: e.target.value })} /></Field>
-            <Field label="Notes" className="sm:col-span-2"><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
-          </div>
-        )}
-      </Modal>
-      <SuccessModal open={!!done} title={done} onClose={() => setDone(null)} />
-      {toast}
-    </div>
+/* ---------------- Onglet ---------------- */
+export default function UniversityConventions({ items, filter, view, canWrite, reload, mutate, notify, ask, onEdit }) {
+  const setStatus = (c, status) => {
+    mutate(c.id, { status }); // affichage immédiat, puis synchronisation serveur
+    api.put(`/university/conventions/${c.id}/status`, { status }).catch((e) => { notify(errText(e), "err"); reload(); });
+  };
+  const remove = (c) => ask({
+    title: "Supprimer cette convention ?", text: c.title, danger: true, confirmLabel: "Supprimer",
+    onYes: () => api.delete(`/university/conventions/${c.id}`).then(reload).catch((e) => notify(errText(e), "err")),
+  });
+  const handlers = { canWrite, onNext: setStatus, onEdit, onRemove: remove };
+
+  return (
+    <Board cols={META.cols} items={items} status={META.status} filter={filter} view={view}
+      onDropTo={canWrite ? (c, col) => setStatus(c, col) : undefined}
+      renderCard={(c, col) => <ConvCard c={c} col={col} {...handlers} />}
+      renderRow={(c) => {
+        const next = NEXT[c.status];
+        return (
+          <ListRow href={`/conventions/${c.id}`}
+            lead={<Photo src={c.student?.avatar_url} name={c.student?.full_name} size={44} round="rounded-full" />}
+            title={c.title} sub={`${c.student?.full_name || "Étudiant"} · ${c.company?.name || "Sans entreprise"}`}
+            tags={<><Tag tone={TONE[c.status]}>{STEP_LABELS[STEPS.indexOf(c.status)] || c.status}</Tag><Tag tone="blue">{TYPES[c.type] || c.type}</Tag>{c.started_at && <Tag tone="teal">En cours</Tag>}</>}
+            meta={c.start_date ? `${fmt(c.start_date)} → ${fmt(c.end_date)}` : "Dates à définir"}
+            actions={canWrite && <>
+              {next && <Btn size="sm" variant="dark" onClick={() => setStatus(c, next[0])}>{next[1]}</Btn>}
+              <button type="button" onClick={() => onEdit(c)} aria-label="Modifier" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><Pencil size={13} /></button>
+              <button type="button" onClick={() => remove(c)} aria-label="Supprimer" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13} /></button>
+            </>} />
+        );
+      }}
+      empty={<Empty icon={FileSignature} title="Aucune convention" text="Elles sont créées automatiquement quand vous acceptez la demande d'une entreprise." />} />
   );
 }

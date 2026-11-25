@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { Check, ChevronDown, FolderTree, Plus, Search, X, MapPin, Phone, Building2, MessageCircle, ChevronRight, AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
+import { Check, ChevronDown, FolderTree, Plus, Search, X, MapPin, Phone, AlertCircle, Pencil, ArrowUpRight, Download } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppShell from "../components/layout/AppShell";
@@ -10,6 +10,8 @@ import { useToast } from "../context/ToastContext";
 import PublicPortfolio from "./PublicPortfolio";
 import StudentUniversityLink from "../components/university/StudentUniversityLink";
 import VerifiedBadge from "../components/university/VerifiedBadge";
+import SuccessFlash from "../components/ui/SuccessFlash";
+import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
 
 /* ============================================================
    CONSTANTES & HELPERS
@@ -42,19 +44,19 @@ const LANGUAGE_LEVEL_LABEL = {
 const PROJECT_TYPES = {
   academic: {
     label: "Universitaire",
-    cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    cls: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     grad: "from-emerald-100 to-teal-100",
     ink: "text-emerald-700/25",
   },
   personal: {
     label: "Personnel",
-    cls: "bg-sky-50 text-sky-700 border-sky-200",
+    cls: "bg-sky-50 text-sky-700 ring-sky-200",
     grad: "from-sky-100 to-indigo-100",
     ink: "text-sky-700/25",
   },
   professional: {
     label: "Professionnel",
-    cls: "bg-slate-100 text-slate-600 border-slate-200",
+    cls: "bg-slate-100 text-slate-600 ring-slate-200",
     grad: "from-slate-100 to-slate-200",
     ink: "text-slate-600/25",
   },
@@ -67,24 +69,24 @@ const THEMES = [
   { id: "vibrant", label: "Vibrant", desc: "Coloré & moderne", preview: "bg-gradient-to-br from-pink-400 to-purple-500" },
 ];
 
-const CARD = "rounded-xl border border-slate-200/80 bg-white shadow-sm";
+const CARD = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70";
 
 const FIELD_CLS =
-  "w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 transition " +
-  "hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8B1]/20";
+  "w-full rounded-2xl border border-slate-200 bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 transition " +
+  "hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/10";
 
 const SKILL_FIELD = FIELD_CLS;
-const LABEL_CLS = "mb-1.5 block text-xs font-medium text-slate-600";
-const PILL_ON = "border-[#16B8B1] bg-[#16B8B1] text-white";
-const PILL_OFF = "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50";
+const LABEL_CLS = "mb-1.5 block text-xs font-bold text-slate-600";
+const PILL_ON = "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]";
+const PILL_OFF = "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/50 hover:bg-[#F3F6FC]";
 
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-[#16B8B1] px-4 py-2.5 text-sm font-semibold text-white transition " +
-  "hover:bg-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-2xl bg-[#16B8B1] px-5 py-2.5 text-sm font-extrabold text-[#0B1F33] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition " +
+  "hover:-translate-y-0.5 hover:bg-[#0F9691] hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60";
 
 const BTN_SECONDARY =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition " +
-  "hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] focus-visible:ring-offset-2 disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition " +
+  "hover:border-[#16B8B1] hover:text-[#0F9691] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 disabled:opacity-60";
 
 const LEVELS = [
   { value: "beginner", label: "Débutant" },
@@ -137,7 +139,7 @@ const prettyUrl = (url) => {
   }
 };
 
-/* ✅ FORMATAGE / VALIDATION DES CHAMPS */
+/* FORMATAGE / VALIDATION DES CHAMPS */
 
 const formatPhone = (value) => {
   if (!value) return "";
@@ -169,11 +171,10 @@ const isValidUrl = (value) => {
   }
 };
 
-/* ✅ COMPOSANT D'ERREUR DE CHAMP */
 function FieldError({ children }) {
   if (!children) return null;
   return (
-    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-rose-600">
+    <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-rose-600">
       <AlertCircle size={12} /> {children}
     </p>
   );
@@ -181,31 +182,7 @@ function FieldError({ children }) {
 
 function FieldHint({ children }) {
   if (!children) return null;
-  return <p className="mt-1.5 text-[11px] leading-4 text-slate-400">{children}</p>;
-}
-
-/* ✅ COMPOSANT DE SUCCÈS PLEIN ÉCRAN */
-function SuccessOverlay({ message, onClose }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 2200);
-    return () => clearTimeout(t);
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-[10000] flex flex-col items-center justify-center bg-[#0B2236]/80 p-6 backdrop-blur-sm">
-      <div className="relative flex flex-col items-center text-center animate-in zoom-in duration-300">
-        <div className="flex h-28 w-28 items-center justify-center rounded-full bg-[#16B8B1]/20 shadow-[0_0_50px_rgba(22,184,177,0.4)]">
-          <CheckCircle2 size={64} className="text-[#16B8B1] animate-bounce" />
-        </div>
-        <h2 className="mt-8 text-2xl font-bold text-white">Succès !</h2>
-        <p className="mt-3 max-w-md text-sm font-medium leading-6 text-slate-300">{message}</p>
-        <div className="mt-6 flex items-center gap-2 text-xs text-[#16B8B1]">
-          
-          <span>Mise à jour effectuée</span>
-        </div>
-      </div>
-    </div>
-  );
+  return <p className="mt-1.5 text-[11px] font-medium leading-4 text-slate-400">{children}</p>;
 }
 
 /* ============================================================
@@ -224,7 +201,7 @@ export default function Profile() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [myCompanies, setMyCompanies] = useState([]);
 
-  /* ✅ State pour le message de succès plein écran */
+  /* State pour le message de succès */
   const [successMessage, setSuccessMessage] = useState(null);
 
   const avatarInputRef = useRef(null);
@@ -373,7 +350,7 @@ export default function Profile() {
   const handleCoverUpload = (e) =>
     uploadImage(e, "cover", setUploadingCover, coverInputRef, "Photo de couverture mise à jour", "Image trop lourde (max 10 Mo)");
 
-  /* ✅ Handler centralisé : ferme la modale, affiche le succès, recharge */
+  /* Handler centralisé : ferme la modale, affiche le succès, recharge */
   const handleModalSuccess = (message) => {
     closeModal();
     if (message) setSuccessMessage(message);
@@ -385,7 +362,10 @@ export default function Profile() {
   if (!profile) {
     return (
       <AppShell>
-        <EmptyProfileCreate onCreated={load} showToast={showToast} />
+        <JakartaStyle />
+        <div className={JAKARTA}>
+          <EmptyProfileCreate onCreated={load} showToast={showToast} />
+        </div>
       </AppShell>
     );
   }
@@ -421,99 +401,93 @@ export default function Profile() {
 
   return (
     <AppShell>
-      <div className="min-h-screen bg-[#F4F7FA] px-3 py-5 text-[#0B2236] sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-[1440px] space-y-6">
-
-          {/* En-tête */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div />
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold ${
-                profile.visibility === "public"
-                  ? "border-[#16B8B1]/30 bg-[#E6F7F6] text-[#0B2236]"
-                  : "border-slate-200 bg-white text-slate-600"
-              }`}>
-                <span className={`h-2 w-2 rounded-full ${profile.visibility === "public" ? "bg-[#16B8B1]" : "bg-slate-400"}`} />
-                {profile.visibility === "public" ? "Profil public" : "Profil privé"}
-              </span>
-              <button type="button" onClick={() => openModal("info")} className={BTN_PRIMARY}>
-                <span className="text-base leading-none">＋</span> Modifier le profil
-              </button>
-            </div>
-          </div>
+      <JakartaStyle />
+      <div className={`${JAKARTA} min-h-screen bg-[#F3F6FC] px-3 py-6 text-[#0B1F33] sm:px-6 lg:px-8`}>
+        <div className="mx-auto max-w-[1440px] space-y-5">
 
           {/* Carte identité */}
-          <section className="group relative overflow-hidden rounded-[26px] border border-slate-200/80 bg-white shadow-[0_16px_50px_-32px_rgba(15,41,67,0.15)]">
-            <div className="relative h-40 overflow-hidden bg-gradient-to-r from-[#0B263D] via-[#0D4552] to-[#16B8B1] sm:h-52">
+          <section className={`${CARD} overflow-hidden`}>
+            <div className="relative h-44 overflow-hidden bg-gradient-to-r from-[#0B2235] via-[#0E3D4F] to-[#16B8B1] sm:h-56">
               {profile.cover_path ? (
                 <img src={`${STORAGE_URL}/${profile.cover_path}`} alt="Couverture du profil" className="h-full w-full object-cover" />
               ) : (
                 <>
-                  <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 18% 25%, #8DE7D2 0, transparent 24%), radial-gradient(circle at 82% 5%, #65B9D7 0, transparent 28%), linear-gradient(120deg, transparent 45%, rgba(255,255,255,.12) 45.2%, transparent 45.6%)" }} />
+                  <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 18% 25%, #8DE7D2 0, transparent 24%), radial-gradient(circle at 82% 5%, #65B9D7 0, transparent 28%)" }} />
                   <div className="absolute -right-16 -top-28 h-80 w-80 rounded-full border border-white/10" />
                   <div className="absolute -right-2 -top-16 h-64 w-64 rounded-full border border-white/10" />
-                  <div className="absolute bottom-5 left-7 hidden text-xs font-semibold uppercase tracking-[0.3em] text-white/35 sm:block">TalentShare · Professional identity</div>
+                  <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
                 </>
               )}
-              <div className="absolute right-4 top-4">
+              <div className="absolute right-4 top-4 flex items-center gap-2">
+                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold backdrop-blur-md ${
+                  profile.visibility === "public"
+                    ? "bg-white/90 text-[#0B1F33]"
+                    : "bg-slate-950/40 text-white ring-1 ring-white/25"
+                }`}>
+                  <span className={`h-2 w-2 rounded-full ${profile.visibility === "public" ? "bg-[#16B8B1]" : "bg-slate-300"}`} />
+                  {profile.visibility === "public" ? "Profil public" : "Profil privé"}
+                </span>
                 <button type="button" onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}
-                  className="rounded-xl border border-white/25 bg-slate-950/25 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-slate-950/45 disabled:opacity-60">
+                  className="rounded-2xl bg-slate-950/30 px-3.5 py-2 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-md transition hover:bg-slate-950/50 disabled:opacity-60">
                   {uploadingCover ? "Téléversement…" : "Modifier la couverture"}
                 </button>
                 <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
               </div>
             </div>
 
-            <div className="px-5 pb-6 sm:px-8">
-              <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+            <div className="px-5 pb-7 sm:px-8">
+              <div className="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex min-w-0 items-end gap-4">
                   <div className="relative shrink-0">
                     {profile.avatar_path ? (
-                      <img src={`${STORAGE_URL}/${profile.avatar_path}`} alt="Photo de profil" className="h-24 w-24 rounded-[24px] border-[5px] border-white object-cover shadow-xl sm:h-28 sm:w-28" />
+                      <img src={`${STORAGE_URL}/${profile.avatar_path}`} alt="Photo de profil" className="h-28 w-28 rounded-[28px] border-[5px] border-white object-cover shadow-xl sm:h-32 sm:w-32" />
                     ) : (
-                      <div className="flex h-24 w-24 items-center justify-center rounded-[24px] border-[5px] border-white bg-gradient-to-br from-[#16B8B1] to-[#0B2236] text-3xl font-bold text-white shadow-xl sm:h-28 sm:w-28">
+                      <div className="flex h-28 w-28 items-center justify-center rounded-[28px] border-[5px] border-white bg-gradient-to-br from-[#16B8B1] to-[#0B2236] text-3xl font-extrabold text-white shadow-xl sm:h-32 sm:w-32">
                         {getInitials(profile.user)}
                       </div>
                     )}
                     <button type="button" onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}
-                      className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-white bg-[#0B2236] text-sm text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#16B8B1]"
-                      title="Changer la photo">
-                      {uploadingAvatar ? "…" : "✎"}
+                      className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-white bg-[#0B1F33] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#16B8B1] hover:text-[#0B1F33]"
+                      title="Changer la photo" aria-label="Changer la photo">
+                      {uploadingAvatar ? "…" : <Pencil size={14} />}
                     </button>
                     <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
                   </div>
                   <div className="min-w-0 pb-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-xl font-bold tracking-tight text-[#0B2236] sm:text-2xl">{getDisplayName(profile.user)}</h2>
+                      <h1 className="truncate text-2xl font-extrabold tracking-tight text-[#0B1F33] sm:text-[28px]">{getDisplayName(profile.user)}</h1>
                       {profile.is_verified && <Chip tone="emerald">Vérifié</Chip>}
                       {profile.is_young_talent && <Chip tone="emerald">Young Talent</Chip>}
                       <VerifiedBadge userId={profile.user_id || profile.user?.id} />
                     </div>
-                    <p className="mt-1 truncate text-sm font-medium text-[#16B8B1]">
+                    <p className="mt-1 truncate text-sm font-bold text-[#0F9691]">
                       {profile.headline || "Ajoutez un titre professionnel pour vous présenter"}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 sm:pb-1">
                   {portfolio?.public_slug ? (
-                    <button type="button" onClick={() => setPreviewOpen(true)} className={BTN_SECONDARY}>Voir mon portfolio <span>↗</span></button>
+                    <button type="button" onClick={() => setPreviewOpen(true)} className={BTN_SECONDARY}>Voir mon portfolio <ArrowUpRight size={15} /></button>
                   ) : (
-                    <button type="button" onClick={() => navigate("/portfolio/create")} className={BTN_SECONDARY}>Créer mon portfolio <span>↗</span></button>
+                    <button type="button" onClick={() => navigate("/portfolio/create")} className={BTN_SECONDARY}>Créer mon portfolio <ArrowUpRight size={15} /></button>
                   )}
                   {profile.cv_path && (
-                    <a href={`${STORAGE_URL}/${profile.cv_path}`} target="_blank" rel="noreferrer" className={BTN_SECONDARY}>Télécharger mon CV ↓</a>
+                    <a href={`${STORAGE_URL}/${profile.cv_path}`} target="_blank" rel="noreferrer" className={BTN_SECONDARY}><Download size={15} /> Mon CV</a>
                   )}
+                  <button type="button" onClick={() => openModal("info")} className={BTN_PRIMARY}>
+                    <Plus size={16} strokeWidth={3} /> Modifier le profil
+                  </button>
                 </div>
               </div>
 
               <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                 <div>
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-slate-500">
                     {(profile.city || profile.country) && <span className="inline-flex items-center gap-2"><MapPin size={15} className="text-[#16B8B1]" />{[profile.city, profile.country].filter(Boolean).join(", ")}</span>}
                     {profile.user?.phone && <span className="inline-flex items-center gap-2"><Phone size={14} className="text-[#16B8B1]" />{profile.user.phone}</span>}
-                    {nextAvail && <span className="inline-flex items-center gap-2 rounded-full bg-[#E6F7F6] px-3 py-1 text-xs font-semibold text-[#0B2236]"><span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" />Disponible dès {new Date(nextAvail.start_at).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}</span>}
+                    {nextAvail && <span className="inline-flex items-center gap-2 rounded-full bg-[#16B8B1]/10 px-3 py-1 text-xs font-bold text-[#0F9691]"><span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" />Disponible dès {new Date(nextAvail.start_at).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}</span>}
                   </div>
-                  {profile.bio && <p className="mt-4 max-w-4xl text-sm leading-7 text-slate-600">{profile.bio}</p>}
+                  {profile.bio && <p className="mt-4 max-w-4xl text-sm font-medium leading-7 text-slate-600">{profile.bio}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {profile.looking_for_opportunity && <Chip tone="amber">En recherche d’opportunités</Chip>}
@@ -523,7 +497,7 @@ export default function Profile() {
           </section>
 
           {/* Navigation rapide */}
-          <nav className="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/90 p-2 shadow-sm backdrop-blur" aria-label="Navigation du profil">
+          <nav className="sticky top-2 z-20 flex gap-1 overflow-x-auto rounded-2xl bg-white/85 p-1.5 shadow-[0_8px_30px_rgba(15,35,60,0.06)] ring-1 ring-slate-200/70 backdrop-blur-xl" aria-label="Navigation du profil">
             {[
               ["#competences", "Compétences"],
               ["#parcours", "Parcours"],
@@ -531,30 +505,12 @@ export default function Profile() {
               ["#disponibilites", "Disponibilités"],
               ["#complement", "Informations"],
             ].map(([href, label]) => (
-              <a key={href} href={href} className="shrink-0 rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-500 transition hover:bg-[#E6F7F6] hover:text-[#0B2236]">{label}</a>
+              <a key={href} href={href} className="shrink-0 rounded-xl px-4 py-2.5 text-[13px] font-bold text-slate-500 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691]">{label}</a>
             ))}
           </nav>
 
-          {/* Indicateurs */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              { label: "Compétences", value: skills.length, note: "Savoir-faire", icon: "✦" },
-              { label: "Expériences", value: experiences.length, note: "Expérience terrain", icon: "↗" },
-              { label: "Formations", value: educations.length, note: "Parcours académique", icon: "⌂" },
-              { label: "Réalisations", value: projects.length, note: "Projets présentés", icon: "▧" },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500">{stat.label}</span>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F7F6] text-lg font-bold text-[#16B8B1]">{stat.icon}</span>
-                </div>
-                <div className="mt-3 flex items-end gap-2"><span className="text-3xl font-bold tracking-tight text-[#0B2236]">{stat.value}</span><span className="pb-1 text-[11px] text-slate-400">{stat.note}</span></div>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <main className="min-w-0 space-y-6">
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <main className="min-w-0 space-y-5">
               <div id="competences" className="scroll-mt-24">
                 <Panel title="Compétences & expertises" count={skills.length} action={<AddButton onClick={() => openModal("skill")}>Ajouter</AddButton>}>
                   {skills.length === 0 ? (
@@ -567,20 +523,19 @@ export default function Profile() {
                         const subCatName = catObj?.parent?.name || catObj?.parent_category?.name;
                         const displayPath = [subCatName, catName].filter(Boolean).join(" · ");
                         return (
-                          <li key={s.id} className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-[#F7FBFC] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#16B8B1] hover:shadow-lg">
-                            <div className="absolute right-0 top-0 h-20 w-20 rounded-bl-[42px] bg-[#E6F7F6] transition group-hover:scale-125" />
-                            <div className="relative flex items-start justify-between gap-3">
+                          <li key={s.id} className="group relative overflow-hidden rounded-2xl bg-[#F3F6FC] p-4 transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_12px_28px_rgba(15,35,64,0.08)] hover:ring-1 hover:ring-[#16B8B1]/40">
+                            <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-[#0B2236]">{s.name}</p>
-                                {displayPath && <p className="mt-1 truncate text-[11px] text-slate-400">{displayPath}</p>}
+                                <p className="truncate text-sm font-extrabold text-[#0B1F33]">{s.name}</p>
+                                {displayPath && <p className="mt-1 truncate text-[11px] font-medium text-slate-400">{displayPath}</p>}
                               </div>
                               {s.pivot?.is_featured && <span className="text-amber-500">★</span>}
                             </div>
-                            <div className="relative mt-4 flex items-center justify-between gap-2">
-                              <div><LevelDots level={s.pivot?.level} /><span className="mt-1 block text-[11px] text-slate-500">{LEVEL_LABEL[s.pivot?.level] || "Intermédiaire"}</span></div>
-                              {s.pivot?.years_experience > 0 && <span className="rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-semibold text-slate-500 shadow-sm">{s.pivot.years_experience} an{s.pivot.years_experience > 1 ? "s" : ""}</span>}
+                            <div className="mt-4 flex items-center justify-between gap-2">
+                              <div><LevelDots level={s.pivot?.level} /><span className="mt-1.5 block text-[11px] font-semibold text-slate-500">{LEVEL_LABEL[s.pivot?.level] || "Intermédiaire"}</span></div>
+                              {s.pivot?.years_experience > 0 && <span className="rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-500 shadow-sm">{s.pivot.years_experience} an{s.pivot.years_experience > 1 ? "s" : ""}</span>}
                             </div>
-                            <button type="button" onClick={() => detachSkill(s.id)} aria-label={`Retirer ${s.name}`} className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 text-slate-400 opacity-0 shadow-sm transition hover:text-rose-600 focus:opacity-100 group-hover:opacity-100"><X size={14} /></button>
+                            <button type="button" onClick={() => detachSkill(s.id)} aria-label={`Retirer ${s.name}`} className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-slate-400 opacity-0 shadow-sm transition hover:text-rose-600 focus:opacity-100 group-hover:opacity-100"><X size={14} /></button>
                           </li>
                         );
                       })}
@@ -589,11 +544,11 @@ export default function Profile() {
                 </Panel>
               </div>
 
-              <div id="parcours" className="scroll-mt-24 grid gap-6 lg:grid-cols-2">
+              <div id="parcours" className="scroll-mt-24 grid gap-5 lg:grid-cols-2">
                 <TimelineCard title="Expériences professionnelles" items={experiences} emptyText="Votre parcours professionnel apparaîtra ici." onAdd={() => openModal("experience")} onEdit={(i) => openModal("experience", i)} onDelete={(id) => handleDelete("experience", id)}
-                  render={(i) => <><p className="text-sm font-bold text-[#0B2236]">{i.title}</p><p className="mt-1 text-xs text-slate-500">{[i.company, i.location].filter(Boolean).join(" · ")}</p>{fmtRange(i) && <p className="mt-2 text-[11px] font-medium text-[#16B8B1]">{fmtRange(i)}</p>}</>} />
+                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.title}</p><p className="mt-1 text-xs font-medium text-slate-500">{[i.company, i.location].filter(Boolean).join(" · ")}</p>{fmtRange(i) && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtRange(i)}</p>}</>} />
                 <TimelineCard title="Formations & études" items={educations} emptyText="Ajoutez vos études et diplômes pour valoriser votre parcours." onAdd={() => openModal("education")} onEdit={(i) => openModal("education", i)} onDelete={(id) => handleDelete("education", id)}
-                  render={(i) => <><p className="text-sm font-bold text-[#0B2236]">{i.degree}{i.study_level && <span className="font-medium text-[#16B8B1]"> · {i.study_level}</span>}</p><p className="mt-1 text-xs text-slate-500">{[i.institution, i.field_of_study].filter(Boolean).join(" · ")}</p>{fmtRange(i) && <p className="mt-2 text-[11px] font-medium text-[#16B8B1]">{fmtRange(i)}</p>}</>} />
+                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.degree}{i.study_level && <span className="font-bold text-[#0F9691]"> · {i.study_level}</span>}</p><p className="mt-1 text-xs font-medium text-slate-500">{[i.institution, i.field_of_study].filter(Boolean).join(" · ")}</p>{fmtRange(i) && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtRange(i)}</p>}</>} />
               </div>
 
               <div id="projets" className="scroll-mt-24">
@@ -604,43 +559,43 @@ export default function Profile() {
                 <AvailabilitySection profile={profile} onOpenModal={openModal} onDelete={deleteAvailability} />
               </div>
 
-              <div id="complement" className="scroll-mt-24 grid gap-6 lg:grid-cols-2">
+              <div id="complement" className="scroll-mt-24 grid gap-5 lg:grid-cols-2">
                 <TimelineCard title="Certifications" items={profile.certifications || []} emptyText="Ajoutez vos certifications et attestations." onAdd={() => openModal("certification")} onEdit={(i) => openModal("certification", i)} onDelete={(id) => handleDelete("certification", id)}
-                  render={(i) => <><p className="text-sm font-bold text-[#0B2236]">{i.name}</p><p className="mt-1 text-xs text-slate-500">{i.issuing_organization}</p>{i.issue_date && <p className="mt-2 text-[11px] text-[#16B8B1]">{fmtMonth(i.issue_date)}</p>}</>} />
+                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.name}</p><p className="mt-1 text-xs font-medium text-slate-500">{i.issuing_organization}</p>{i.issue_date && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtMonth(i.issue_date)}</p>}</>} />
                 <TimelineCard title="Langues" items={profile.languages || []} emptyText="Ajoutez les langues que vous maîtrisez." onAdd={() => openModal("language")} onEdit={(i) => openModal("language", i)} onDelete={(id) => handleDelete("language", id)}
-                  render={(i) => <><p className="text-sm font-bold text-[#0B2236]">{i.name}</p><p className="mt-1 text-xs text-slate-500">{LANGUAGE_LEVEL_LABEL[i.level] || LEVEL_LABEL[i.level] || i.level}</p></>} />
+                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.name}</p><p className="mt-1 text-xs font-medium text-slate-500">{LANGUAGE_LEVEL_LABEL[i.level] || LEVEL_LABEL[i.level] || i.level}</p></>} />
               </div>
             </main>
 
-            <aside className="space-y-5 xl:sticky xl:top-24">
-              <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0B2236] via-[#10465A] to-[#16B8B1] p-5 text-white shadow-xl">
+            <aside className="space-y-5 xl:sticky xl:top-20">
+              <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0B2236] via-[#10465A] to-[#16B8B1] p-5 text-white shadow-[0_20px_50px_-20px_rgba(11,34,54,0.5)]">
                 <div className="absolute -right-12 -top-14 h-44 w-44 rounded-full border border-white/10" />
                 <div className="absolute -right-4 -top-6 h-28 w-28 rounded-full border border-white/10" />
                 <div className="relative">
-                  <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wider text-white/65">Force du profil</p><span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold">En progression</span></div>
+                  <div className="flex items-center justify-between"><p className="text-sm font-extrabold">Force du profil</p><span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold">En progression</span></div>
                   <div className="mt-5 flex items-center gap-4">
                     <div className="relative h-24 w-24 shrink-0" role="progressbar" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100} aria-label="Complétion du profil">
                       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90"><circle cx="50" cy="50" r={ringR} fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="8" /><circle cx="50" cy="50" r={ringR} fill="none" stroke="#16D0C3" strokeWidth="8" strokeLinecap="round" strokeDasharray={ringC} strokeDashoffset={ringC * (1 - completion / 100)} className="transition-all duration-700" /></svg>
-                      <span className="absolute inset-0 flex items-center justify-center text-xl font-bold">{completion}%</span>
+                      <span className="absolute inset-0 flex items-center justify-center text-xl font-extrabold">{completion}%</span>
                     </div>
-                    <div><p className="text-sm font-semibold">{missing.length === 0 ? "Excellent travail !" : "Continuez à enrichir votre profil"}</p><p className="mt-1 text-xs leading-5 text-white/70">{missing.length === 0 ? "Votre profil contient les informations essentielles." : `${doneCount} étapes sur ${checklist.length} complétées.`}</p></div>
+                    <div><p className="text-sm font-bold">{missing.length === 0 ? "Excellent travail !" : "Continuez à enrichir votre profil"}</p><p className="mt-1 text-xs font-medium leading-5 text-white/70">{missing.length === 0 ? "Votre profil contient les informations essentielles." : `${doneCount} étapes sur ${checklist.length} complétées.`}</p></div>
                   </div>
                   <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#16D0C3] transition-all duration-700" style={{ width: `${completion}%` }} /></div>
-                  {missing.length > 0 && <button type="button" onClick={missing[0].action} className="mt-5 w-full rounded-xl bg-white px-4 py-3 text-sm font-bold text-[#0B3546] transition hover:-translate-y-0.5 hover:bg-[#E6F7F6]">{missing[0].label} <span className="ml-1">→</span></button>}
+                  {missing.length > 0 && <button type="button" onClick={missing[0].action} className="mt-5 w-full rounded-2xl bg-white px-4 py-3 text-sm font-extrabold text-[#0B3546] transition hover:-translate-y-0.5 hover:bg-[#E6F7F6]">{missing[0].label} →</button>}
                 </div>
               </section>
 
               <Panel title="Visibilité du profil">
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-bold text-[#0B2236]">{profile.visibility === "public" ? "Visible par les organisations" : "Profil privé"}</p><p className="mt-1 text-xs leading-5 text-slate-500">{profile.visibility === "public" ? "Votre profil peut être découvert par les recruteurs." : "Votre profil n'est pas visible publiquement."}</p></div>
-                  
+                  <div><p className="text-sm font-extrabold text-[#0B1F33]">{profile.visibility === "public" ? "Visible par les organisations" : "Profil privé"}</p><p className="mt-1 text-xs font-medium leading-5 text-slate-500">{profile.visibility === "public" ? "Votre profil peut être découvert par les recruteurs." : "Votre profil n'est pas visible publiquement."}</p></div>
+
                   <button
                     type="button"
                     role="switch"
                     aria-checked={profile.visibility === "public"}
                     aria-label="Rendre le profil public"
                     onClick={toggleVisibility}
-                    className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 ${
+                    className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 ${
                       profile.visibility === "public" ? "bg-[#16B8B1]" : "bg-slate-300"
                     }`}
                   >
@@ -652,27 +607,27 @@ export default function Profile() {
                   </button>
 
                 </div>
-                <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500">Vos coordonnées personnelles restent protégées.</p>
+                <p className="mt-3 rounded-xl bg-[#F3F6FC] px-3 py-2.5 text-[11px] font-medium leading-5 text-slate-500">Vos coordonnées personnelles restent protégées.</p>
               </Panel>
-{profile.profile_type === "student" && <StudentUniversityLink />}
+              {profile.profile_type === "student" && <StudentUniversityLink />}
               <Panel title="Liens professionnels">
-                {links.length === 0 ? <EmptyBlock text="Ajoutez vos liens LinkedIn, GitHub ou portfolio." compact /> : <ul className="space-y-2">{links.map(({ key, label }) => <li key={key}><a href={profile[key]} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-[#16B8B1] hover:bg-[#E6F7F6]"><PlatformIcon platform={key} /><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-700">{label}</span><span className="mt-0.5 block truncate text-[10px] text-slate-400">{prettyUrl(profile[key])}</span></span><span className="text-slate-300 transition group-hover:text-[#16B8B1]">↗</span></a></li>)}</ul>}
-                <button type="button" onClick={() => openModal("info")} className="mt-3 w-full rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-xs font-semibold text-slate-500 transition hover:border-[#16B8B1] hover:bg-[#E6F7F6] hover:text-[#0B2236]">＋ Ajouter ou modifier un lien</button>
+                {links.length === 0 ? <EmptyBlock text="Ajoutez vos liens LinkedIn, GitHub ou portfolio." compact /> : <ul className="space-y-2">{links.map(({ key, label }) => <li key={key}><a href={profile[key]} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-2xl bg-[#F3F6FC] p-3 transition hover:bg-[#16B8B1]/10"><PlatformIcon platform={key} /><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold text-slate-700">{label}</span><span className="mt-0.5 block truncate text-[11px] font-medium text-slate-400">{prettyUrl(profile[key])}</span></span><ArrowUpRight size={15} className="text-slate-300 transition group-hover:text-[#16B8B1]" /></a></li>)}</ul>}
+                <button type="button" onClick={() => openModal("info")} className="mt-3 w-full rounded-2xl border border-dashed border-slate-300 px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:border-[#16B8B1] hover:bg-[#16B8B1]/5 hover:text-[#0F9691]">+ Ajouter ou modifier un lien</button>
               </Panel>
 
               <Panel title="À compléter">
-                <ul className="space-y-1">{checklist.map((item) => <li key={item.label}><button type="button" onClick={item.action} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-slate-50"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${item.done ? "bg-[#16B8B1] text-white" : "border border-slate-300 text-transparent"}`}>{item.done ? <Check size={12} strokeWidth={3} /> : "·"}</span><span className={`text-xs ${item.done ? "text-slate-400 line-through" : "font-medium text-slate-600"}`}>{item.label}</span></button></li>)}</ul>
-                <Link to="/job-offers" className="mt-3 flex items-center justify-between rounded-xl bg-[#E6F7F6] px-4 py-3 text-xs font-bold text-[#0B2236] transition hover:bg-[#DDF3ED]">Explorer les opportunités <span>→</span></Link>
+                <ul className="space-y-1">{checklist.map((item) => <li key={item.label}><button type="button" onClick={item.action} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-[#F3F6FC]"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${item.done ? "bg-[#16B8B1] text-[#0B1F33]" : "border border-slate-300 text-transparent"}`}>{item.done ? <Check size={12} strokeWidth={3} /> : "·"}</span><span className={`text-xs ${item.done ? "font-medium text-slate-400 line-through" : "font-bold text-slate-600"}`}>{item.label}</span></button></li>)}</ul>
+                <Link to="/job-offers" className="mt-3 flex items-center justify-between rounded-2xl bg-[#16B8B1]/10 px-4 py-3 text-xs font-extrabold text-[#0F9691] transition hover:bg-[#16B8B1]/20">Explorer les opportunités <span>→</span></Link>
               </Panel>
 
-              {portfolio && <Panel title="Style du portfolio"><p className="mb-3 text-xs text-slate-500">Choisissez l’ambiance de votre portfolio public.</p><div className="grid grid-cols-2 gap-2">{THEMES.map((theme) => { const active = portfolio.theme === theme.id; return <button key={theme.id} type="button" onClick={() => changeTheme(theme.id)} aria-pressed={active} title={theme.desc} className={`rounded-xl border p-2 text-left transition ${active ? "border-[#16B8B1] bg-[#E6F7F6] ring-1 ring-[#16B8B1]" : "border-slate-200 hover:border-slate-300"}`}><span className={`block h-9 rounded-lg ${theme.preview}`} /><span className="mt-2 flex items-center justify-between text-[11px] font-bold text-slate-700">{theme.label}{active && <Check size={12} className="text-[#16B8B1]" />}</span><span className="mt-0.5 block truncate text-[9px] text-slate-400">{theme.desc}</span></button>; })}</div></Panel>}
+              {portfolio && <Panel title="Style du portfolio"><p className="mb-3 text-xs font-medium text-slate-500">Choisissez l’ambiance de votre portfolio public.</p><div className="grid grid-cols-2 gap-2">{THEMES.map((theme) => { const active = portfolio.theme === theme.id; return <button key={theme.id} type="button" onClick={() => changeTheme(theme.id)} aria-pressed={active} title={theme.desc} className={`rounded-2xl border p-2 text-left transition ${active ? "border-[#16B8B1] bg-[#16B8B1]/10 ring-1 ring-[#16B8B1]" : "border-slate-200 hover:border-slate-300"}`}><span className={`block h-9 rounded-lg ${theme.preview}`} /><span className="mt-2 flex items-center justify-between text-[11px] font-extrabold text-slate-700">{theme.label}{active && <Check size={12} className="text-[#16B8B1]" />}</span><span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{theme.desc}</span></button>; })}</div></Panel>}
 
-              {profile.is_young_talent && <Panel title="Conseils Young Talent"><ol className="space-y-3 text-xs leading-5 text-slate-500">{[<>Ajoutez vos <strong className="text-slate-700">projets universitaires</strong> pour illustrer vos compétences.</>, <>Précisez vos <strong className="text-slate-700">disponibilités</strong> pour les stages et alternances.</>, <>Mettez à jour votre <strong className="text-slate-700">CV</strong> et votre profil LinkedIn.</>].map((tip, i) => <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#E6F7F6] text-[10px] font-bold text-[#16B8B1]">{i + 1}</span><span>{tip}</span></li>)}</ol></Panel>}
+              {profile.is_young_talent && <Panel title="Conseils Young Talent"><ol className="space-y-3 text-xs font-medium leading-5 text-slate-500">{[<>Ajoutez vos <strong className="text-slate-700">projets universitaires</strong> pour illustrer vos compétences.</>, <>Précisez vos <strong className="text-slate-700">disponibilités</strong> pour les stages et alternances.</>, <>Mettez à jour votre <strong className="text-slate-700">CV</strong> et votre profil LinkedIn.</>].map((tip, i) => <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[10px] font-extrabold text-[#0F9691]">{i + 1}</span><span>{tip}</span></li>)}</ol></Panel>}
             </aside>
           </div>
         </div>
 
-        {/* ✅ MODAL ROUTER avec onSuccess centralisé */}
+        {/* MODAL ROUTER avec onSuccess centralisé */}
         {modal && (
           <ModalRouter
             modal={modal}
@@ -686,9 +641,9 @@ export default function Profile() {
 
         {previewOpen && <PublicPortfolio asModal onClose={() => setPreviewOpen(false)} data={{ ...portfolio, profile_data: profile, projects: portfolio.projects || [], public_slug: portfolio.public_slug, accent_color: portfolio.accent_color || "#16B8B1" }} />}
 
-        {/* ✅ OVERLAY DE SUCCÈS */}
+        {/* MODAL DE SUCCÈS */}
         {successMessage && (
-          <SuccessOverlay message={successMessage} onClose={() => setSuccessMessage(null)} />
+          <SuccessFlash message={successMessage} duration={2200} onClose={() => setSuccessMessage(null)} />
         )}
       </div>
     </AppShell>
@@ -702,10 +657,10 @@ export default function Profile() {
 function Panel({ title, count, action, children, className = "" }) {
   return (
     <section className={`${CARD} ${className}`}>
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="truncate text-[15px] font-semibold tracking-tight text-slate-800">{title}</h2>
-          {typeof count === "number" && <span className="text-xs text-slate-400">{count}</span>}
+      <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h2 className="truncate text-base font-extrabold tracking-tight text-[#0B1F33]">{title}</h2>
+          {typeof count === "number" && <span className="rounded-full bg-[#16B8B1]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#0F9691]">{count}</span>}
         </div>
         {action}
       </div>
@@ -719,21 +674,21 @@ function AddButton({ onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50/60 hover:text-teal-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+      className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#16B8B1]/10 px-3 py-1.5 text-xs font-extrabold text-[#0F9691] transition hover:bg-[#16B8B1] hover:text-[#0B1F33] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30"
     >
-      + {children}
+      <Plus size={13} strokeWidth={3} /> {children}
     </button>
   );
 }
 
 function Chip({ tone = "emerald", children }) {
   const tones = {
-    emerald: "border-teal-200 bg-teal-50 text-teal-700",
-    amber: "border-amber-200 bg-amber-50 text-amber-700",
+    emerald: "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]/30",
+    amber: "bg-amber-50 text-amber-700 ring-amber-200",
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${tone === "amber" ? "bg-amber-500" : "bg-teal-500"}`} />
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${tones[tone]}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${tone === "amber" ? "bg-amber-500" : "bg-[#16B8B1]"}`} />
       {children}
     </span>
   );
@@ -742,9 +697,9 @@ function Chip({ tone = "emerald", children }) {
 function LevelDots({ level }) {
   const rank = LEVEL_RANK[level] || 2;
   return (
-    <span className="flex items-center gap-0.5" aria-label={LEVEL_LABEL[level] || "Intermédiaire"}>
+    <span className="flex items-center gap-1" aria-label={LEVEL_LABEL[level] || "Intermédiaire"}>
       {[1, 2, 3, 4].map((n) => (
-        <span key={n} className={`h-1.5 w-3 rounded-sm ${n <= rank ? "bg-teal-500" : "bg-slate-200"}`} />
+        <span key={n} className={`h-1.5 w-4 rounded-full ${n <= rank ? "bg-[#16B8B1]" : "bg-slate-200"}`} />
       ))}
     </span>
   );
@@ -752,13 +707,13 @@ function LevelDots({ level }) {
 
 function EmptyBlock({ text, actionLabel, onAction, compact = false }) {
   return (
-    <div className={`flex flex-col items-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-4 text-center ${compact ? "py-5" : "py-8"}`}>
-      <p className="text-sm text-slate-500">{text}</p>
+    <div className={`flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-[#F3F6FC]/60 px-4 text-center ${compact ? "py-5" : "py-9"}`}>
+      <p className="text-sm font-medium text-slate-500">{text}</p>
       {onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-3 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-600 transition hover:border-teal-300 hover:text-teal-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+          className="mt-3 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#0F9691] shadow-sm ring-1 ring-slate-200 transition hover:ring-[#16B8B1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
         >
           + {actionLabel}
         </button>
@@ -772,8 +727,8 @@ function TextAction({ onClick, danger = false, children }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md px-2 py-1 text-xs text-slate-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
-        danger ? "hover:bg-rose-50 hover:text-rose-600" : "hover:bg-slate-100 hover:text-teal-600"
+      className={`rounded-lg px-2 py-1 text-xs font-bold text-slate-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+        danger ? "hover:bg-rose-50 hover:text-rose-600" : "hover:bg-[#16B8B1]/10 hover:text-[#0F9691]"
       }`}
     >
       {children}
@@ -791,10 +746,10 @@ function TimelineCard({ title, items = [], emptyText, onAdd, onEdit, onDelete, r
         <EmptyBlock text={emptyText} actionLabel="Ajouter" onAction={onAdd} compact />
       ) : (
         <>
-          <ol className="ml-1 space-y-5 border-l border-slate-200 pl-6">
+          <ol className="ml-1 space-y-5 border-l-2 border-slate-100 pl-6">
             {visible.map((item) => (
               <li key={item.id} className="relative">
-                <span className="absolute -left-[29px] top-1.5 h-2 w-2 rounded-full bg-teal-500 ring-4 ring-white" />
+                <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-[#16B8B1] ring-4 ring-white" />
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">{render(item)}</div>
                   <div className="flex shrink-0 flex-col items-end sm:flex-row">
@@ -809,7 +764,7 @@ function TimelineCard({ title, items = [], emptyText, onAdd, onEdit, onDelete, r
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="mt-4 text-xs font-medium text-teal-600 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              className="mt-4 text-xs font-bold text-[#0F9691] underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
             >
               {showAll ? "Voir moins" : `Voir tout (${items.length})`}
             </button>
@@ -839,7 +794,7 @@ function ProjectsPanel({ projects, onAdd, onEdit, onDelete }) {
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="mt-5 text-xs font-medium text-teal-600 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+              className="mt-5 text-xs font-bold text-[#0F9691] underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
             >
               {showAll ? "Voir moins" : `Voir tout (${projects.length})`}
             </button>
@@ -861,8 +816,8 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
     (p.image_path ? `${STORAGE_URL}/${p.image_path}` : null);
 
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200/60 bg-white transition duration-200 hover:border-slate-300 hover:shadow-sm">
-      <div className="relative h-36 w-full overflow-hidden border-b border-slate-100">
+    <li className="group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,35,64,0.08)] hover:ring-[#16B8B1]/40">
+      <div className="relative h-40 w-full overflow-hidden">
         {image ? (
           <img
             src={image}
@@ -872,28 +827,28 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
           />
         ) : (
           <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${type.grad}`}>
-            <span className={`select-none text-6xl font-semibold ${type.ink}`}>
+            <span className={`select-none text-6xl font-extrabold ${type.ink}`}>
               {(p.title || "?").charAt(0).toUpperCase()}
             </span>
           </div>
         )}
 
-        <span className={`absolute left-3 top-3 rounded-md border px-2 py-0.5 text-[10px] font-medium ${type.cls}`}>
+        <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset ${type.cls}`}>
           {type.label}
         </span>
 
-        <div className="absolute right-3 top-3 flex gap-1.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        <div className="absolute right-3 top-3 flex gap-1.5 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
           <button
             type="button"
             onClick={() => onEdit(p)}
-            className="rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm backdrop-blur transition hover:text-teal-600"
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-sm transition hover:text-[#0F9691]"
           >
             Modifier
           </button>
           <button
             type="button"
             onClick={() => onDelete(p.id)}
-            className="rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm backdrop-blur transition hover:text-rose-600"
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-sm transition hover:text-rose-600"
           >
             Supprimer
           </button>
@@ -901,19 +856,19 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="line-clamp-1 text-sm font-semibold text-slate-800">{p.title}</h3>
+        <h3 className="line-clamp-1 text-sm font-extrabold text-[#0B1F33]">{p.title}</h3>
 
-        {p.description && <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-500">{p.description}</p>}
+        {p.description && <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-5 text-slate-500">{p.description}</p>}
 
         {techs.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {techs.slice(0, 4).map((t, i) => (
-              <span key={i} className="rounded-md bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
+              <span key={i} className="rounded-full bg-[#F3F6FC] px-2.5 py-1 text-[10px] font-bold text-slate-600">
                 {t}
               </span>
             ))}
             {techs.length > 4 && (
-              <span className="rounded-md bg-slate-50 px-2 py-1 text-[10px] text-slate-400">+{techs.length - 4}</span>
+              <span className="rounded-full bg-[#F3F6FC] px-2.5 py-1 text-[10px] font-bold text-slate-400">+{techs.length - 4}</span>
             )}
           </div>
         )}
@@ -923,12 +878,12 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
             href={p.project_url}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-1.5 self-start text-xs font-medium text-teal-600 underline-offset-2 hover:underline"
+            className="mt-4 inline-flex items-center gap-1.5 self-start text-xs font-bold text-[#0F9691] underline-offset-2 hover:underline"
           >
-            Voir le projet <span>→</span>
+            Voir le projet <ArrowUpRight size={13} />
           </a>
         ) : (
-          <span className="mt-4 text-[11px] italic text-slate-400">Aucun lien renseigné</span>
+          <span className="mt-4 text-[11px] font-medium italic text-slate-400">Aucun lien renseigné</span>
         )}
       </div>
     </li>
@@ -936,13 +891,14 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
 }
 
 function ProfileSkeleton() {
-  const pulse = "animate-pulse motion-reduce:animate-none rounded-xl bg-white/80";
+  const pulse = "animate-pulse motion-reduce:animate-none rounded-[22px] bg-white";
   return (
     <AppShell>
-      <div className="mx-auto grid max-w-[1500px] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]" role="status" aria-label="Chargement du profil">
+      <JakartaStyle />
+      <div className={`${JAKARTA} mx-auto grid max-w-[1500px] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]`} role="status" aria-label="Chargement du profil">
         <div className="space-y-5">
           <div className={`h-80 ${pulse}`} />
-          <div className={`h-32 ${pulse}`} />
+          <div className={`h-16 ${pulse}`} />
           <div className="grid gap-5 md:grid-cols-2">
             <div className={`h-52 ${pulse}`} />
             <div className={`h-52 ${pulse}`} />
@@ -975,10 +931,10 @@ function EmptyProfileCreate({ onCreated, showToast }) {
   };
 
   return (
-    <div className={`mx-auto max-w-md p-7 ${CARD}`}>
-      <p className="text-xs font-medium text-teal-600">Bienvenue</p>
-      <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-800">Créons votre profil</h1>
-      <p className="mt-1 text-sm text-slate-500">Un titre professionnel suffit pour commencer.</p>
+    <div className={`mx-auto mt-10 max-w-md p-8 ${CARD}`}>
+      <p className="text-xs font-bold text-[#0F9691]">Bienvenue</p>
+      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0B1F33]">Créons votre profil</h1>
+      <p className="mt-1 text-sm font-medium text-slate-500">Un titre professionnel suffit pour commencer.</p>
       <form onSubmit={submit} className="mt-6 space-y-3">
         <select
           className={FIELD_CLS}
@@ -1005,31 +961,15 @@ function EmptyProfileCreate({ onCreated, showToast }) {
 
 function ModalShell({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button
-        type="button"
-        aria-label="Fermer"
-        onClick={onClose}
-        className="absolute inset-0 bg-[#06141F]/50 backdrop-blur-sm"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-xl"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
-          <h3 className="text-base font-semibold tracking-tight text-slate-800">{title}</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-          >
-            <X size={18} />
-          </button>
+    <div className={`${JAKARTA} fixed inset-0 z-50 flex items-center justify-center p-4`}>
+      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[#0B1F33]/60 backdrop-blur-sm" />
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_30px_90px_rgba(6,20,31,0.35)]">
+        <div className="relative flex items-center gap-3 overflow-hidden bg-gradient-to-br from-[#0B2235] to-[#0E3D4F] px-6 py-5">
+          <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/30 blur-2xl" />
+          <h3 className="relative min-w-0 flex-1 truncate text-base font-extrabold tracking-tight text-white">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:rotate-90 hover:bg-white/20"><X size={17} /></button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
       </div>
     </div>
   );
@@ -1049,14 +989,14 @@ function MapButton({ onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-teal-600 transition hover:bg-teal-50"
+      className="rounded-lg bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20"
     >
       Choisir sur la carte
     </button>
   );
 }
 
-/* ✅ MODAL ROUTER : reçoit onSuccess au lieu de onSaved */
+/* MODAL ROUTER : reçoit onSuccess au lieu de onSaved */
 function ModalRouter({ modal, profile, onClose, onSuccess, flash }) {
   const { type, item } = modal;
 
@@ -1242,7 +1182,7 @@ function ModalInfo({ profile, onSuccess, onClose, flash }) {
 
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label className="block text-xs font-medium text-slate-600">Localisation</label>
+            <label className="block text-xs font-bold text-slate-600">Localisation</label>
             <MapButton onClick={() => setMapOpen(true)} />
           </div>
 
@@ -1474,10 +1414,10 @@ function ModalSkill({ onSuccess, onClose, flash }) {
     try {
       let skillId = selectedSkill?.id;
       if (!skillId) {
-      const createdRes = await api.post("/skills", {
-  name: skillName,
-  skill_category_id: Number(effectiveCategoryId),
-});
+        const createdRes = await api.post("/skills", {
+          name: skillName,
+          skill_category_id: Number(effectiveCategoryId),
+        });
         const created = createdRes.data?.data || createdRes.data;
         skillId = created?.id;
         if (!skillId) throw new Error("La compétence a été créée, mais l’API n’a pas renvoyé son identifiant.");
@@ -1498,23 +1438,23 @@ function ModalSkill({ onSuccess, onClose, flash }) {
   };
 
   const squareBtn =
-    "flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-teal-400 hover:text-teal-600";
+    "flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0F9691]";
   const inlineAdd =
-    "flex gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2";
+    "flex gap-2 rounded-2xl border border-slate-200 bg-[#F3F6FC] p-2";
   const inlineAddBtn =
-    "rounded-lg bg-[#16B8B1] px-3.5 text-xs font-medium text-white transition hover:bg-[#0F9691] disabled:opacity-50";
+    "rounded-xl bg-[#16B8B1] px-4 text-xs font-extrabold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white disabled:opacity-50";
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-        <p className="text-sm font-medium text-slate-800">Référentiel ouvert à tous les métiers</p>
-        <p className="mt-1 text-xs leading-5 text-slate-500">
+      <div className="rounded-2xl bg-[#16B8B1]/10 p-4">
+        <p className="text-sm font-extrabold text-[#0B1F33]">Référentiel ouvert à tous les métiers</p>
+        <p className="mt-1 text-xs font-medium leading-5 text-slate-600">
           Choisissez une catégorie, puis une sous-catégorie. Si elle n’existe pas, ajoutez-la : cette structure fonctionne pour tout domaine professionnel.
         </p>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">
+        <div role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 ring-1 ring-rose-200">
           {error}
         </div>
       )}
@@ -1525,20 +1465,20 @@ function ModalSkill({ onSuccess, onClose, flash }) {
         </label>
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <FolderTree size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <FolderTree size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <select
               id="skill-category"
               required
               value={categoryId}
               onChange={(e) => chooseCategory(e.target.value)}
-              className={`${SKILL_FIELD} appearance-none pl-9 pr-9`}
+              className={`${SKILL_FIELD} appearance-none pl-10 pr-9`}
             >
               <option value="">{loadingCategories ? "Chargement des domaines…" : "Sélectionner un domaine"}</option>
               {categories.map((category, index) => (
                 <option key={`${category.id}-${index}`} value={category.id}>{category.name}</option>
               ))}
             </select>
-            <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <ChevronDown size={15} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           </div>
           <button type="button" onClick={() => setShowAddCategory((v) => !v)} title="Ajouter une catégorie" className={squareBtn}>
             <Plus size={17} />
@@ -1564,7 +1504,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
       {categoryId && (
         <div className="space-y-2">
           <label htmlFor="skill-subcategory" className={LABEL_CLS}>
-            Sous-catégorie <span className="text-slate-400">(facultatif)</span>
+            Sous-catégorie <span className="font-medium text-slate-400">(facultatif)</span>
           </label>
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -1585,7 +1525,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
                   <option key={`${subcategory.id}-${index}`} value={subcategory.id}>{subcategory.name}</option>
                 ))}
               </select>
-              <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <ChevronDown size={15} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             </div>
             <button type="button" onClick={() => setShowAddSubcategory((v) => !v)} title="Ajouter une sous-catégorie" className={squareBtn}>
               <Plus size={17} />
@@ -1615,7 +1555,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
             Compétence <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               id="skill-search"
               required
@@ -1623,14 +1563,14 @@ function ModalSkill({ onSuccess, onClose, flash }) {
               value={selectedSkill?.name || skillSearch}
               onChange={(e) => { setSelectedSkill(null); setSkillSearch(e.target.value); }}
               placeholder="Rechercher ou saisir une compétence"
-              className={`${SKILL_FIELD} pl-9 ${selectedSkill ? "border-teal-500 bg-teal-50/40" : ""}`}
+              className={`${SKILL_FIELD} pl-10 ${selectedSkill ? "!border-[#16B8B1] !bg-[#16B8B1]/5" : ""}`}
             />
             {selectedSkill && (
               <button
                 type="button"
                 onClick={() => { setSelectedSkill(null); setSkillSearch(""); }}
                 aria-label="Désélectionner la compétence"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
               >
                 <X size={15} />
               </button>
@@ -1638,9 +1578,9 @@ function ModalSkill({ onSuccess, onClose, flash }) {
           </div>
 
           {skillSearch.trim().length >= 2 && !selectedSkill && (
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {searchingSkills ? (
-                <p className="px-3.5 py-2.5 text-xs text-slate-500">Recherche en cours…</p>
+                <p className="px-4 py-3 text-xs font-medium text-slate-500">Recherche en cours…</p>
               ) : skillResults.length > 0 ? (
                 <ul className="max-h-44 divide-y divide-slate-100 overflow-y-auto">
                   {skillResults.map((s) => (
@@ -1648,7 +1588,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
                       <button
                         type="button"
                         onClick={() => { setSelectedSkill(s); setSkillSearch(s.name); }}
-                        className="w-full px-3.5 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+                        className="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-[#F3F6FC]"
                       >
                         {s.name}
                       </button>
@@ -1656,7 +1596,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
                   ))}
                 </ul>
               ) : (
-                <p className="px-3.5 py-2.5 text-xs text-slate-500">
+                <p className="px-4 py-3 text-xs font-medium text-slate-500">
                   Aucun résultat : « {skillSearch.trim()} » sera créée comme nouvelle compétence.
                 </p>
               )}
@@ -1768,7 +1708,7 @@ function ModalExperience({ item, onSuccess, onClose, flash }) {
 
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label className="block text-xs font-medium text-slate-600">Lieu</label>
+            <label className="block text-xs font-bold text-slate-600">Lieu</label>
             <MapButton onClick={() => setMapOpen(true)} />
           </div>
           <input
@@ -1789,10 +1729,10 @@ function ModalExperience({ item, onSuccess, onClose, flash }) {
           </Field>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 accent-teal-600"
+            className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]"
             checked={form.is_current}
             onChange={(e) => setForm({ ...form, is_current: e.target.checked, end_date: e.target.checked ? "" : form.end_date })}
           />
@@ -1826,6 +1766,12 @@ function ModalEducation({ item, onSuccess, onClose, flash }) {
   });
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
+  const [unis, setUnis] = useState([]);
+  useEffect(() => {
+    api.get("/universities", { params: { per_page: 100 } })
+      .then((r) => setUnis(asArray(r.data)))
+      .catch(() => {});
+  }, []);
 
   const validate = () => {
     const e = {};
@@ -1871,7 +1817,15 @@ function ModalEducation({ item, onSuccess, onClose, flash }) {
         <FieldError>{errors.degree}</FieldError>
       </Field>
       <Field label="Établissement *">
-        <input className={`${FIELD_CLS} ${errors.institution ? "border-rose-300" : ""}`} value={form.institution} onChange={(e) => setForm({ ...form, institution: e.target.value })} />
+        <input
+          list="uni-list"
+          className={`${FIELD_CLS} ${errors.institution ? "border-rose-300" : ""}`}
+          value={form.institution}
+          onChange={(e) => setForm({ ...form, institution: e.target.value })}
+        />
+        <datalist id="uni-list">
+          {unis.map((u) => <option key={u.id} value={u.name} />)}
+        </datalist>
         <FieldError>{errors.institution}</FieldError>
       </Field>
       <Field label="Domaine">
@@ -1887,7 +1841,7 @@ function ModalEducation({ item, onSuccess, onClose, flash }) {
                 type="button"
                 onClick={() => setForm({ ...form, study_level: active ? "" : v, custom_study_level: "" })}
                 aria-pressed={active}
-                className={`rounded-md border px-3 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${active ? PILL_ON : PILL_OFF}`}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${active ? PILL_ON : PILL_OFF}`}
               >
                 {v}
               </button>
@@ -1918,10 +1872,10 @@ function ModalEducation({ item, onSuccess, onClose, flash }) {
           <FieldError>{errors.end_date}</FieldError>
         </Field>
       </div>
-      <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+      <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700">
         <input
           type="checkbox"
-          className="h-4 w-4 rounded border-slate-300 accent-teal-600"
+          className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]"
           checked={form.is_current}
           onChange={(e) => setForm({ ...form, is_current: e.target.checked, end_date: e.target.checked ? "" : form.end_date })}
         />
@@ -2193,7 +2147,7 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
         <Label>Statut de disponibilité</Label>
         <div className="mt-2.5 flex flex-wrap gap-2">
           {[
-            { v: "available", label: "Disponible", dot: "bg-teal-500", bg: "bg-teal-50", text: "text-teal-700", border: "border-teal-400" },
+            { v: "available", label: "Disponible", dot: "bg-[#16B8B1]", bg: "bg-[#16B8B1]/10", text: "text-[#0F9691]", border: "border-[#16B8B1]" },
             { v: "partially_available", label: "Partiel", dot: "bg-amber-500", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-400" },
             { v: "unavailable", label: "Indisponible", dot: "bg-rose-500", bg: "bg-rose-50", text: "text-rose-700", border: "border-rose-400" },
             { v: "on_mission", label: "En mission", dot: "bg-sky-500", bg: "bg-sky-50", text: "text-sky-700", border: "border-sky-400" },
@@ -2205,8 +2159,8 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
                 type="button"
                 onClick={() => setForm({ ...form, status: s.v })}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
-                  active ? `${s.border} ${s.bg} ${s.text}` : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                className={`inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-sm font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
+                  active ? `${s.border} ${s.bg} ${s.text}` : "border-slate-200 bg-white text-slate-600 hover:bg-[#F3F6FC]"
                 }`}
               >
                 <span className={`h-2 w-2 rounded-full ${s.dot}`} />
@@ -2217,22 +2171,22 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
         </div>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+      <section className="rounded-2xl bg-[#F3F6FC] p-4">
         <Label>Période</Label>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
-            <span className="mb-1 block text-[11px] text-slate-500">Début *</span>
-            <input type="date" className={`${FIELD_CLS} ${errors.start_at ? "border-rose-300" : ""}`} value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} />
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Début *</span>
+            <input type="date" className={`${FIELD_CLS} !bg-white ${errors.start_at ? "border-rose-300" : ""}`} value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} />
             <FieldError>{errors.start_at}</FieldError>
           </div>
           <div>
-            <span className="mb-1 block text-[11px] text-slate-500">Fin *</span>
-            <input type="date" className={`${FIELD_CLS} ${errors.end_at ? "border-rose-300" : ""}`} value={form.end_at} onChange={(e) => setForm({ ...form, end_at: e.target.value })} />
+            <span className="mb-1 block text-[11px] font-semibold text-slate-500">Fin *</span>
+            <input type="date" className={`${FIELD_CLS} !bg-white ${errors.end_at ? "border-rose-300" : ""}`} value={form.end_at} onChange={(e) => setForm({ ...form, end_at: e.target.value })} />
             <FieldError>{errors.end_at}</FieldError>
           </div>
         </div>
         {days !== null && days > 0 && (
-          <p className="mt-3 inline-block rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-teal-600">
+          <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0F9691] shadow-sm">
             {days} jour{days > 1 ? "s" : ""} de disponibilité
           </p>
         )}
@@ -2255,7 +2209,7 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
                 type="button"
                 onClick={() => setForm({ ...form, type: v })}
                 aria-pressed={active}
-                className={`rounded-md border px-3 py-1.5 text-xs font-medium transition ${active ? PILL_ON : PILL_OFF}`}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${active ? PILL_ON : PILL_OFF}`}
               >
                 {label}
               </button>
@@ -2294,7 +2248,7 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
                 type="button"
                 onClick={() => setForm({ ...form, location_type: v })}
                 aria-pressed={active}
-                className={`rounded-md border px-3 py-1.5 text-xs font-medium transition ${active ? PILL_ON : PILL_OFF}`}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${active ? PILL_ON : PILL_OFF}`}
               >
                 {label}
               </button>
@@ -2312,12 +2266,12 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
         <textarea rows={3} className={`${FIELD_CLS} mt-2.5`} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Ex: Disponible pour un stage de 6 mois à partir de mars" />
       </section>
 
-      <section className="rounded-lg border border-dashed border-slate-200 p-4">
+      <section className="rounded-2xl border border-dashed border-slate-300 p-4">
         <label className="flex cursor-pointer items-center gap-3">
-          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-teal-600" checked={form.is_recurring} onChange={(e) => setForm({ ...form, is_recurring: e.target.checked })} />
+          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]" checked={form.is_recurring} onChange={(e) => setForm({ ...form, is_recurring: e.target.checked })} />
           <div>
-            <p className="text-sm font-medium text-slate-800">Disponibilité récurrente</p>
-            <p className="text-xs text-slate-500">Ex: tous les lundis, une semaine sur deux...</p>
+            <p className="text-sm font-extrabold text-[#0B1F33]">Disponibilité récurrente</p>
+            <p className="text-xs font-medium text-slate-500">Ex: tous les lundis, une semaine sur deux...</p>
           </div>
         </label>
 
@@ -2347,13 +2301,13 @@ function ModalFooter({ saving, onClose }) {
 
 /* ---------- Libellé de section (sans icône) ---------- */
 function Label({ children }) {
-  return <span className="text-xs font-medium uppercase tracking-wider text-slate-500">{children}</span>;
+  return <span className="text-xs font-extrabold text-slate-500">{children}</span>;
 }
 
 /* ---------- Logos des liens ---------- */
 function PlatformIcon({ platform }) {
   const cls =
-    "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white";
+    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm";
 
   if (platform === "linkedin_url") {
     return (

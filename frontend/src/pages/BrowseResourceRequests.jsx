@@ -1,18 +1,21 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  MapPin, Building2, User, Banknote, CalendarDays, ArrowUpRight,
-  Wifi, Clock3, Bookmark, Search, Users
+  MapPin, Banknote, Wifi, Clock3, Bookmark, Search, Users, Building2, UserRound, CalendarDays
 } from "lucide-react";
 
 import AppShell from "../components/layout/AppShell";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
-  ExplorerStyles, FONT, LABEL, AnimatedNumber, Avatar, EmptyState, InfoTile, MatchRing, 
-  Pagination, ResultsGrid, SkeletonCards, StatusBadge, Toast, asArray, daysSince, 
+  ExplorerStyles, AnimatedNumber, Avatar, EmptyState, MatchRing,
+  Pagination, ResultsGrid, SkeletonCards, Toast, asArray, daysSince,
   formatDate, formatRelativeDate, hasValue, useSavedIds, useToast
 } from "../components/explorer/ExplorerKit";
+import {
+  JAKARTA, JakartaStyle, CardShell, CardHeader, CardAside, GlassButton, MetaPill,
+  SkillRow, AuthorRow, ProgressBlock, FooterChip, OpenLabel, CardFooter
+} from "../components/explorer/CardKit";
 
 const ITEMS_PER_PAGE = 9;
 const MISSION_LABELS = { mission: "Mission ponctuelle", staffing: "Mise à disposition", freelance: "Prestation freelance" };
@@ -32,13 +35,12 @@ const getAvatarPath = (r, isT) => isT ? r.author?.professional_profile?.avatar_p
 const getAvatarUrl = (p) => (!p ? null : /^https?:\/\//i.test(p) ? p : `http://localhost:8001/storage/${p.replace(/^\/+/, "")}`);
 const getSkillName = (s) => (typeof s === "string" ? s : s?.name || "");
 
-export default function BrowseResourceRequests({ 
-  embedded = false, 
-  sharedSearch = "", 
-  externalView = "grid", 
-  externalSort = "recent", 
+export default function BrowseResourceRequests({
+  embedded = false,
+  sharedSearch = "",
+  externalView = "grid",
+  externalSort = "recent",
   refreshKey = 0,
-  // ✅ RÉCEPTION DES FILTRES
   externalCitySearch = "",
   externalOnlyRemote = false,
   externalOnlyUrgent = false,
@@ -62,23 +64,22 @@ export default function BrowseResourceRequests({
     try {
       const res = await api.get(isTalent ? "/resource-requests/matching-for-me" : "/resource-requests");
       setRequests(asArray(res.data));
-    } catch (e) { 
-      setRequests([]); 
-      flash("Erreur de chargement.", "error"); 
-    } finally { 
-      setLoading(false); 
+    } catch (e) {
+      setRequests([]);
+      flash("Erreur de chargement.", "error");
+    } finally {
+      setLoading(false);
     }
   };
-  
+
   useEffect(() => { load(); }, [refreshKey]);
 
-  // ✅ LOGIQUE DE FILTRAGE COMPLÈTE
   const filteredRequests = useMemo(() => {
     const query = sharedSearch.trim().toLowerCase();
     const cityQuery = externalCitySearch.trim().toLowerCase();
 
     const result = requests.filter((request) => {
-      if (request.display_status === 'filled') return false;
+      if (request.display_status === "filled") return false;
 
       const searchableFields = [request.title, request.description, getAuthorName(request), request.city, request.country];
       const matchesSearch = !query || searchableFields.filter(Boolean).some((value) => String(value).toLowerCase().includes(query));
@@ -96,7 +97,6 @@ export default function BrowseResourceRequests({
     return result;
   }, [requests, sharedSearch, externalCitySearch, externalOnlyRemote, externalOnlyUrgent, externalShowSavedOnly, externalSort, savedRequests]);
 
-  // Remonte le nombre de résultats
   useEffect(() => { onCountChange?.(loading ? 0 : filteredRequests.length); }, [filteredRequests.length, loading, onCountChange]);
   useEffect(() => { setCurrentPage(1); }, [sharedSearch, externalCitySearch, externalOnlyRemote, externalOnlyUrgent, externalShowSavedOnly, externalSort]);
 
@@ -109,12 +109,21 @@ export default function BrowseResourceRequests({
   return (
     <Shell>
       {!embedded && <ExplorerStyles />}
-      <ContentTag className={`${FONT} bg-transparent text-[#131E47] dark:text-slate-200 ${embedded ? "" : "min-h-screen"}`}>
+      <JakartaStyle />
+      <ContentTag className={`${JAKARTA} bg-transparent text-[#131E47] dark:text-slate-200 ${embedded ? "" : "min-h-screen"}`}>
         <div className={`mx-auto w-full max-w-[1680px] ${embedded ? "" : "px-4 py-6 sm:px-7 lg:px-10"}`}>
-          
-          <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-1 ${embedded ? "mb-3" : "mt-4"}`}>
-            <p className={LABEL} aria-live="polite">
-              {loading ? "Chargement…" : <><span className="text-sm font-extrabold normal-case tracking-normal text-[#0B1F33] dark:text-white"><AnimatedNumber value={count} /></span> demande{count > 1 ? "s" : ""} trouvée{count > 1 ? "s" : ""}</>}
+
+          <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-1 ${embedded ? "mb-4" : "mt-4 mb-4"}`}>
+            <p
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200/70 bg-white/70 px-3.5 py-1.5 text-[12.5px] font-semibold text-[#526B83] shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+              aria-live="polite"
+            >
+              {loading ? "Chargement…" : (
+                <>
+                  <span className="text-sm font-extrabold tracking-tight text-[#0B1F33] dark:text-white"><AnimatedNumber value={count} /></span>
+                  demande{count > 1 ? "s" : ""} trouvée{count > 1 ? "s" : ""}
+                </>
+              )}
             </p>
           </div>
 
@@ -150,101 +159,105 @@ function RequestCard({ request, view, index, saved, onToggleSaved }) {
   const location = [request.city, request.country].filter(Boolean).join(", ");
   const startDate = formatDate(request.start_at);
   const endDate = formatDate(request.end_at);
+  const missionLabel = MISSION_LABELS[request.mission_type] || "Demande de talent";
 
-  const positionsLeft = request.remaining_positions !== undefined ? request.remaining_positions : (request.positions_count || 1);
+  const total = Math.max(1, Number(request.positions_count || 1));
+  const positionsLeft = request.remaining_positions !== undefined ? Number(request.remaining_positions) : total;
+  const filled = Math.max(0, total - positionsLeft);
+  const progress = Math.round((filled / total) * 100);
+
   const period = startDate && endDate ? `${startDate} → ${endDate}` : startDate ? `Dès le ${startDate}` : endDate ? `Jusqu'au ${endDate}` : null;
 
   const age = daysSince(request.created_at);
   const isNew = age !== null && age <= 3;
-  const delay = { animationDelay: `${Math.min(index, 8) * 45}ms` };
-  const accent = isTalent ? "from-indigo-400 to-indigo-600" : "from-[#16B8B1] to-[#0F9691]";
 
-  const saveButton = (
-    <button type="button" onClick={onToggleSaved} aria-pressed={saved} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-200 active:scale-90 ${saved ? "border-amber-200 bg-amber-50 text-amber-500 shadow-sm dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400" : "border-slate-200 bg-white text-slate-400 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-500 dark:border-white/10 dark:bg-[#1A2650] dark:text-slate-500"}`}>
-      <Bookmark size={16} fill={saved ? "currentColor" : "none"} />
-    </button>
+  const badge = isUrgent
+    ? { label: "Urgent", tone: "rose" }
+    : isNew
+      ? { label: "Nouveau", tone: "indigo" }
+      : { label: "Publiée", tone: "live" };
+
+  const accent = isTalent ? "indigo" : "teal";
+  const Icon = isTalent ? UserRound : Building2;
+
+  const action = (
+    <GlassButton onClick={onToggleSaved} active={saved} aria-pressed={saved} aria-label="Sauvegarder">
+      <Bookmark size={15} fill={saved ? "currentColor" : "none"} />
+    </GlassButton>
   );
 
-  const badges = (
-    <div className="flex flex-wrap gap-1.5">
-    
-      {request.mission_type && MISSION_LABELS[request.mission_type] && <StatusBadge tone="slate">{MISSION_LABELS[request.mission_type]}</StatusBadge>}
-      {isUrgent && <StatusBadge tone="rose"><span className="h-1 w-1 rounded-full bg-rose-500" />Urgent</StatusBadge>}
-      {isRemote && <StatusBadge tone="slate"><Wifi size={11} />Télétravail</StatusBadge>}
-     {positionsLeft > 0 && <StatusBadge tone="amber"><Users size={11} />{positionsLeft} poste{positionsLeft > 1 ? "s" : ""} disponible{positionsLeft > 1 ? "s" : ""}</StatusBadge>}
+  const pills = (
+    <div className="flex flex-wrap gap-2">
+      <MetaPill icon={Users} tone="amber">{positionsLeft} poste{positionsLeft > 1 ? "s" : ""} disponible{positionsLeft > 1 ? "s" : ""}</MetaPill>
+      {location && <MetaPill icon={MapPin}>{location}</MetaPill>}
+      {isRemote && <MetaPill icon={Wifi} tone="teal">Télétravail</MetaPill>}
+      {period && !list && <MetaPill icon={CalendarDays}>{period}</MetaPill>}
     </div>
   );
 
+  const author = (
+    <AuthorRow
+      avatar={<Avatar url={avatarUrl} name={authorName} tone={isTalent ? "indigo" : "teal"} />}
+      name={authorName}
+      meta={<span className="inline-flex items-center gap-1"><Clock3 size={10} />{isTalent ? "Talent" : "Entreprise"}{publishedDate ? ` · ${publishedDate}` : ""}</span>}
+      right={hasMatch ? <MatchRing score={matchScore} /> : null}
+    />
+  );
+
+  const progressBlock = (
+    <ProgressBlock
+      label={`${filled}/${total} poste${total > 1 ? "s" : ""} pourvu${filled > 1 ? "s" : ""}`}
+      hint={positionsLeft > 0 ? `${positionsLeft} restant${positionsLeft > 1 ? "s" : ""}` : "Complet"}
+      value={progress}
+      tone={isUrgent ? "rose" : "teal"}
+    />
+  );
+
+  const footerLeft = <FooterChip icon={Banknote} muted={!budget}>{budget || "Budget à définir"}</FooterChip>;
   const openLink = (
-    <Link to={`/resource-requests/${request.id}`} className={`group/btn inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0F9691] dark:bg-[#0F9691] dark:hover:bg-[#16B8B1] ${list ? "" : "w-full"}`}>
-      Voir la demande
+    <Link to={`/resource-requests/${request.id}`} className="group/open shrink-0">
+      <OpenLabel>Voir la demande</OpenLabel>
     </Link>
   );
 
-  const articleBase = "ts-rise group relative overflow-hidden rounded-2xl border border-[#E4EBF1] bg-white shadow-sm transition-all duration-200 hover:border-[#A9E3E0] hover:shadow-md dark:border-white/10 dark:bg-[#131E47] dark:hover:border-[#16B8B1]/30 dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)]";
-
+  /* ------------------------------- VUE LISTE ------------------------------- */
   if (list) {
     return (
-      <article style={delay} className={`${articleBase} flex flex-col gap-4 p-4 md:flex-row md:items-center`}>
-        <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 bg-gradient-to-b ${accent}`} />
-        <div className="flex min-w-0 flex-1 items-center gap-3.5 pl-1.5">
-          <Avatar url={avatarUrl} name={authorName} tone={isTalent ? "indigo" : "teal"} />
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#6B7F95] dark:text-slate-400">
-              <span className="truncate font-bold text-slate-900 dark:text-white">{authorName}</span>
-              {publishedDate && <span className="inline-flex items-center gap-1"><Clock3 size={10} />{publishedDate}</span>}
-              {location && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#0F9691] dark:text-[#16B8B1]" />{location}</span>}
-            </p>
-            <h3 className="mt-0.5 truncate text-[15px] font-extrabold text-slate-900 transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{request.title || "Demande sans titre"}</h3>
-            <div className="mt-1.5">{badges}</div>
+      <CardShell index={index} className="flex flex-col md:flex-row">
+        <CardAside icon={Icon} kicker="Type de demande" title={missionLabel} badge={badge} action={action} accent={accent} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3 p-5 lg:flex-row lg:items-center lg:gap-6">
+          <div className="min-w-0 flex-1 space-y-3">
+            <h3 className="line-clamp-2 text-[17px] font-extrabold leading-snug tracking-tight text-[#0B1F33] transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{request.title || "Demande sans titre"}</h3>
+            {pills}
+            <SkillRow skills={skills} max={5} />
+          </div>
+          <div className="w-full space-y-3 lg:w-[300px]">
+            {author}
+            {progressBlock}
+          </div>
+          <div className="flex items-center justify-between gap-3 lg:w-[230px] lg:flex-col lg:items-end lg:justify-center">
+            {footerLeft}
+            {openLink}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:w-[400px]">
-          <InfoTile icon={Banknote} label="Budget journalier" value={budget || "À définir"} muted={!budget} />
-          <InfoTile icon={CalendarDays} label="Période" value={period || "Non précisée"} muted={!period} />
-        </div>
-        <div className="flex items-center justify-between gap-2 md:justify-end">
-          {hasMatch && <MatchRing score={matchScore} />}
-          {saveButton}
-          {openLink}
-        </div>
-      </article>
+      </CardShell>
     );
   }
 
+  /* ------------------------------- VUE GRILLE ------------------------------ */
   return (
-    <article style={delay} className={`${articleBase} flex h-full flex-col`}>
-      <span aria-hidden="true" className={`h-1 w-full bg-gradient-to-r ${accent}`} />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar url={avatarUrl} name={authorName} tone={isTalent ? "indigo" : "teal"} />
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{authorName}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400"><Clock3 size={10} />{isTalent ? "Talent" : "Entreprise"}{publishedDate ? ` · ${publishedDate}` : ""}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {hasMatch && <MatchRing score={matchScore} />}
-            {saveButton}
-          </div>
-        </div>
-        <div className="mt-4">{badges}</div>
-        <h3 className="mt-3 line-clamp-2 text-base font-extrabold leading-snug text-slate-900 transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{request.title || "Demande sans titre"}</h3>
-        {location && <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"><MapPin size={12} className="text-[#0F9691] dark:text-[#16B8B1]" />{location}</p>}
-        {skills.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {skills.slice(0, 3).map((skill) => <span key={skill} className="max-w-full truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">{skill}</span>)}
-            {skills.length > 3 && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">+{skills.length - 3}</span>}
-          </div>
-        )}
-        <p className="mt-3 line-clamp-2 text-[13px] leading-5 text-slate-600 dark:text-slate-400">{request.description || "Consultez les détails de cette demande."}</p>
-        <div className="mt-auto grid grid-cols-1 gap-2 pt-4 min-[420px]:grid-cols-2">
-          <InfoTile icon={Banknote} label="Budget journalier" value={budget || "À définir"} muted={!budget} />
-          <InfoTile icon={CalendarDays} label="Période" value={period || "Non précisée"} muted={!period} />
-        </div>
-        <div className="mt-4">{openLink}</div>
+    <CardShell index={index} className="flex h-full flex-col">
+      <CardHeader icon={Icon} kicker="Type de demande" title={missionLabel} badge={badge} action={action} accent={accent} />
+
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <h3 className="line-clamp-2 text-[17px] font-extrabold leading-snug tracking-tight text-[#0B1F33] transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{request.title || "Demande sans titre"}</h3>
+        {pills}
+        <SkillRow skills={skills} />
+        {author}
+        <div className="mt-auto">{progressBlock}</div>
       </div>
-    </article>
+
+      <CardFooter left={footerLeft} right={openLink} />
+    </CardShell>
   );
 }

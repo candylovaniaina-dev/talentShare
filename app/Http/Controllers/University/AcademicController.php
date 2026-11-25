@@ -10,17 +10,24 @@ use Illuminate\Validation\Rule;
 /** P0-16 — Facultés/départements, filières, formations, programmes */
 class AcademicController extends BaseUniversityController
 {
-    public function index(Request $r)
-    {
-        $uid = $this->uni($r)->id;
-        return [
-            'departments' => UniversityDepartment::where('university_id', $uid)
-                ->with(['programs' => fn ($q) => $q->withCount('students')->orderBy('name')])
-                ->orderBy('name')->get(),
-            'programs' => UniversityProgram::where('university_id', $uid)
-                ->withCount('students')->orderBy('name')->get(),
-        ];
-    }
+    public function index(Request $request)
+{
+    $uni = $this->uni($request);
+
+    // Récupérer les départements avec leurs filières
+    $departments = UniversityDepartment::where('university_id', $uni->id)
+        ->with('programs') // <-- TRÈS IMPORTANT
+        ->get();
+
+    // Récupérer toutes les filières (pour celles qui n'ont pas de département)
+    $programs = UniversityProgram::where('university_id', $uni->id)
+        ->get();
+
+    return [
+        'departments' => $departments,
+        'programs' => $programs, // Assure-toi que le modèle UniversityProgram renvoie bien 'department_id'
+    ];
+}
 
     private function deptRules(): array
     {

@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -41,6 +40,7 @@ import {
   workingDays,
   workloadFactor,
   btnPrimary,
+  btnAccent,
   btnGhost,
   inputCls,
 } from "./ui";
@@ -275,26 +275,26 @@ const EXCHANGE_RATE_EUR_TO_MGA = 4800;
 ========================================================================== */
 
 const fieldClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-[#101B35] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-teal-400";
+  "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-medium text-[#0B1F33] outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#16B8B1] dark:focus:bg-white/[0.07]";
 
 const labelClass =
-  "mb-2 block text-xs font-bold uppercase tracking-[0.07em] text-slate-500 dark:text-slate-400";
+  "mb-2 block text-xs font-bold text-[#0B1F33] dark:text-slate-200";
 
 const surfaceClass =
-  "rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#111D38]";
+  "rounded-3xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#0F2536]";
 
 function SectionHeading({ icon: Icon, title, description, right }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
         {Icon && (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-            <Icon size={17} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+            <Icon size={18} />
           </div>
         )}
 
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
             {title}
           </h3>
 
@@ -337,18 +337,19 @@ function Choice({
     <button
       type="button"
       onClick={onClick}
-      className={`group relative flex min-w-0 flex-col rounded-xl border p-3.5 text-left transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/15 ${
+      aria-pressed={active}
+      className={`group relative flex min-w-0 flex-col rounded-2xl border p-3.5 text-left transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
         active
-          ? "border-teal-500 bg-teal-50/70 shadow-[0_0_0_2px_rgba(20,184,166,0.08)] dark:border-teal-400/60 dark:bg-teal-500/10"
-          : "border-slate-200 bg-white hover:border-teal-300 hover:bg-slate-50 dark:border-white/10 dark:bg-[#101B35] dark:hover:border-teal-500/40 dark:hover:bg-white/[0.03]"
+          ? "border-[#16B8B1] bg-[#E8F8F7] ring-4 ring-[#16B8B1]/10 dark:bg-[#16B8B1]/10"
+          : "border-slate-200 bg-white hover:border-[#16B8B1]/50 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-[#16B8B1]/40 dark:hover:bg-white/[0.05]"
       } ${className}`}
     >
       {Icon && (
         <div
-          className={`mb-3 flex h-8 w-8 items-center justify-center rounded-lg transition ${
+          className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl transition ${
             active
-              ? "bg-teal-600 text-white"
-              : "bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-teal-700 dark:bg-white/5 dark:text-slate-400"
+              ? "bg-[#16B8B1] text-[#0B1F33]"
+              : "bg-slate-100 text-slate-500 group-hover:bg-[#E8F8F7] group-hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-400"
           }`}
         >
           <Icon size={16} />
@@ -358,7 +359,7 @@ function Choice({
       <span
         className={`block text-[13px] font-bold ${
           active
-            ? "text-teal-900 dark:text-teal-100"
+            ? "text-[#0B1F33] dark:text-[#7CF0EA]"
             : "text-slate-700 dark:text-slate-200"
         }`}
       >
@@ -372,8 +373,8 @@ function Choice({
       )}
 
       {active && (
-        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-teal-600 text-white shadow-sm">
-          <Check size={12} strokeWidth={3} />
+        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33]">
+          <Check size={12} strokeWidth={3.5} />
         </span>
       )}
     </button>
@@ -383,13 +384,13 @@ function Choice({
 function AutoBadge({ auto }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
         auto
-          ? "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300"
+          ? "bg-[#E8F8F7] text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
           : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"
       }`}
     >
-      
+      {auto && <Sparkles size={11} />}
       {auto ? "Généré automatiquement" : "Personnalisé"}
     </span>
   );
@@ -408,23 +409,23 @@ function RateGauge({ rate, value }) {
 
   return (
     <div>
-      <div className="relative h-2 overflow-visible rounded-full bg-gradient-to-r from-teal-100 via-teal-300 to-teal-100 dark:from-teal-900/50 dark:via-teal-500/40 dark:to-teal-900/50">
+      <div className="relative h-2.5 overflow-visible rounded-full bg-gradient-to-r from-[#CFF1EE] via-[#16B8B1] to-[#CFF1EE] dark:from-[#16B8B1]/20 dark:via-[#16B8B1]/60 dark:to-[#16B8B1]/20">
         <span
-          className="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-teal-700 dark:bg-teal-300"
+          className="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[#0B1F33] dark:bg-white"
           style={{ left: `${pos(median)}%` }}
         />
 
         {v !== null && (
           <span
-            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-slate-900 shadow-md dark:border-[#111D38] dark:bg-white"
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#0B1F33] shadow-md dark:border-[#0F2536] dark:bg-white"
             style={{ left: `${pos(v)}%` }}
           />
         )}
       </div>
 
-      <div className="mt-3 flex justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+      <div className="mt-3 flex justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
         <span>{min} €</span>
-        <span className="font-bold text-teal-700 dark:text-teal-300">
+        <span className="font-bold text-[#0F9691] dark:text-[#7CF0EA]">
           Médiane : {median} €
         </span>
         <span>{max} €</span>
@@ -435,59 +436,63 @@ function RateGauge({ rate, value }) {
 
 function ProgressSteps({ step, onGoTo }) {
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="flex items-center gap-2">
       {STEPS.map((item, index) => {
         const Icon = item.icon;
         const active = index === step;
         const done = index < step;
 
         return (
-          <button
-            key={item.label}
-            type="button"
-            onClick={() => onGoTo(index)}
-            className="group min-w-0 text-left"
-          >
-            <div
-              className={`mb-3 h-1 rounded-full transition-all duration-300 ${
-                done || active
-                  ? "bg-teal-500"
-                  : "bg-slate-200 dark:bg-white/10"
+          <React.Fragment key={item.label}>
+            <button
+              type="button"
+              onClick={() => onGoTo(index)}
+              aria-current={active ? "step" : undefined}
+              className={`group flex min-w-0 items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
+                active
+                  ? "bg-white shadow-sm dark:bg-white/10"
+                  : "hover:bg-white/70 dark:hover:bg-white/5"
               }`}
-            />
-
-            <div className="flex items-center gap-2">
+            >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
                   active
-                    ? "bg-slate-900 text-white shadow-sm dark:bg-teal-400 dark:text-slate-950"
+                    ? "bg-[#0B1F33] text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]"
                     : done
-                      ? "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300"
-                      : "bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-slate-500"
+                      ? "bg-[#16B8B1] text-[#0B1F33]"
+                      : "bg-slate-200/70 text-slate-400 dark:bg-white/10 dark:text-slate-500"
                 }`}
               >
-                {done ? <Check size={15} strokeWidth={3} /> : <Icon size={15} />}
+                {done ? <Check size={15} strokeWidth={3.5} /> : <Icon size={15} />}
               </span>
 
-              <span className="min-w-0">
+              <span className="hidden min-w-0 sm:block">
                 <span
                   className={`block truncate text-xs font-bold ${
-                    active
-                      ? "text-slate-900 dark:text-white"
-                      : done
-                        ? "text-teal-700 dark:text-teal-300"
-                        : "text-slate-400"
+                    active || done
+                      ? "text-[#0B1F33] dark:text-white"
+                      : "text-slate-400"
                   }`}
                 >
                   {item.label}
                 </span>
 
-                <span className="hidden truncate text-[10px] text-slate-400 sm:block">
+                <span className="block truncate text-[10px] text-slate-400">
                   {item.description}
                 </span>
               </span>
-            </div>
-          </button>
+            </button>
+
+            {index < STEPS.length - 1 && (
+              <span
+                className={`h-0.5 min-w-3 flex-1 rounded-full transition-colors duration-300 ${
+                  index < step
+                    ? "bg-[#16B8B1]"
+                    : "bg-slate-200 dark:bg-white/10"
+                }`}
+              />
+            )}
+          </React.Fragment>
         );
       })}
     </div>
@@ -507,10 +512,10 @@ function TalentSelector({ employees, activeId, onChange }) {
             key={employee.employee_id}
             type="button"
             onClick={() => onChange(employee.employee_id)}
-            className={`inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-xs font-bold transition ${
               active
-                ? "border-teal-400 bg-teal-50 text-teal-800 dark:border-teal-400/50 dark:bg-teal-500/10 dark:text-teal-200"
-                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-[#101B35] dark:text-slate-300"
+                ? "border-[#16B8B1] bg-[#E8F8F7] text-[#0B1F33] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
+                : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
             }`}
           >
             <Avatar
@@ -520,7 +525,7 @@ function TalentSelector({ employees, activeId, onChange }) {
             />
             <span className="max-w-[130px] truncate">{employee.name}</span>
 
-            {active && <Check size={13} />}
+            {active && <Check size={13} className="text-[#0F9691]" />}
           </button>
         );
       })}
@@ -991,11 +996,7 @@ export default function PublishModal({
      Header / Footer
   ------------------------------------------------------------------------ */
 
-  const stepper = (
-    <div className="px-1 pb-1 pt-3">
-      <ProgressSteps step={step} onGoTo={goTo} />
-    </div>
-  );
+  const stepper = <ProgressSteps step={step} onGoTo={goTo} />;
 
   const footer = (
     <div className="flex items-center justify-between gap-3">
@@ -1003,7 +1004,7 @@ export default function PublishModal({
         type="button"
         onClick={() => goTo(Math.max(0, step - 1))}
         disabled={step === 0 || busy}
-        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:invisible dark:hover:bg-white/5 dark:hover:text-white"
+        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:invisible dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
       >
         <ArrowLeft size={15} />
         Retour
@@ -1014,7 +1015,7 @@ export default function PublishModal({
           type="button"
           onClick={onClose}
           disabled={busy}
-          className="hidden rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:block dark:hover:bg-white/5 dark:hover:text-white"
+          className="hidden rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:block dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
         >
           Annuler
         </button>
@@ -1043,10 +1044,13 @@ export default function PublishModal({
               type="button"
               disabled={busy}
               onClick={() => submit("published")}
-              className={`${btnPrimary} inline-flex items-center gap-2 rounded-xl px-5`}
+              className={`${btnAccent} inline-flex items-center gap-2 rounded-xl px-5`}
             >
-            
-
+              {busy ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <Sparkles size={15} />
+              )}
               Publier
             </button>
           </>
@@ -1071,7 +1075,7 @@ export default function PublishModal({
       headerExtra={stepper}
       footer={footer}
     >
-      <div className="flex h-full min-h-0 flex-col bg-[#F7F9FC] dark:bg-[#0B1429] lg:flex-row">
+      <div className="flex h-full min-h-0 flex-col bg-slate-50 dark:bg-[#0B1F33] lg:flex-row">
         {/* ================================================================
             FORMULAIRE
         ================================================================= */}
@@ -1082,11 +1086,11 @@ export default function PublishModal({
 
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700 dark:text-teal-300">
+                <span className="inline-flex rounded-full bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]">
                   Étape {step + 1} sur 3
-                </p>
+                </span>
 
-                <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
                   {[
                     "Définissez la disponibilité",
                     "Valorisez les compétences",
@@ -1103,7 +1107,7 @@ export default function PublishModal({
                 </p>
               </div>
 
-              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300 sm:flex">
+              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0B1F33] text-[#7CF0EA] sm:flex">
                 {React.createElement(STEPS[step].icon, { size: 22 })}
               </div>
             </div>
@@ -1131,7 +1135,7 @@ export default function PublishModal({
             {step === 0 && (
               <>
                 <Section
-                
+                  icon={Sparkles}
                   title="Démarrer avec un modèle"
                   description={
                     restored
@@ -1200,7 +1204,7 @@ export default function PublishModal({
                   )}
 
                   {startConflict && (
-                    <div className="mt-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/20 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-start gap-2.5">
                         <Info
                           size={17}
@@ -1271,31 +1275,31 @@ export default function PublishModal({
                     </div>
                   )}
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3.5 dark:bg-white/[0.035]">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0B1F33] px-5 py-4 text-white">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <p className="text-[11px] font-medium text-white/60">
                         Période sélectionnée
                       </p>
 
-                      <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-100">
+                      <p className="mt-1 text-sm font-extrabold">
                         {fmtDate(s.start_at)}{" "}
-                        <span className="font-normal text-slate-400">
+                        <span className="font-normal text-[#7CF0EA]">
                           →
                         </span>{" "}
                         {fmtDate(endAt)}
                       </p>
                     </div>
 
-                    <div className="rounded-lg bg-teal-50 px-3 py-2 text-right dark:bg-teal-500/10">
-                      <p className="text-[10px] font-semibold text-teal-600 dark:text-teal-300">
+                    <div className="rounded-xl bg-white/10 px-3.5 py-2 text-right">
+                      <p className="text-[10px] font-medium text-white/60">
                         Durée estimée
                       </p>
 
-                      <p className="text-sm font-extrabold text-teal-800 dark:text-teal-200">
+                      <p className="text-sm font-extrabold text-[#7CF0EA]">
                         {durLabel || "—"}
                       </p>
 
-                      <p className="text-[10px] text-teal-600/80 dark:text-teal-300/70">
+                      <p className="text-[10px] text-white/55">
                         {days} jours ouvrés
                       </p>
                     </div>
@@ -1438,7 +1442,7 @@ export default function PublishModal({
                                 location_city: sg.company_city,
                               })
                             }
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300"
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#E8F8F7] px-3 py-1.5 text-xs font-bold text-[#0B6F6B] transition hover:bg-[#D3F2F0] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
                           >
                             <MapPin size={12} />
                             Utiliser {sg.company_city}
@@ -1467,16 +1471,16 @@ export default function PublishModal({
                     onChange={setActiveId}
                   />
 
-                  <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.025]">
+                  <div className="mt-5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.025]">
                     <div className="mb-4 flex items-center gap-3">
                       <Avatar
                         name={active.name}
                         src={active.photo_url}
-                        size={42}
+                        size={44}
                       />
 
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                        <p className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">
                           {active.name}
                         </p>
 
@@ -1485,11 +1489,11 @@ export default function PublishModal({
                         </p>
                       </div>
 
-                      <div className="ml-auto rounded-lg bg-white px-3 py-2 text-center shadow-sm dark:bg-[#101B35]">
-                        <p className="text-lg font-extrabold text-teal-700 dark:text-teal-300">
+                      <div className="ml-auto rounded-xl bg-white px-3.5 py-2 text-center shadow-sm dark:bg-white/10">
+                        <p className="text-lg font-extrabold text-[#0F9691] dark:text-[#7CF0EA]">
                           {activeSkills.length}
                         </p>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                        <p className="text-[10px] font-semibold text-slate-400">
                           Compétences
                         </p>
                       </div>
@@ -1510,21 +1514,21 @@ export default function PublishModal({
                   </div>
 
                   <div
-                    className={`mt-4 flex items-start gap-3 rounded-xl p-4 ${
+                    className={`mt-4 flex items-start gap-3 rounded-2xl p-4 ${
                       activeSkills.length >= 3
-                        ? "bg-emerald-50 dark:bg-emerald-500/10"
+                        ? "bg-[#E8F8F7] dark:bg-[#16B8B1]/10"
                         : "bg-amber-50 dark:bg-amber-500/10"
                     }`}
                   >
                     <div
                       className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                         activeSkills.length >= 3
-                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          ? "bg-[#16B8B1] text-[#0B1F33]"
                           : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
                       }`}
                     >
                       {activeSkills.length >= 3 ? (
-                        <Check size={15} />
+                        <Check size={15} strokeWidth={3} />
                       ) : (
                         <Info size={15} />
                       )}
@@ -1532,9 +1536,9 @@ export default function PublishModal({
 
                     <div>
                       <p
-                        className={`text-xs font-bold ${
+                        className={`text-xs font-extrabold ${
                           activeSkills.length >= 3
-                            ? "text-emerald-800 dark:text-emerald-200"
+                            ? "text-[#0B1F33] dark:text-[#7CF0EA]"
                             : "text-amber-800 dark:text-amber-200"
                         }`}
                       >
@@ -1546,7 +1550,7 @@ export default function PublishModal({
                       <p
                         className={`mt-1 text-xs leading-relaxed ${
                           activeSkills.length >= 3
-                            ? "text-emerald-700 dark:text-emerald-300"
+                            ? "text-[#0B6F6B] dark:text-[#7CF0EA]/80"
                             : "text-amber-700 dark:text-amber-300"
                         }`}
                       >
@@ -1565,14 +1569,14 @@ export default function PublishModal({
                 </Section>
 
                 {employees.length > 1 && (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-[#111D38]">
+                  <div className={`${surfaceClass} p-5`}>
                     <div className="mb-3 flex items-center gap-2">
                       <ShieldCheck
                         size={17}
-                        className="text-teal-600 dark:text-teal-300"
+                        className="text-[#16B8B1]"
                       />
 
-                      <p className="text-sm font-bold text-slate-800 dark:text-white">
+                      <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">
                         Vos autres talents
                       </p>
                     </div>
@@ -1585,16 +1589,16 @@ export default function PublishModal({
                           onClick={() =>
                             setActiveId(employee.employee_id)
                           }
-                          className="flex w-full items-center gap-3 rounded-xl border border-slate-100 p-3 text-left transition hover:border-teal-200 hover:bg-teal-50/50 dark:border-white/5 dark:hover:border-teal-500/30 dark:hover:bg-teal-500/5"
+                          className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 p-3 text-left transition hover:border-[#16B8B1]/50 hover:bg-[#E8F8F7]/50 dark:border-white/5 dark:hover:border-[#16B8B1]/30 dark:hover:bg-[#16B8B1]/5"
                         >
                           <Avatar
                             name={employee.name}
                             src={employee.photo_url}
-                            size={34}
+                            size={36}
                           />
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                            <p className="truncate text-xs font-bold text-[#0B1F33] dark:text-slate-200">
                               {employee.name}
                             </p>
 
@@ -1603,7 +1607,7 @@ export default function PublishModal({
                             </p>
                           </div>
 
-                          <span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/5 dark:text-slate-300">
                             {(skillsBy[employee.employee_id] || []).length}{" "}
                             compétences
                           </span>
@@ -1640,7 +1644,7 @@ export default function PublishModal({
                   <div className="mt-4 space-y-4">
                     <div>
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <label className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">
                           Titre de l'annonce
                         </label>
 
@@ -1662,7 +1666,7 @@ export default function PublishModal({
                       />
 
                       <div className="mt-1.5 flex justify-end">
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-slate-400">
                           {(activeText.title || "").length}/150
                         </span>
                       </div>
@@ -1670,7 +1674,7 @@ export default function PublishModal({
 
                     <div>
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        <label className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">
                           Description détaillée
                         </label>
 
@@ -1681,7 +1685,7 @@ export default function PublishModal({
                             <button
                               type="button"
                               onClick={() => regenerate(active)}
-                              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-teal-700 transition hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-500/10"
+                              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-[#0F9691] transition hover:bg-[#E8F8F7] dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/10"
                             >
                               <RotateCcw size={12} />
                               Régénérer
@@ -1704,7 +1708,7 @@ export default function PublishModal({
                         placeholder="Présentez le profil, ses compétences et ses disponibilités..."
                       />
 
-                      <p className="mt-1.5 text-[10px] text-slate-400">
+                      <p className="mt-1.5 text-[11px] text-slate-400">
                         Une description précise aide les entreprises à comprendre la valeur du profil.
                       </p>
                     </div>
@@ -1737,7 +1741,7 @@ export default function PublishModal({
                               className={`${fieldClass} pr-16`}
                             />
 
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400">
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">
                               / jour
                             </span>
                           </div>
@@ -1748,7 +1752,7 @@ export default function PublishModal({
                               set({ currency: e.target.value })
                             }
                             disabled={s.rate_open}
-                            className="w-[112px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 disabled:opacity-50 dark:border-white/10 dark:bg-[#101B35] dark:text-white"
+                            className="w-[112px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-bold text-[#0B1F33] outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white"
                           >
                             <option value="EUR">€ EUR</option>
                             <option value="MGA">Ar MGA</option>
@@ -1756,14 +1760,14 @@ export default function PublishModal({
                         </div>
                       </div>
 
-                      <label className="flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 text-xs font-semibold text-slate-600 transition hover:border-teal-300 dark:border-white/10 dark:bg-white/[0.025] dark:text-slate-300">
+                      <label className="flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-xs font-bold text-slate-600 transition hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={s.rate_open}
                           onChange={(e) =>
                             set({ rate_open: e.target.checked })
                           }
-                          className="h-4 w-4 rounded accent-teal-600"
+                          className="h-4 w-4 rounded accent-[#16B8B1]"
                         />
 
                         Tarif à discuter
@@ -1771,17 +1775,17 @@ export default function PublishModal({
                     </div>
 
                     {rateNum != null && rateNum > 0 && (
-                      <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/[0.035]">
+                      <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 dark:bg-white/[0.035]">
                         <Coins
                           size={15}
-                          className="shrink-0 text-teal-600 dark:text-teal-300"
+                          className="shrink-0 text-[#16B8B1]"
                         />
 
                         <p className="text-xs text-slate-500 dark:text-slate-400">
                           Équivalent estimé :
                         </p>
 
-                        <strong className="text-xs text-slate-800 dark:text-white">
+                        <strong className="text-xs text-[#0B1F33] dark:text-white">
                           {s.currency === "EUR"
                             ? `${new Intl.NumberFormat("fr-FR").format(
                                 Math.round(
@@ -1793,17 +1797,17 @@ export default function PublishModal({
                               )} €`}
                         </strong>
 
-                        <span className="ml-auto text-[9px] text-slate-400">
+                        <span className="ml-auto text-[10px] text-slate-400">
                           Taux indicatif
                         </span>
                       </div>
                     )}
 
                     {sg?.rate && (
-                      <div className="rounded-xl border border-teal-100 bg-teal-50/40 p-4 dark:border-teal-500/15 dark:bg-teal-500/[0.045]">
+                      <div className="rounded-2xl border border-[#16B8B1]/20 bg-[#E8F8F7]/50 p-4 dark:border-[#16B8B1]/15 dark:bg-[#16B8B1]/[0.05]">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <p className="text-xs font-bold text-slate-800 dark:text-white">
+                            <p className="text-xs font-extrabold text-[#0B1F33] dark:text-white">
                               Référence du marché
                             </p>
 
@@ -1822,7 +1826,7 @@ export default function PublishModal({
                                 rate_open: false,
                               })
                             }
-                            className="rounded-lg bg-teal-600 px-3 py-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-teal-700"
+                            className="rounded-xl bg-[#0B1F33] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#123A50] dark:bg-[#16B8B1] dark:text-[#0B1F33]"
                           >
                             Appliquer {sg.rate.median} €
                           </button>
@@ -1834,10 +1838,10 @@ export default function PublishModal({
                         />
 
                         {rateNum != null && (
-                          <div className="mt-4 flex items-start gap-2 border-t border-teal-100 pt-3 dark:border-teal-500/15">
+                          <div className="mt-4 flex items-start gap-2 border-t border-[#16B8B1]/20 pt-3">
                             <TrendingUp
                               size={14}
-                              className="mt-0.5 shrink-0 text-teal-700 dark:text-teal-300"
+                              className="mt-0.5 shrink-0 text-[#0F9691] dark:text-[#7CF0EA]"
                             />
 
                             <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
@@ -1853,18 +1857,19 @@ export default function PublishModal({
                     )}
 
                     {potential != null && potential > 0 && (
-                      <div className="rounded-xl border border-teal-100 bg-gradient-to-r from-teal-50 to-emerald-50 p-4 dark:border-teal-500/15 dark:from-teal-500/10 dark:to-emerald-500/5">
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 shadow-sm dark:bg-teal-500/10 dark:text-teal-300">
-                            <TrendingUp size={17} />
+                      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88] p-4 text-white">
+                        <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/30 blur-3xl" />
+                        <div className="relative flex items-start gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#7CF0EA]">
+                            <TrendingUp size={18} />
                           </div>
 
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                            <p className="text-[11px] font-medium text-white/65">
                               Revenu potentiel estimé
                             </p>
 
-                            <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                            <p className="mt-1 text-2xl font-extrabold tracking-tight">
                               {s.currency === "MGA"
                                 ? `${new Intl.NumberFormat("fr-FR").format(
                                     potential
@@ -1872,7 +1877,7 @@ export default function PublishModal({
                                 : `${money(potential)} €`}
                             </p>
 
-                            <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                            <p className="mt-1 text-[11px] text-white/60">
                               Pour {days} jours ouvrés, à{" "}
                               {s.workload_unit === "percentage"
                                 ? `${s.workload_value} %`
@@ -1900,13 +1905,13 @@ export default function PublishModal({
                           key={tag}
                           type="button"
                           onClick={() => toggleTag(tag)}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition ${
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] font-bold transition ${
                             selected
-                              ? "border-teal-400 bg-teal-50 text-teal-800 dark:border-teal-400/40 dark:bg-teal-500/10 dark:text-teal-200"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-700 dark:border-white/10 dark:bg-[#101B35] dark:text-slate-300"
+                              ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/60 hover:text-[#0F9691] dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
                           }`}
                         >
-                          {selected && <Check size={11} />}
+                          {selected && <Check size={11} strokeWidth={3.5} />}
                           {tag}
                         </button>
                       );
@@ -1962,47 +1967,53 @@ export default function PublishModal({
             APERÇU LATÉRAL
         ================================================================= */}
 
-        <aside className="hidden w-[340px] shrink-0 flex-col overflow-y-auto border-l border-slate-200/80 bg-white p-5 dark:border-white/10 dark:bg-[#0E1931] xl:flex">
+        <aside className="hidden w-[340px] shrink-0 flex-col overflow-y-auto border-l border-slate-200/80 bg-white p-5 dark:border-white/10 dark:bg-[#0F2536] xl:flex">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+              <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">
                 Aperçu du marché
               </p>
 
-              <p className="mt-1 text-[10px] text-slate-400">
+              <p className="mt-0.5 text-[11px] text-slate-400">
                 Rendu de votre annonce
               </p>
             </div>
 
-            <span className="rounded-lg bg-teal-50 px-2.5 py-1.5 text-[10px] font-bold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16B8B1]" />
               En direct
             </span>
           </div>
 
           {/* Carte du talent */}
 
-          <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#14213D]">
-            <div className="h-1.5 bg-gradient-to-r from-teal-500 via-emerald-400 to-teal-300" />
+          <article className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_18px_40px_-26px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#0B1F33]">
+            <div className="relative h-16 bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88]">
+              <span
+                className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                style={{
+                  backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
+                  backgroundSize: "14px 14px",
+                }}
+              />
+            </div>
 
-            <div className="p-4">
-              <div className="flex items-start gap-3">
+            <div className="px-4 pb-4">
+              <div className="-mt-7 flex items-end gap-3">
                 <Avatar
                   name={active.name}
                   src={active.photo_url}
-                  size={46}
+                  size={56}
+                  square
                 />
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                <div className="min-w-0 flex-1 pb-0.5">
+                  <p className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">
                     {active.name}
                   </p>
 
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                    {active.position || "Collaborateur"}
-                  </p>
-
-                  <p className="mt-1 truncate text-[10px] text-slate-400">
-                    {company.name}
+                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {active.position || "Collaborateur"} · {company.name}
                   </p>
                 </div>
               </div>
@@ -2010,7 +2021,7 @@ export default function PublishModal({
               <div className="mt-4 flex items-center justify-between gap-2">
                 <StateBadge state="available" />
 
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
                   <MapPin size={11} />
                   {s.location_type === "remote"
                     ? "À distance"
@@ -2019,7 +2030,7 @@ export default function PublishModal({
               </div>
 
               <div className="mt-4">
-                <p className="text-sm font-extrabold leading-snug text-slate-900 dark:text-white">
+                <p className="text-sm font-extrabold leading-snug text-[#0B1F33] dark:text-white">
                   {activeText.title || "Titre de votre annonce"}
                 </p>
               </div>
@@ -2029,14 +2040,14 @@ export default function PublishModal({
                   {activeSkills.slice(0, 5).map((skill) => (
                     <span
                       key={skill}
-                      className="rounded-lg bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-600 dark:bg-white/5 dark:text-slate-300"
+                      className="rounded-full border border-[#16B8B1]/25 bg-[#E8F8F7] px-2.5 py-1 text-[10px] font-semibold text-[#0B6F6B] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
                     >
                       {skill}
                     </span>
                   ))}
 
                   {activeSkills.length > 5 && (
-                    <span className="self-center text-[10px] font-bold text-slate-400">
+                    <span className="self-center text-[11px] font-bold text-slate-400">
                       +{activeSkills.length - 5}
                     </span>
                   )}
@@ -2045,7 +2056,7 @@ export default function PublishModal({
 
               <div className="my-4 border-t border-slate-100 dark:border-white/10" />
 
-              <dl className="space-y-3">
+              <dl className="space-y-2.5">
                 {[
                   [
                     "Période",
@@ -2075,7 +2086,7 @@ export default function PublishModal({
                 ].map(([label, value]) => (
                   <div
                     key={label}
-                    className="flex items-start justify-between gap-3 text-[10px]"
+                    className="flex items-start justify-between gap-3 text-[11px]"
                   >
                     <dt className="shrink-0 text-slate-400">
                       {label}
@@ -2088,12 +2099,12 @@ export default function PublishModal({
                 ))}
               </dl>
 
-              <div className="mt-4 rounded-xl bg-teal-50 px-3.5 py-3 dark:bg-teal-500/10">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+              <div className="mt-4 rounded-2xl bg-[#0B1F33] px-4 py-3 text-white dark:bg-[#16B8B1]/15">
+                <p className="text-[11px] font-medium text-white/60">
                   Tarif journalier
                 </p>
 
-                <p className="mt-1 text-base font-extrabold text-teal-800 dark:text-teal-200">
+                <p className="mt-0.5 text-lg font-extrabold text-[#7CF0EA]">
                   {rateNum == null
                     ? "À discuter"
                     : s.currency === "MGA"
@@ -2102,7 +2113,7 @@ export default function PublishModal({
                         )} Ar`
                       : `${rateNum} €`}
                   {rateNum != null && (
-                    <span className="ml-1 text-[10px] font-semibold">
+                    <span className="ml-1 text-[11px] font-semibold text-white/60">
                       / jour
                     </span>
                   )}
@@ -2111,11 +2122,11 @@ export default function PublishModal({
 
               {conditions && (
                 <div className="mt-4 border-t border-slate-100 pt-3 dark:border-white/10">
-                  <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                  <p className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                     Conditions
                   </p>
 
-                  <p className="whitespace-pre-line text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  <p className="whitespace-pre-line text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                     {conditions}
                   </p>
                 </div>
@@ -2125,19 +2136,19 @@ export default function PublishModal({
 
           {/* Qualité de l'annonce */}
 
-          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#14213D]">
+          <div className="mt-4 rounded-3xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#0B1F33]">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                <p className="text-xs font-extrabold text-[#0B1F33] dark:text-white">
                   Qualité de l'annonce
                 </p>
 
-                <p className="mt-1 text-[10px] text-slate-400">
+                <p className="mt-0.5 text-[11px] text-slate-400">
                   Complétion de votre profil
                 </p>
               </div>
 
-              <span className="text-xl font-extrabold tabular-nums text-teal-700 dark:text-teal-300">
+              <span className="text-2xl font-extrabold tabular-nums text-[#0F9691] dark:text-[#7CF0EA]">
                 {quality}%
               </span>
             </div>
@@ -2163,15 +2174,15 @@ export default function PublishModal({
                   <span
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
                       ok
-                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        ? "bg-[#16B8B1] text-[#0B1F33]"
                         : "bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-slate-500"
                     }`}
                   >
-                    {ok && <Check size={10} strokeWidth={3} />}
+                    {ok && <Check size={10} strokeWidth={3.5} />}
                   </span>
 
                   <span
-                    className={`text-[10px] ${
+                    className={`text-[11px] ${
                       ok
                         ? "font-medium text-slate-500 dark:text-slate-400"
                         : "text-slate-600 dark:text-slate-300"
@@ -2186,11 +2197,11 @@ export default function PublishModal({
 
           {/* Conseil */}
 
-          <div className="mt-4 rounded-xl bg-slate-50 p-3.5 dark:bg-white/[0.035]">
-            <div className="flex items-start gap-2">
-         
+          <div className="mt-4 rounded-2xl bg-slate-50 p-3.5 dark:bg-white/[0.035]">
+            <div className="flex items-start gap-2.5">
+              <Sparkles size={14} className="mt-0.5 shrink-0 text-[#16B8B1]" />
 
-              <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                 Une annonce complète avec des compétences précises et un tarif clair inspire davantage confiance aux entreprises.
               </p>
             </div>

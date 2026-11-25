@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, MessageSquare, Send, Loader2, Calendar, MapPin, Clock, Wallet, ArrowUpRight,
-  Eye, Inbox, Users, Link2, Edit3, Hourglass, ShieldCheck, FileText, CheckCircle2,
+  Eye, Inbox, Users, Link2, Edit3, Hourglass, ShieldCheck,
 } from "lucide-react";
 import Toast from "../components/ui/Toast";
 import { useToast } from "../hooks/useToast";
@@ -29,13 +29,16 @@ const FONT_CSS = `
 .ts-grow{animation:ts-grow .9s ease both}
 @keyframes tsPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
 @keyframes tsUp{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tsDraw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ts-draw{stroke-dasharray:30;animation:tsDraw .45s .2s ease-out both}
+@media (prefers-reduced-motion: reduce){.ts-rise,.ts-grow,.ts-draw{animation:none}.ts-draw{stroke-dasharray:none}}
 `;
 
-const card = "rounded-2xl border border-slate-200/70 bg-white shadow-sm shadow-[#0B2235]/[0.03] dark:border-white/10 dark:bg-[#0F2A40]";
-const inp = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0B2235] dark:text-white";
-const btnMain = "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-3 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#2BD0C9] disabled:cursor-not-allowed disabled:opacity-50";
-const btnLine = "inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-[13px] font-semibold text-slate-700 transition hover:border-[#16B8B1] hover:text-[#0E8F8A] dark:border-white/10 dark:text-slate-200 dark:hover:text-[#5EE0DA]";
-const btnRose = "inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2.5 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10";
+const card = "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70";
+const inp = "w-full rounded-2xl border border-slate-200 bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/10";
+const btnMain = "inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#16B8B1] px-4 py-3 text-[13px] font-extrabold text-[#0B2235] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition hover:-translate-y-0.5 hover:bg-[#0F9691] hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50";
+const btnLine = "inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-[13px] font-bold text-slate-700 transition hover:border-[#16B8B1] hover:text-[#0F9691] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20";
+const btnRose = "inline-flex items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-2.5 text-[13px] font-bold text-rose-600 transition hover:bg-rose-50";
 
 /* ========================================================================== */
 /*  Libellés                                                                   */
@@ -52,13 +55,13 @@ const OFFER_STATUS = {
 };
 
 const PROPOSAL_STATUS = {
-  draft: ["Brouillon", "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300", "bg-slate-300"],
-  sent: ["Reçue", "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300", "bg-amber-400"],
-  viewed: ["Vue", "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300", "bg-sky-400"],
-  accepted: ["Acceptée", "bg-[#16B8B1]/15 text-[#0E8F8A] dark:text-[#5EE0DA]", "bg-[#16B8B1]"],
-  declined: ["Refusée", "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300", "bg-rose-400"],
-  cancelled: ["Annulée", "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400", "bg-slate-300"],
-  expired: ["Expirée", "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400", "bg-slate-300"],
+  draft: ["Brouillon", "bg-slate-100 text-slate-600", "bg-slate-300"],
+  sent: ["Reçue", "bg-amber-100 text-amber-700", "bg-amber-400"],
+  viewed: ["Vue", "bg-sky-100 text-sky-700", "bg-sky-400"],
+  accepted: ["Acceptée", "bg-[#16B8B1]/15 text-[#0F9691]", "bg-[#16B8B1]"],
+  declined: ["Refusée", "bg-rose-100 text-rose-700", "bg-rose-400"],
+  cancelled: ["Annulée", "bg-slate-100 text-slate-500", "bg-slate-300"],
+  expired: ["Expirée", "bg-slate-100 text-slate-500", "bg-slate-300"],
 };
 
 const VISIBILITY = {
@@ -120,10 +123,8 @@ function Card({ title, hint, right, children, className = "" }) {
       {(title || right) && (
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-[#0B2235] dark:text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" /> {title}
-            </h2>
-            {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+            <h2 className="text-base font-extrabold tracking-tight text-[#0B2235]">{title}</h2>
+            {hint && <p className="mt-1 text-xs font-medium text-slate-500">{hint}</p>}
           </div>
           {right}
         </header>
@@ -140,9 +141,9 @@ function Kpi({ icon: Icon, label, children, sub }) {
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#5EE0DA]"><Icon size={18} /></span>
       )}
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/50">{label}</p>
+        <p className="text-[11px] font-semibold text-white/50">{label}</p>
         <p className="mt-0.5 truncate text-sm font-extrabold text-white">{sub.main}</p>
-        {sub.small && <p className="truncate text-[11px] text-white/55">{sub.small}</p>}
+        {sub.small && <p className="truncate text-[11px] font-medium text-white/55">{sub.small}</p>}
       </div>
     </div>
   );
@@ -150,21 +151,21 @@ function Kpi({ icon: Icon, label, children, sub }) {
 
 function Tile({ icon: Icon, label, value, hot }) {
   return (
-    <div className={`rounded-xl px-3.5 py-3.5 ${hot ? "bg-amber-100 dark:bg-amber-500/15" : "bg-slate-50 dark:bg-[#0B2235]"}`}>
+    <div className={`rounded-2xl px-4 py-4 ${hot ? "bg-amber-100" : "bg-[#F3F6FC]"}`}>
       <Icon size={15} className={hot ? "text-amber-600" : "text-slate-400"} />
-      <p className={`mt-2 text-xl font-extrabold leading-none tabular-nums ${hot ? "text-amber-700 dark:text-amber-300" : "text-[#0B2235] dark:text-white"}`}>
+      <p className={`mt-2 text-xl font-extrabold leading-none tabular-nums ${hot ? "text-amber-700" : "text-[#0B2235]"}`}>
         <CountUp value={value} />
       </p>
-      <p className="mt-1.5 text-[11px] text-slate-500">{label}</p>
+      <p className="mt-1.5 text-[11px] font-semibold text-slate-500">{label}</p>
     </div>
   );
 }
 
 function Row({ k, v }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2.5 text-[13px]">
-      <dt className="shrink-0 text-slate-400">{k}</dt>
-      <dd className="text-right font-semibold text-slate-800 dark:text-slate-100">{v || "—"}</dd>
+    <div className="flex items-start justify-between gap-4 py-3 text-[13px]">
+      <dt className="shrink-0 font-medium text-slate-400">{k}</dt>
+      <dd className="text-right font-extrabold text-[#0B2235]">{v || "—"}</dd>
     </div>
   );
 }
@@ -188,18 +189,18 @@ function Timeline({ start, end, freeFrom }) {
           <div className="ts-grow absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#16B8B1] to-[#3478E8]" style={{ width: `${today}%` }} />
         )}
         {phase === "live" && (
-          <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#3478E8] shadow-md dark:border-[#0F2A40]" style={{ left: `${today}%` }} />
+          <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#3478E8] shadow-md" style={{ left: `${today}%` }} />
         )}
       </div>
-      <div className="mt-2.5 flex justify-between text-[11px] font-medium text-slate-500">
+      <div className="mt-2.5 flex justify-between text-[11px] font-semibold text-slate-500">
         <span>{fmtDate(start)}</span>
         <span>{fmtDate(end)}</span>
       </div>
-      <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#16B8B1]/10 px-2.5 py-1.5 text-xs font-bold text-[#0E8F8A] dark:text-[#5EE0DA]">
+      <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#16B8B1]/10 px-3 py-1.5 text-xs font-bold text-[#0F9691]">
         <Hourglass size={12} /> {label}
       </p>
       {free > 0 && (
-        <p className="mt-3 flex items-center gap-4 text-[11px] text-slate-500">
+        <p className="mt-3 flex items-center gap-4 text-[11px] font-medium text-slate-500">
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-300" /> En mission</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#16B8B1]/50" /> Disponible</span>
         </p>
@@ -222,55 +223,58 @@ function CostCard({ o }) {
     setR((x) => ({ ...x, end: iso > endMax ? endMax : iso }));
   };
 
+  const chip = "rounded-full bg-[#F3F6FC] px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-[#16B8B1]/15 hover:text-[#0F9691]";
+
   return (
     <Card title="Estimer le coût" hint="Choisissez vos dates pour calculer le budget.">
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-500">Début</label>
+          <label className="mb-1 block text-[11px] font-bold text-slate-500">Début</label>
           <input type="date" className={inp} value={r.start} min={startMin} max={r.end || endMax} onChange={(e) => setR((x) => ({ ...x, start: e.target.value }))} />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold text-slate-500">Fin</label>
+          <label className="mb-1 block text-[11px] font-bold text-slate-500">Fin</label>
           <input type="date" className={inp} value={r.end} min={r.start || startMin} max={endMax} onChange={(e) => setR((x) => ({ ...x, end: e.target.value }))} />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {[[1, "1 mois"], [3, "3 mois"]].map(([m, l]) => (
-          <button type="button" key={m} onClick={() => preset(m)}
-            className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-[#16B8B1]/15 hover:text-[#0E8F8A] dark:bg-white/10 dark:text-slate-300">{l}</button>
+          <button type="button" key={m} onClick={() => preset(m)} className={chip}>{l}</button>
         ))}
-        <button type="button" onClick={() => setR({ start: startMin, end: endMax })}
-          className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-[#16B8B1]/15 hover:text-[#0E8F8A] dark:bg-white/10 dark:text-slate-300">Toute la période</button>
+        <button type="button" onClick={() => setR({ start: startMin, end: endMax })} className={chip}>Toute la période</button>
       </div>
       {total != null ? (
-        <div className="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B2235] to-[#163650] p-5 text-white">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/50">Budget estimé</p>
+        <div className="mt-4 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#0B2235] to-[#163650] p-5 text-white">
+          <p className="text-xs font-semibold text-white/50">Budget estimé</p>
           <p className="mt-1 text-3xl font-extrabold tabular-nums tracking-tight text-[#5EE0DA]">≈ {money(total)} €</p>
-          <p className="mt-2 text-xs leading-5 text-white/60">
+          <p className="mt-2 text-xs font-medium leading-5 text-white/60">
             {days} jours ouvrés · {o.daily_rate} € / jour · charge {workloadLabel(o.workload_value, o.workload_unit)}
           </p>
         </div>
       ) : (
-        <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500 dark:bg-white/5">Le tarif est à discuter : contactez l'entreprise pour obtenir un devis.</p>
+        <p className="mt-4 rounded-2xl bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-500">Le tarif est à discuter : contactez l'entreprise pour obtenir un devis.</p>
       )}
     </Card>
   );
 }
 
 /* ========================================================================== */
-/*  MODALE DE SUCCÈS PLEIN ÉCRAN                                               */
+/*  MODALE DE SUCCÈS                                                           */
 /* ========================================================================== */
 function SuccessModal({ title, text, onClose }) {
   return (
-    <div className="fixed inset-0 z-[10050] flex items-center justify-center bg-slate-900/40 p-6 backdrop-blur-sm ts-font">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-[0_30px_80px_-20px_rgba(15,23,42,0.4)] dark:bg-[#131E47]">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-teal-100 text-teal-600 ring-8 ring-teal-50 dark:ring-white/5"
-          style={{ animation: "tsPop .45s ease-out both" }}>
-          <CheckCircle2 size={32} strokeWidth={2.6} />
+    <div className="ts-font fixed inset-0 z-[10050] flex items-center justify-center bg-[#0B1F33]/55 p-6 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-label={title}>
+      <div className="w-full max-w-md rounded-[28px] bg-white p-8 text-center shadow-[0_30px_80px_rgba(11,31,51,0.35)]" style={{ animation: "tsPop .35s ease-out both" }}>
+        <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#16B8B1]/10 ring-8 ring-[#16B8B1]/5">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1]">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B2235" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="ts-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
         </span>
-        <h2 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style={{ animation: "tsUp .4s .1s ease-out both" }}>{title}</h2>
-        {text && <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-300" style={{ animation: "tsUp .4s .18s ease-out both" }}>{text}</p>}
-        <button onClick={onClose} className={`${btnMain} mt-7 w-full py-3`}>Continuer</button>
+        <h2 className="mt-6 text-2xl font-extrabold tracking-tight text-[#0B2235]" style={{ animation: "tsUp .4s .1s ease-out both" }}>{title}</h2>
+        {text && <p className="mt-2 text-sm font-medium leading-6 text-slate-500" style={{ animation: "tsUp .4s .18s ease-out both" }}>{text}</p>}
+        <button onClick={onClose} className={`${btnMain} mt-7`}>Continuer</button>
       </div>
     </div>
   );
@@ -300,7 +304,7 @@ export default function ResourceOfferDetail() {
   const [confirm, setConfirm] = useState(null);
   const [acting, setActing] = useState(false);
   const [avail, setAvail] = useState(null);
-  const [successInfo, setSuccessInfo] = useState(null); // ✅ État pour le modal de succès
+  const [successInfo, setSuccessInfo] = useState(null);
 
   const tab = params.get("tab") === "proposals" ? "proposals" : "details";
 
@@ -410,19 +414,17 @@ export default function ResourceOfferDetail() {
     try {
       const { proposal, action } = confirm;
       await api.post(`/proposals/${proposal.id}/${action}`);
-      
+
       setConfirm(null);
-      loadProposals(); 
+      loadProposals();
       loadOffer();
 
-      // ✅ Affichage du modal de succès
       if (action === "accept") {
         setSuccessInfo({
           title: "Proposition acceptée !",
           text: `La mission a été créée avec succès. Le salarié va maintenant recevoir une notification pour confirmer sa participation.`,
         });
       } else {
-        // Optionnel : afficher un toast pour le refus
         show("Proposition refusée.", "success");
       }
     } catch (e) { show(apiError(e), "error"); }
@@ -432,28 +434,29 @@ export default function ResourceOfferDetail() {
   return (
     <PageLayout>
       <style>{FONT_CSS}</style>
-      <main className={`ts-font min-h-screen bg-[#F4F7FA] px-3 pb-16 pt-6 dark:bg-transparent sm:px-5 lg:px-8 ${FONT} text-[13px]`}>
+      <main className={`ts-font min-h-screen bg-[#F3F6FC] px-3 pb-16 pt-6 sm:px-5 lg:px-8 ${FONT} text-[13px]`}>
         <div className="mx-auto max-w-[1200px] space-y-6">
           <Link to={isOwner ? "/resource-offers" : "/resource-offers/browse"}
-            className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-500 transition hover:text-[#0E8F8A] dark:text-slate-400">
+            className="inline-flex items-center gap-2 text-[13px] font-bold text-slate-500 transition hover:text-[#0F9691]">
             <ArrowLeft size={15} /> {isOwner ? "Mes offres" : "Marché des talents"}
           </Link>
 
           {/* Bandeau */}
-          <section className="ts-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B2235] via-[#0E2B42] to-[#163650] shadow-xl shadow-[#0B2235]/15">
-            <span className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#16B8B1]/20 blur-3xl" />
+          <section className="ts-rise relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] shadow-[0_20px_50px_-20px_rgba(11,34,53,0.5)]">
+            <span className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#16B8B1]/30 blur-3xl" />
             <span className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-[#3478E8]/20 blur-3xl" />
+            <span className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
 
             <div className="relative flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85">{MISSION_TYPES[offer.mission_type] || offer.mission_type}</span>
-                  {isOwner && <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusCls}`}>{statusLabel}</span>}
-                  {isOwner && <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/70">{VISIBILITY[offer.visibility || "public"]}</span>}
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/85">{MISSION_TYPES[offer.mission_type] || offer.mission_type}</span>
+                  {isOwner && <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${statusCls}`}>{statusLabel}</span>}
+                  {isOwner && <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">{VISIBILITY[offer.visibility || "public"]}</span>}
                   {ao && <StateBadge state={state} availableFrom={ao.available_from} indefinite={ao.indefinite} compact />}
                 </div>
                 <h1 className="mt-4 max-w-3xl break-words text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-[34px]">{offer.title}</h1>
-                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-white/65">
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-medium text-white/65">
                   <span className="inline-flex items-center gap-1.5"><Calendar size={14} className="text-[#5EE0DA]" /> {fmtDate(offer.start_at)} au {fmtDate(offer.end_at)}</span>
                   <span className="inline-flex items-center gap-1.5"><MapPin size={14} className="text-[#5EE0DA]" /> {LOCATIONS[offer.location_type] || "—"}{offer.location_city ? ` · ${offer.location_city}` : ""}</span>
                   {offer.published_at && <span className="inline-flex items-center gap-1.5"><Clock size={14} className="text-[#5EE0DA]" /> Publiée le {fmtDate(offer.published_at)}</span>}
@@ -465,10 +468,10 @@ export default function ResourceOfferDetail() {
                   className="group flex shrink-0 items-center gap-3.5 rounded-2xl bg-white/10 px-4 py-3.5 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15">
                   <Avatar name={company.name} src={logo} size={46} square />
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/50">Entreprise prêteuse</p>
-                    <p className="max-w-[220px] truncate text-sm font-bold text-white">{company.name}</p>
+                    <p className="text-[11px] font-semibold text-white/50">Entreprise prêteuse</p>
+                    <p className="max-w-[220px] truncate text-sm font-extrabold text-white">{company.name}</p>
                     {(companyCity || verified) && (
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-white/60">
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-white/60">
                         {verified && <ShieldCheck size={11} className="text-[#5EE0DA]" />}{companyCity}{companyCity && verified ? " · " : ""}{verified ? "vérifiée" : ""}
                       </p>
                     )}
@@ -478,7 +481,7 @@ export default function ResourceOfferDetail() {
               )}
             </div>
 
-            <div className="relative grid grid-cols-2 border-t border-white/10 bg-white/[0.04] lg:grid-cols-4 lg:divide-x lg:divide-white/10">
+            <div className="relative grid grid-cols-2 border-t border-white/10 bg-[#0B2235]/40 backdrop-blur lg:grid-cols-4 lg:divide-x lg:divide-white/10">
               <Kpi icon={Wallet} label="Tarif journalier"
                 sub={{ main: offer.daily_rate ? `${offer.daily_rate} € / jour` : "À discuter", small: potential ? `Budget max ≈ ${money(potential)} €` : null }} />
               <Kpi icon={Calendar} label="Durée"
@@ -508,29 +511,27 @@ export default function ResourceOfferDetail() {
                 const pc = p.proposing_company || {};
                 const open = ["sent", "viewed"].includes(st);
                 return (
-                  <article key={p.id} style={{ animationDelay: `${i * 50}ms` }} className={`${card} ts-rise relative overflow-hidden`}>
-                    <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} />
-                    <div className="flex flex-col gap-4 p-5 pl-6 sm:flex-row sm:items-center sm:justify-between">
-                      
-                      {/* BLOC GAUCHE : Infos */}
+                  <article key={p.id} style={{ animationDelay: `${i * 50}ms` }} className={`${card} ts-rise relative overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,35,64,0.08)]`}>
+                    <span className={`absolute inset-y-0 left-0 w-1.5 ${bar}`} />
+                    <div className="flex flex-col gap-4 p-5 pl-7 sm:flex-row sm:items-center sm:justify-between">
+
                       <div className="flex min-w-0 flex-1 gap-3.5">
                         <Avatar name={pc.name} src={storage(pc.logo_path)} size={42} square />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-bold text-[#0B2235] dark:text-white">{pc.name || "Entreprise"}</p>
+                            <p className="text-sm font-extrabold text-[#0B2235]">{pc.name || "Entreprise"}</p>
                             <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${cls}`}>{label}</span>
                           </div>
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs font-medium text-slate-500">
                             Du {fmtDate(p.start_at)} au {fmtDate(p.end_at)} · {p.workload_percent || 100}%
-                            {p.days_until_expiry != null && open && <span className="ml-1 font-semibold text-amber-600">· expire dans {p.days_until_expiry} j</span>}
+                            {p.days_until_expiry != null && open && <span className="ml-1 font-bold text-amber-600">· expire dans {p.days_until_expiry} j</span>}
                           </p>
                           {p.message && (
-                            <p className="mt-2 line-clamp-1 text-xs text-slate-600 dark:text-slate-300 italic">« {p.message} »</p>
+                            <p className="mt-2 line-clamp-1 text-xs italic text-slate-600">« {p.message} »</p>
                           )}
                         </div>
                       </div>
 
-                      {/* BLOC DROITE : Boutons sur la même ligne */}
                       <div className="flex shrink-0 items-center gap-2">
                         <Link to={`/proposals/${p.id}`} className={`${btnLine} !w-auto !py-2`}>
                           Détails
@@ -560,33 +561,33 @@ export default function ResourceOfferDetail() {
                   <div className="px-5 pb-6 sm:px-6">
                     <div className="-mt-11 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                       <div className="flex items-end gap-4">
-                        <span className="rounded-full bg-white p-1 shadow-lg dark:bg-[#0F2A40]"><Avatar name={talent.name} src={avatarSrc} size={88} /></span>
+                        <span className="rounded-full bg-white p-1 shadow-lg"><Avatar name={talent.name} src={avatarSrc} size={88} /></span>
                         <div className="min-w-0 pb-1">
-                          <p className="truncate text-xl font-extrabold text-[#0B2235] dark:text-white">{talent.name}</p>
+                          <p className="truncate text-xl font-extrabold text-[#0B2235]">{talent.name}</p>
                           {profile.headline && profile.headline !== talent.name && (
-                            <p className="truncate text-sm font-semibold text-[#0E8F8A] dark:text-[#5EE0DA]">{profile.headline}</p>
+                            <p className="truncate text-sm font-bold text-[#0F9691]">{profile.headline}</p>
                           )}
                         </div>
                       </div>
                       {portfolio?.slug && (
                         <a href={`/portfolio/${portfolio.slug}`} target="_blank" rel="noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 self-start rounded-xl bg-[#16B8B1]/10 px-4 py-2.5 text-xs font-bold text-[#0E8F8A] transition hover:bg-[#16B8B1]/20 dark:text-[#5EE0DA] sm:self-auto">
+                          className="inline-flex items-center justify-center gap-1.5 self-start rounded-2xl bg-[#16B8B1]/10 px-4 py-2.5 text-xs font-extrabold text-[#0F9691] transition hover:bg-[#16B8B1]/20 sm:self-auto">
                           Voir son portfolio <ArrowUpRight size={13} />
                         </a>
                       )}
                     </div>
-                    <p className="mt-4 text-xs text-slate-500">Salarié de <span className="font-semibold text-slate-700 dark:text-slate-200">{company.name}</span></p>
-                    {profile.bio && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">{profile.bio}</p>}
+                    <p className="mt-4 text-xs font-medium text-slate-500">Salarié de <span className="font-bold text-slate-700">{company.name}</span></p>
+                    {profile.bio && <p className="mt-3 whitespace-pre-line text-sm font-medium leading-6 text-slate-600">{profile.bio}</p>}
                   </div>
                 </section>
 
                 <Card title="Description de la mission">
-                  <p className="whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">{offer.description}</p>
+                  <p className="whitespace-pre-line text-sm font-medium leading-7 text-slate-600">{offer.description}</p>
                 </Card>
 
                 {skills.length > 0 && (
                   <Card title="Compétences proposées" hint="Les barres indiquent le niveau déclaré."
-                    right={<span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500 dark:bg-white/10">{skills.length}</span>}>
+                    right={<span className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-extrabold text-[#0F9691]">{skills.length}</span>}>
                     <SkillChips skills={skills} max={30} />
                   </Card>
                 )}
@@ -595,7 +596,7 @@ export default function ResourceOfferDetail() {
                   <Card title="Conditions particulières">
                     <ul className="space-y-2.5">
                       {offer.conditions.split("\n").filter(Boolean).map((c, i) => (
-                        <li key={i} className="flex items-start gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-[#0B2235] dark:text-slate-300">
+                        <li key={i} className="flex items-start gap-3 rounded-2xl bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-600">
                           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#16B8B1]" /> {c}
                         </li>
                       ))}
@@ -607,13 +608,13 @@ export default function ResourceOfferDetail() {
               <aside className="min-w-0 space-y-6">
                 <section className={`${card} ts-rise space-y-4 p-5 sm:p-6 lg:sticky lg:top-6 lg:z-10`}>
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Tarif journalier</p>
-                    <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#0B2235] dark:text-white">
+                    <p className="text-xs font-semibold text-slate-400">Tarif journalier</p>
+                    <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-[#0B2235]">
                       {offer.daily_rate
                         ? <><CountUp value={offer.daily_rate} /> <span className="text-sm font-semibold text-slate-400">€ / jour</span></>
                         : <span className="text-xl">À discuter</span>}
                     </p>
-                    {potential != null && <p className="mt-1 text-xs text-slate-500">Budget maximal ≈ <b className="text-[#0E8F8A] dark:text-[#5EE0DA]">{money(potential)} €</b></p>}
+                    {potential != null && <p className="mt-1 text-xs font-medium text-slate-500">Budget maximal ≈ <b className="text-[#0F9691]">{money(potential)} €</b></p>}
                   </div>
 
                   <div className="flex flex-col gap-2.5">
@@ -629,19 +630,19 @@ export default function ResourceOfferDetail() {
                     {!isOwner && !user && <Link to="/login" className={btnMain}>Connectez-vous pour proposer</Link>}
 
                     {unavailableNow && (
-                      <div className="rounded-2xl bg-amber-50 p-4 text-xs leading-5 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                      <div className="rounded-2xl bg-amber-50 p-4 text-xs font-medium leading-5 text-amber-800">
                         Ce talent est actuellement {state === "reserved" ? "réservé" : "en mission"}
                         {ao.available_from ? `, libre à partir du ${fmtDate(ao.available_from)}` : ""}.
                         {waitCount > 0 && ` ${waitCount} entreprise${waitCount > 1 ? "s" : ""} l'attend${waitCount > 1 ? "ent" : ""} déjà.`}
-                        <Link to={`/resource-offers/browse?offer=${offer.id}`} className={`${btnLine} mt-3 bg-white dark:bg-transparent`}>Rejoindre la liste d'attente</Link>
+                        <Link to={`/resource-offers/browse?offer=${offer.id}`} className={`${btnLine} mt-3`}>Rejoindre la liste d'attente</Link>
                       </div>
                     )}
 
                     {!isOwner && user && !available && (
-                      <p className="rounded-2xl bg-amber-50 p-4 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">Cette offre n'accepte plus de propositions.</p>
+                      <p className="rounded-2xl bg-amber-50 p-4 text-xs font-medium text-amber-800">Cette offre n'accepte plus de propositions.</p>
                     )}
                     {!isOwner && user && available && myCompanies.length === 0 && (
-                      <p className="rounded-2xl bg-slate-50 p-4 text-xs text-slate-500 dark:bg-white/5">Seule une entreprise peut envoyer une proposition.</p>
+                      <p className="rounded-2xl bg-[#F3F6FC] p-4 text-xs font-medium text-slate-500">Seule une entreprise peut envoyer une proposition.</p>
                     )}
 
                     {!isOwner && (
@@ -650,7 +651,7 @@ export default function ResourceOfferDetail() {
                       </button>
                     )}
                     <button onClick={copyLink}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-[#0E8F8A] dark:hover:bg-white/5">
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold text-slate-500 transition hover:bg-[#F3F6FC] hover:text-[#0F9691]">
                       <Link2 size={13} /> Copier le lien de l'offre
                     </button>
                   </div>
@@ -659,10 +660,10 @@ export default function ResourceOfferDetail() {
                 <Card title="Disponibilité">
                   <Timeline start={offer.start_at} end={offer.end_at} freeFrom={state && state !== "available" ? ao?.available_from : null} />
                   {ao?.available_from && state !== "available" && (
-                    <p className="mt-3 text-xs font-semibold text-amber-700 dark:text-amber-300">Libre {relDays(ao.available_from)}, le {fmtDate(ao.available_from)}</p>
+                    <p className="mt-3 text-xs font-bold text-amber-700">Libre {relDays(ao.available_from)}, le {fmtDate(ao.available_from)}</p>
                   )}
                   {daysUntil(offer.end_at) != null && daysUntil(offer.end_at) >= 0 && (
-                    <p className="mt-1.5 text-xs text-slate-500">Offre valable {relDays(offer.end_at)}</p>
+                    <p className="mt-1.5 text-xs font-medium text-slate-500">Offre valable {relDays(offer.end_at)}</p>
                   )}
                 </Card>
 
@@ -678,7 +679,7 @@ export default function ResourceOfferDetail() {
                     </div>
                     {waiters.length > 0 && (
                       <div className="mt-5 space-y-2">
-                        <p className="text-xs font-bold text-slate-500">Entreprises qui attendent ce talent</p>
+                        <p className="text-xs font-extrabold text-slate-500">Entreprises qui attendent ce talent</p>
                         {waiters.map((w, i) => <WaiterRow key={w.company_id || i} w={w} index={i} />)}
                       </div>
                     )}
@@ -686,7 +687,7 @@ export default function ResourceOfferDetail() {
                 )}
 
                 <Card title="Récapitulatif">
-                  <dl className="divide-y divide-slate-100 dark:divide-white/10">
+                  <dl className="divide-y divide-slate-100">
                     <Row k="Entreprise" v={company.name} />
                     <Row k="Type" v={MISSION_TYPES[offer.mission_type] || offer.mission_type} />
                     <Row k="Charge" v={workloadLabel(offer.workload_value, offer.workload_unit)} />
@@ -717,7 +718,7 @@ export default function ResourceOfferDetail() {
             </div>
           }>
           <div className="px-6 py-6 sm:px-8">
-            <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">Message</label>
+            <label className="mb-1.5 block text-xs font-bold text-slate-600">Message</label>
             <textarea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} autoFocus className={inp}
               placeholder="Bonjour, nous sommes intéressés par ce profil…" />
           </div>
@@ -734,12 +735,12 @@ export default function ResourceOfferDetail() {
           onConfirm={respond} onCancel={() => setConfirm(null)} />
       )}
 
-      {/* ✅ MODAL DE SUCCÈS PLEIN ÉCRAN */}
+      {/* MODAL DE SUCCÈS */}
       {successInfo && (
-        <SuccessModal 
-          title={successInfo.title} 
-          text={successInfo.text} 
-          onClose={() => setSuccessInfo(null)} 
+        <SuccessModal
+          title={successInfo.title}
+          text={successInfo.text}
+          onClose={() => setSuccessInfo(null)}
         />
       )}
 

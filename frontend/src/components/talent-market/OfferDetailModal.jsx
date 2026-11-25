@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
   X, FileText, Calendar, Clock, MapPin, Eye, Inbox, Users, ArrowUpRight, Link2, Edit3,
-  Globe, Building2, Lock,
+  Globe, Building2, Lock, Gauge, Briefcase,
 } from "lucide-react";
 import api from "../../services/api";
 import {
@@ -42,27 +42,38 @@ const durationText = (a, b) => {
 /* ───────────────────────── Sous-composants ───────────────────────── */
 function Label({ children, dot = "bg-[#16B8B1]" }) {
   return (
-    <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} /> {children}
+    <p className="mb-3.5 flex items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
+      <span className={`h-2 w-2 rounded-full ${dot}`} /> {children}
     </p>
   );
 }
 
-function Row({ k, v }) {
+function Fact({ icon: Icon, k, v }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2.5 text-[13px]">
-      <dt className="shrink-0 text-slate-400">{k}</dt>
-      <dd className="text-right font-semibold text-slate-800 dark:text-slate-100">{v || "—"}</dd>
+    <div className="flex items-center gap-3 py-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+        <Icon size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{k}</p>
+        <p className="break-words text-[13px] font-bold text-[#0B1F33] dark:text-white">{v || "—"}</p>
+      </div>
     </div>
   );
 }
 
 function Tile({ icon: Icon, label, value, hot }) {
   return (
-    <div className={`rounded-xl px-3 py-3 ${hot ? "bg-amber-100 dark:bg-amber-500/15" : "bg-white dark:bg-white/5"}`}>
-      <Icon size={14} className={hot ? "text-amber-600" : "text-slate-400"} />
-      <p className={`mt-1.5 text-xl font-extrabold leading-none tabular-nums ${hot ? "text-amber-700 dark:text-amber-300" : "text-slate-900 dark:text-white"}`}>{value}</p>
-      <p className="mt-1 text-[11px] text-slate-500">{label}</p>
+    <div
+      className={`rounded-2xl border px-3.5 py-3.5 ${
+        hot
+          ? "border-amber-200 bg-amber-50 dark:border-amber-400/20 dark:bg-amber-400/10"
+          : "border-slate-200/80 bg-white dark:border-white/10 dark:bg-white/5"
+      }`}
+    >
+      <Icon size={15} className={hot ? "text-amber-600" : "text-[#16B8B1]"} />
+      <p className={`mt-2 text-2xl font-extrabold leading-none tabular-nums ${hot ? "text-amber-700 dark:text-amber-300" : "text-[#0B1F33] dark:text-white"}`}>{value}</p>
+      <p className="mt-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   );
 }
@@ -75,18 +86,18 @@ function PeriodBar({ start, end, freeFrom }) {
   const free = freeFrom ? pos(toDate(freeFrom)) : 0;
   return (
     <div>
-      <div className="relative h-2 rounded-full bg-[#16B8B1]/20">
+      <div className="relative h-2.5 rounded-full bg-[#16B8B1]/20">
         {free > 0 && <div className="absolute inset-y-0 left-0 rounded-full bg-amber-300" style={{ width: `${free}%` }} />}
         {today > 0 && today < 100 && (
-          <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#3478E8] shadow dark:border-[#0B2235]" style={{ left: `${today}%` }} />
+          <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#0B1F33] shadow dark:border-[#0F2536] dark:bg-white" style={{ left: `${today}%` }} />
         )}
       </div>
-      <div className="mt-2 flex justify-between text-[11px] font-medium text-slate-500">
+      <div className="mt-2.5 flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
         <span>{fmtDate(start)}</span>
         <span>{fmtDate(end)}</span>
       </div>
       {free > 0 && (
-        <p className="mt-2.5 flex items-center gap-4 text-[11px] text-slate-500">
+        <p className="mt-3 flex items-center gap-4 text-[11px] font-medium text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-300" /> En mission</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#16B8B1]/50" /> Disponible</span>
         </p>
@@ -94,6 +105,12 @@ function PeriodBar({ start, end, freeFrom }) {
     </div>
   );
 }
+
+const Panel = ({ children, className = "" }) => (
+  <section className={`rounded-3xl border border-slate-200/80 bg-white p-5 dark:border-white/10 dark:bg-[#0F2536] ${className}`}>
+    {children}
+  </section>
+);
 
 /* ───────────────────────── Modal ───────────────────────── */
 export default function OfferDetailModal({ offerId, onClose, onEdit }) {
@@ -168,78 +185,81 @@ export default function OfferDetailModal({ offerId, onClose, onEdit }) {
     const left = daysUntil(offer.end_at);
 
     header = (
-      <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#0B2235] via-[#0E2B42] to-[#163650] px-6 py-5 sm:px-8">
-        <span className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#16B8B1]/25 blur-3xl" />
-        <div className="relative flex items-start gap-4">
-          {/* 🔧 ICÔNE CHANGÉE ICI (FileText au lieu de Briefcase) */}
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/15 text-[#5EE0DA] ring-1 ring-[#16B8B1]/30">
-            <FileText size={22} />
+      <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F7F7B] px-5 py-4 sm:px-7">
+        <span
+          className="pointer-events-none absolute inset-0 opacity-[0.12]"
+          style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "16px 16px" }}
+        />
+        <span className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-[#16B8B1]/30 blur-3xl" />
+        <div className="relative flex items-center gap-3.5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#7CF0EA] ring-1 ring-white/15 backdrop-blur">
+            <FileText size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusCls}`}>{statusLabel}</span>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/80">{MISSION_TYPES[offer.mission_type] || offer.mission_type}</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/70"><VisIcon size={11} /> {visLabel}</span>
-              {ao && <StateBadge state={state} availableFrom={ao.available_from} indefinite={ao.indefinite} compact />}
-            </div>
-            <h2 className="mt-2.5 break-words text-xl font-extrabold leading-tight tracking-tight text-white sm:text-2xl">{offer.title}</h2>
-            <p className="mt-1.5 text-xs text-white/60">
+            <h2 className="break-words text-lg font-extrabold leading-tight tracking-tight text-white sm:text-xl">{offer.title}</h2>
+            <p className="mt-1 truncate text-xs font-medium text-white/65">
               {fmtDate(offer.start_at)} au {fmtDate(offer.end_at)}
               {offer.location_city ? ` · ${offer.location_city}` : ""} · {LOCATIONS[offer.location_type] || "—"}
             </p>
           </div>
           <button onClick={onClose} aria-label="Fermer"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/70 transition hover:rotate-90 hover:bg-white/20 hover:text-white">
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white">
             <X size={18} />
           </button>
+        </div>
+        <div className="relative mt-3 flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusCls}`}>{statusLabel}</span>
+          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85">{MISSION_TYPES[offer.mission_type] || offer.mission_type}</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/75"><VisIcon size={11} /> {visLabel}</span>
+          {ao && <StateBadge state={state} availableFrom={ao.available_from} indefinite={ao.indefinite} compact />}
         </div>
       </header>
     );
 
     content = (
-      <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        {/* ───── Bloc 1 : talent & mission ───── */}
+      <div className="grid gap-5 bg-slate-50 p-4 dark:bg-[#0B1F33] sm:p-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        {/* ───── Colonne talent & mission ───── */}
         <div className="min-w-0 space-y-5">
-          <section className="rounded-2xl border border-slate-200/70 p-5 dark:border-white/10">
+          <Panel>
             <Label>Le talent</Label>
             <div className="flex items-center gap-4">
-              <Avatar name={talent.name} src={avatarSrc} size={64} />
+              <Avatar name={talent.name} src={avatarSrc} size={72} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-extrabold text-slate-900 dark:text-white">{talent.name}</p>
+                <p className="truncate text-xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white">{talent.name}</p>
                 {profile.headline && profile.headline !== talent.name && (
-                  <p className="truncate text-sm font-semibold text-[#0E8F8A] dark:text-[#5EE0DA]">{profile.headline}</p>
+                  <p className="truncate text-sm font-semibold text-[#0F9691] dark:text-[#7CF0EA]">{profile.headline}</p>
                 )}
-                <p className="mt-0.5 truncate text-xs text-slate-500">Salarié de {company.name}</p>
+                <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">Salarié de {company.name}</p>
               </div>
               {portfolio?.slug && (
                 <a href={`/portfolio/${portfolio.slug}`} target="_blank" rel="noreferrer"
-                  className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-[#16B8B1]/10 px-3 py-2 text-xs font-bold text-[#0E8F8A] transition hover:bg-[#16B8B1]/20 dark:text-[#5EE0DA] sm:inline-flex">
+                  className="hidden shrink-0 items-center gap-1.5 rounded-xl bg-[#0B1F33] px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-[#123A50] dark:bg-[#16B8B1] dark:text-[#0B1F33] sm:inline-flex">
                   Portfolio <ArrowUpRight size={13} />
                 </a>
               )}
             </div>
-            {profile.bio && <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">{profile.bio}</p>}
-          </section>
+            {profile.bio && <p className="mt-4 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">{profile.bio}</p>}
+          </Panel>
 
-          <section className="rounded-2xl border border-slate-200/70 p-5 dark:border-white/10">
-            <Label dot="bg-[#3478E8]">Description de la mission</Label>
+          <Panel>
+            <Label dot="bg-[#0B1F33] dark:bg-white">Description de la mission</Label>
             <p className="whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">{offer.description}</p>
 
             {skills.length > 0 ? (
               <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/10">
-                <p className="mb-2 text-xs font-bold text-slate-500">Compétences proposées</p>
+                <p className="mb-2.5 text-xs font-bold text-slate-500 dark:text-slate-400">Compétences proposées</p>
                 <SkillChips skills={skills} max={30} />
               </div>
             ) : (
-              <p className="mt-5 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+              <p className="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                 Aucune compétence mise en avant. Ajoutez-en via « Personnaliser » pour recevoir plus de visites.
               </p>
             )}
 
             {offer.conditions && (
               <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/10">
-                <p className="mb-2 text-xs font-bold text-slate-500">Conditions particulières</p>
-                <ul className="space-y-1.5">
+                <p className="mb-2.5 text-xs font-bold text-slate-500 dark:text-slate-400">Conditions particulières</p>
+                <ul className="space-y-2">
                   {offer.conditions.split("\n").filter(Boolean).map((c, i) => (
                     <li key={i} className="flex items-start gap-2.5 text-sm text-slate-600 dark:text-slate-300">
                       <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#16B8B1]" /> {c}
@@ -248,47 +268,54 @@ export default function OfferDetailModal({ offerId, onClose, onEdit }) {
                 </ul>
               </div>
             )}
-          </section>
+          </Panel>
         </div>
 
-        {/* ───── Bloc 2 : conditions & suivi ───── */}
-        <aside className="min-w-0 space-y-5 rounded-2xl bg-slate-50 p-5 dark:bg-[#0B2235]">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <Label dot="bg-[#16B8B1]">Tarif journalier</Label>
-              <p className="-mt-1 text-3xl font-extrabold leading-none tracking-tight text-slate-900 dark:text-white">
-                {offer.daily_rate ? <>{offer.daily_rate} <span className="text-sm font-semibold text-slate-400">€ / jour</span></> : <span className="text-xl">À discuter</span>}
+        {/* ───── Colonne tarif & suivi ───── */}
+        <aside className="min-w-0 space-y-5">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88] p-5 text-white shadow-[0_20px_40px_-20px_rgba(11,31,51,0.6)]">
+            <span
+              className="pointer-events-none absolute inset-0 opacity-[0.12]"
+              style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "14px 14px" }}
+            />
+            <span className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-[#16B8B1]/35 blur-3xl" />
+            <div className="relative">
+              <p className="text-xs font-medium text-white/65">Tarif journalier</p>
+              <p className="mt-1 text-4xl font-extrabold leading-none tracking-tight">
+                {offer.daily_rate ? <>{offer.daily_rate} <span className="text-sm font-semibold text-white/60">€ / jour</span></> : <span className="text-2xl">À discuter</span>}
               </p>
+              {potential != null && (
+                <div className="mt-4 flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3 backdrop-blur">
+                  <span className="text-xs font-medium text-white/70">Budget maximal</span>
+                  <span className="text-lg font-extrabold tabular-nums text-[#7CF0EA]">≈ {money(potential)} €</span>
+                </div>
+              )}
             </div>
-            {potential != null && (
-              <div className="text-right">
-                <p className="text-[11px] text-slate-400">Budget maximal</p>
-                <p className="text-lg font-extrabold tabular-nums text-[#0E8F8A] dark:text-[#5EE0DA]">≈ {money(potential)} €</p>
-              </div>
-            )}
           </div>
 
-          <dl className="divide-y divide-slate-200/70 border-y border-slate-200/70 dark:divide-white/10 dark:border-white/10">
-            <Row k="Période" v={`${fmtDate(offer.start_at)} au ${fmtDate(offer.end_at)}`} />
-            <Row k="Durée" v={dur ? `${dur}${days ? ` · ${days} j ouvrés` : ""}` : null} />
-            <Row k="Charge" v={workloadLabel(offer.workload_value, offer.workload_unit)} />
-            <Row k="Lieu" v={`${LOCATIONS[offer.location_type] || "—"}${offer.location_city ? `, ${offer.location_city}` : ""}`} />
-            <Row k="Type" v={MISSION_TYPES[offer.mission_type] || offer.mission_type} />
-            {offer.published_at && <Row k="Publiée le" v={fmtDate(offer.published_at)} />}
-          </dl>
+          <Panel className="!py-2">
+            <dl className="divide-y divide-slate-100 dark:divide-white/10">
+              <Fact icon={Calendar} k="Période" v={`${fmtDate(offer.start_at)} au ${fmtDate(offer.end_at)}`} />
+              <Fact icon={Clock} k="Durée" v={dur ? `${dur}${days ? ` · ${days} j ouvrés` : ""}` : null} />
+              <Fact icon={Gauge} k="Charge" v={workloadLabel(offer.workload_value, offer.workload_unit)} />
+              <Fact icon={MapPin} k="Lieu" v={`${LOCATIONS[offer.location_type] || "—"}${offer.location_city ? `, ${offer.location_city}` : ""}`} />
+              <Fact icon={Briefcase} k="Type" v={MISSION_TYPES[offer.mission_type] || offer.mission_type} />
+              {offer.published_at && <Fact icon={Edit3} k="Publiée le" v={fmtDate(offer.published_at)} />}
+            </dl>
+          </Panel>
 
-          <div>
-            <p className="mb-3 text-xs font-bold text-slate-500">Calendrier de disponibilité</p>
+          <Panel>
+            <Label>Calendrier de disponibilité</Label>
             <PeriodBar start={offer.start_at} end={offer.end_at} freeFrom={state && state !== "available" ? ao?.available_from : null} />
             {ao?.available_from && state !== "available" && (
-              <p className="mt-3 text-xs font-semibold text-amber-700 dark:text-amber-300">Libre {relDays(ao.available_from)}, le {fmtDate(ao.available_from)}</p>
+              <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">Libre {relDays(ao.available_from)}, le {fmtDate(ao.available_from)}</p>
             )}
-            {left != null && left >= 0 && <p className="mt-1.5 text-xs text-slate-500">Offre valable {relDays(offer.end_at)}</p>}
-          </div>
+            {left != null && left >= 0 && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Offre valable {relDays(offer.end_at)}</p>}
+          </Panel>
 
           {isOwner && (
-            <div>
-              <p className="mb-3 text-xs font-bold text-slate-500">Suivi de l'offre</p>
+            <Panel>
+              <Label>Suivi de l'offre</Label>
               <div className="grid grid-cols-2 gap-2.5">
                 <Tile icon={Eye} label="Vues" value={offer.views_count || 0} />
                 <Tile icon={Inbox} label="Propositions" value={proposals.length} />
@@ -297,31 +324,31 @@ export default function OfferDetailModal({ offerId, onClose, onEdit }) {
               </div>
               {waiters.length > 0 && (
                 <div className="mt-4 space-y-2">
-                  <p className="text-xs font-bold text-slate-500">Entreprises qui attendent ce talent</p>
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Entreprises qui attendent ce talent</p>
                   {waiters.map((w, i) => <WaiterRow key={w.company_id || i} w={w} index={i} />)}
                 </div>
               )}
-            </div>
+            </Panel>
           )}
         </aside>
       </div>
     );
 
     footer = (
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-4 dark:border-white/10 dark:bg-[#0F2A40] sm:px-6">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0F2536] sm:px-6">
         <button onClick={copyLink}
-          className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-[#0E8F8A] dark:hover:bg-white/10">
+          className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-[#0F9691] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-[#16B8B1]">
           <Link2 size={14} /> {copied ? "Lien copié" : "Copier le lien"}
         </button>
         <div className="flex flex-wrap gap-2">
           <button onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 dark:border-white/10 dark:text-slate-300">
+            className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
             Fermer
           </button>
-       
+
           {isOwner && (
             <Link to={`/resource-offers/${offer.id}?tab=proposals`}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-xs font-bold text-[#0B2235] transition hover:bg-[#2BD0C9]">
+              className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-xs font-bold text-[#0B1F33] shadow-[0_8px_20px_-8px_rgba(22,184,177,0.7)] transition hover:bg-[#2BD0C9]">
               Gérer les propositions{pending > 0 ? ` (${pending})` : ""}
             </Link>
           )}
@@ -331,9 +358,9 @@ export default function OfferDetailModal({ offerId, onClose, onEdit }) {
   }
 
   return createPortal(
-    <div className={`fixed inset-0 z-[9000] flex items-end justify-center bg-[#06141F]/60 backdrop-blur-sm sm:items-center sm:p-6 ${FONT}`} onClick={onClose}>
+    <div className={`fixed inset-0 z-[9000] flex items-end justify-center bg-[#071522]/65 backdrop-blur-sm sm:items-center sm:p-6 ${FONT}`} onClick={onClose}>
       <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[94vh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl dark:bg-[#0F2A40] sm:rounded-3xl">
+        className="flex max-h-[94vh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_30px_90px_-20px_rgba(7,21,34,0.6)] dark:bg-[#0F2536] sm:rounded-[28px]">
         {header}
         <div className="min-h-0 flex-1 overflow-y-auto">{content}</div>
         {footer}

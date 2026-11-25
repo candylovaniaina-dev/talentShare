@@ -2,222 +2,557 @@
 
 namespace App\Http\Controllers\University;
 
-use App\Models\Company;
+use App\Http\Controllers\University\Concerns\PublicUrl; // ✅ AJOUT
+use App\Models\Portfolio;
+use App\Models\ProfessionalProfile;
+use App\Models\University;
 use App\Models\UniversityProgram;
 use App\Models\UniversityStudent;
 use App\Models\User;
-use App\Services\StudentSnapshot;
 use App\Services\UniversityNotifier;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
-/** P0-13 / P0-16 / P0-22 — Référencement, suivi et vérification des étudiants */
 class StudentController extends BaseUniversityController
 {
-    private const PLACEMENT = ['searching', 'internship', 'employed', 'continuing', 'unavailable'];
+    use PublicUrl; // ✅ AJOUT
 
-    public function index(Request $r)
+    private const STOP = ['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'et', 'of', 'the', 'and', 'a', 'au', 'aux'];
+
+    /* =========================================================
+       GESTION CLASSIQUE DES ÉTUDIANTS (CRUD)
+    ========================================================= */
+
+    public function index(Request $request)
     {
-        $uid = $this->uni($r)->id;
-        $q = UniversityStudent::with(['program:id,name,level'])->where('university_id', $uid);
+        $uni = $this->uni($request);
 
-        if ($s = trim((string) $r->query('search', ''))) {
-            $q->where(fn ($w) => $w
-                ->where('full_name', 'ilike', "%$s%")
-                ->orWhere('email', 'ilike', "%$s%")
-                ->orWhere('student_number', 'ilike', "%$s%"));
+        $query = UniversityStudent::where('university_id', $uni->id)
+            ->with([
+                'program',
+                'user:id,name,email,avatar_path',
+                'user.professionalProfile:id,user_id,avatar_path',
+            ]);
+
+        // Filtres
+        if ($request->filled('search')) {
+            $q = $request->input('search');
+            $query->where(function ($w) use ($q) {
+                $w->where('full_name', 'ilike', "%$q%")
+                  ->orWhere('email', 'ilike', "%$q%")
+                  ->orWhere('student_number', 'ilike', "%$q%");
+            });
         }
-        foreach (['verification_status', 'placement_status', 'program_id', 'academic_year'] as $f) {
-            if ($r->filled($f)) {
-                $q->where($f, $r->query($f));
-            }
+        if ($request->filled('verification_status')) {
+            $query->where('verification_status', $request->input('verification_status'));
+        }
+        if ($request->filled('placement_status')) {
+            $query->where('placement_status', $request->input('placement_status'));
+        }
+        if ($request->filled('program_id')) {
+            $query->where('program_id', $request->input('program_id'));
+        }
+        if ($request->filled('level')) {
+            $query->where('level', $request->input('level'));
         }
 
-        $page = $q->orderByDesc('created_at')->paginate(min((int) $r->query('per_page', 15), 100));
-        $page->getCollection()->transform(function ($s) {
-            $s->setAttribute('has_account', (bool) $s->user_id);
+        // ✅ AJOUT : Exclusion des étudiants déjà publiés (sur le marché des talents)
+        $engaged = $this->engagedStudentIds($uni->id);
+        if ($request->boolean('exclude_published')) {
+            $query->whereNotIn('id', $engaged);
+        }
+
+        $perPage = min((int) $request->input('per_page', 12), 200);
+        $paginator = $query->latest()->paginate($perPage);
+
+        // ✅ AJOUT : Enrichissement des étudiants (has_active_offer + avatar_url)
+        $paginator->getCollection()->transform(function ($s) use ($engaged) {
+            $s->has_active_offer = in_array((int) $s->id, $engaged, true);
+            $s->avatar_url = $this->studentAvatar($s);
             return $s;
         });
-        return $page;
+
+        // Portfolios : ne doivent jamais empêcher la liste de s'afficher.
+        // Un portfolio est rattaché au PROFIL professionnel (professional_profile_id), pas à l'utilisateur.
+        try {
+            $userIds = $paginator->pluck('user_id')->filter()->unique()->values();
+
+            // user_id => id du profil professionnel
+            $profiles = ProfessionalProfile::whereIn('user_id', $userIds)->pluck('id', 'user_id');
+
+            // id du profil => slug (uniquement les portfolios publics)
+            $slugs = Portfolio::whereIn('professional_profile_id', $profiles->values())
+                ->where('visibility', 'public')
+                ->pluck('public_slug', 'professional_profile_id');
+
+            $paginator->getCollection()->transform(function ($student) use ($profiles, $slugs) {
+                $profileId = $profiles->get($student->user_id);
+                $student->portfolio_slug = $profileId ? $slugs->get($profileId) : null;
+                return $student;
+            });
+        } catch (\Throwable $e) {
+            \Log::warning('Portfolios étudiants : ' . $e->getMessage());
+        }
+
+        return $paginator;
     }
 
-    private function baseRules(int $uid): array
+    public function show(Request $request, int $id)
     {
+        $uni = $this->uni($request);
+        $student = UniversityStudent::where('university_id', $uni->id)
+            ->with(['program', 'conventions'])
+            ->findOrFail($id);
+
+        // Snapshot du profil public si l'étudiant a un compte
+        $snapshot = null;
+        if ($student->user_id) {
+            $profile = ProfessionalProfile::with(['user:id,name,email,avatar_path', 'educations', 'skills'])
+                ->where('user_id', $student->user_id)
+                ->first();
+
+            $portfolio = null;
+            $availability = null;
+
+            if ($profile) {
+                try {
+                    $portfolio = Portfolio::where('professional_profile_id', $profile->id)
+                        ->where('visibility', 'public')
+                        ->first();
+                } catch (\Throwable $e) {
+                    \Log::warning('Snapshot portfolio : ' . $e->getMessage());
+                }
+
+                try {
+                    $availability = $profile->availabilityWindows()->orderByDesc('start_at')->first();
+                } catch (\Throwable $e) {
+                    \Log::warning('Snapshot disponibilité : ' . $e->getMessage());
+                }
+            }
+
+            $snapshot = [
+                'profile'        => $profile,
+                'portfolio_slug' => $portfolio?->public_slug,
+                'availability'   => $availability,
+                'skills'         => $profile?->skills->pluck('name')->toArray() ?? [],
+            ];
+        }
+
         return [
-            'full_name'      => ['required', 'string', 'max:160'],
-            'email'          => ['nullable', 'email', 'max:255'],
-            'student_number' => ['nullable', 'string', 'max:60'],
-            'program_id'     => ['nullable', Rule::exists('university_programs', 'id')->where('university_id', $uid)],
-            'level'          => ['nullable', 'string', 'max:30'],
-            'academic_year'  => ['nullable', 'string', 'max:20'],
-            'graduation_year' => ['nullable', 'integer', 'between:1990,2100'],
+            'student'  => $student,
+            'snapshot' => $snapshot,
         ];
     }
 
-    /** Rattachement par l'établissement : l'étudiant est directement « vérifié » (l'université l'atteste). */
-    public function store(Request $r)
+    public function store(Request $request)
     {
-        $this->requireWrite($r);
-        $uni = $this->uni($r);
-        $data = $r->validate($this->baseRules($uni->id));
-        $data['email'] = isset($data['email']) ? Str::lower($data['email']) : null;
+        $this->requireWrite($request);
+        $uni = $this->uni($request);
 
-        $account = $data['email'] ? User::where('email', $data['email'])->where('role', 'student')->first() : null;
-
-        if ($data['email'] && UniversityStudent::where('university_id', $uni->id)->where('email', $data['email'])->exists()) {
-            return response()->json(['message' => 'Un étudiant avec cet e-mail est déjà référencé.'], 422);
-        }
-
-        $student = UniversityStudent::create($data + [
-            'university_id'       => $uni->id,
-            'user_id'             => $account?->id,
-            'origin'              => 'university',
-            'verification_status' => 'verified',
-            'verified_at'         => now(),
-            'verified_by'         => $r->user()->id,
+        $data = $request->validate([
+            'full_name'       => ['required', 'string', 'max:160'],
+            'email'           => ['nullable', 'email', 'max:255'],
+            'student_number'  => ['nullable', 'string', 'max:60'],
+            'program_id'      => ['nullable', 'exists:university_programs,id'],
+            'level'           => ['nullable', 'string', 'max:30'],
+            'academic_year'   => ['nullable', 'string', 'max:20'],
+            'graduation_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
         ]);
 
-        if ($account) {
-            UniversityNotifier::send($account->id, 'university_student_verified',
-                'Statut étudiant vérifié', "{$uni->name} a certifié votre statut d'étudiant.", ['university_id' => $uni->id]);
-        }
+        $data['university_id'] = $uni->id;
+        $data['origin'] = 'university';
+        $data['verification_status'] = 'verified'; // Ajouté manuellement par l'université = vérifié direct
+        $data['verified_at'] = now();
+        $data['verified_by'] = $request->user()->id;
 
-        return response()->json(['student' => $student->load('program:id,name,level')], 201);
+        $student = UniversityStudent::create($data);
+
+        return response()->json(['student' => $student->load('program')], 201);
     }
 
-    /** Import CSV : full_name;email;student_number;program;level;academic_year */
-    public function import(Request $r)
+    public function import(Request $request)
     {
-        $this->requireWrite($r);
-        $uni = $this->uni($r);
-        $r->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:4096']]);
+        $this->requireWrite($request);
+        $uni = $this->uni($request);
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
 
-        $handle = fopen($r->file('file')->getRealPath(), 'r');
-        $first = fgets($handle);
-        $delimiter = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
-        rewind($handle);
-
-        $header = array_map(fn ($h) => Str::slug(trim($h, " \t\n\r\0\x0B\xEF\xBB\xBF"), '_'), fgetcsv($handle, 0, $delimiter) ?: []);
-        $programs = UniversityProgram::where('university_id', $uni->id)->get()->keyBy(fn ($p) => Str::lower($p->name));
+        $file = $request->file('file');
+        $handle = fopen($file->getRealPath(), 'r');
 
         $created = 0; $skipped = 0; $errors = [];
-        $line = 1;
-        while (($row = fgetcsv($handle, 0, $delimiter)) !== false && $line < 1001) {
-            $line++;
-            if (count($row) !== count($header)) { $errors[] = "Ligne $line : colonnes inattendues"; continue; }
-            $d = array_combine($header, array_map('trim', $row));
+        $programs = UniversityProgram::where('university_id', $uni->id)->get();
 
-            $name = $d['full_name'] ?? $d['nom'] ?? '';
-            $email = Str::lower($d['email'] ?? '');
-            if ($name === '') { $errors[] = "Ligne $line : nom manquant"; continue; }
-            if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) { $errors[] = "Ligne $line : e-mail invalide"; continue; }
-            if ($email !== '' && UniversityStudent::where('university_id', $uni->id)->where('email', $email)->exists()) { $skipped++; continue; }
+        // Détecter le séparateur (virgule ou point-virgule)
+        $firstLine = fgets($handle);
+        $separator = str_contains($firstLine, ';') ? ';' : ',';
+        rewind($handle);
 
-            $account = $email ? User::where('email', $email)->where('role', 'student')->first() : null;
-            $prog = $programs->get(Str::lower($d['program'] ?? $d['filiere'] ?? ''));
+        $header = fgetcsv($handle, 0, $separator);
+
+        while (($row = fgetcsv($handle, 0, $separator)) !== false) {
+            if (count($row) < 1) continue;
+            $line = array_combine($header, array_pad($row, count($header), null));
+
+            $email = trim($line['email'] ?? '');
+            $fullName = trim($line['full_name'] ?? '');
+            if (!$fullName) { $errors[] = "Ligne ignorée : Nom manquant."; continue; }
+
+            // Vérifier si l'étudiant existe déjà
+            $exists = UniversityStudent::where('university_id', $uni->id)
+                ->where(fn($q) => $q->where('email', $email)->orWhere('full_name', $fullName))
+                ->exists();
+            if ($exists) { $skipped++; continue; }
+
+            // Chercher la filière
+            $progName = trim($line['program'] ?? '');
+            $prog = $programs->first(fn($p) => strtolower($p->name) === strtolower($progName));
+            if (!$prog && $progName) {
+                $prog = UniversityProgram::create(['university_id' => $uni->id, 'name' => $progName]);
+                $programs->push($prog);
+            }
 
             UniversityStudent::create([
                 'university_id'       => $uni->id,
-                'user_id'             => $account?->id,
-                'program_id'          => $prog?->id,
-                'full_name'           => $name,
+                'full_name'           => $fullName,
                 'email'               => $email ?: null,
-                'student_number'      => $d['student_number'] ?? $d['matricule'] ?? null,
-                'level'               => $d['level'] ?? $d['niveau'] ?? null,
-                'academic_year'       => $d['academic_year'] ?? $d['annee'] ?? null,
+                'student_number'      => trim($line['student_number'] ?? '') ?: null,
+                'program_id'          => $prog?->id,
+                'level'               => trim($line['level'] ?? '') ?: null,
+                'academic_year'       => trim($line['academic_year'] ?? '') ?: null,
                 'origin'              => 'import',
-                'verification_status' => 'verified',
-                'verified_at'         => now(),
-                'verified_by'         => $r->user()->id,
+                'verification_status' => 'pending',
             ]);
             $created++;
         }
         fclose($handle);
-
-        return ['created' => $created, 'skipped' => $skipped, 'errors' => array_slice($errors, 0, 20)];
+        return ['created' => $created, 'skipped' => $skipped, 'errors' => $errors];
     }
 
-    public function show(Request $r, int $id)
+    public function update(Request $request, int $id)
     {
-        $student = UniversityStudent::with(['program:id,name,level', 'user:id,name,email', 'conventions'])
-            ->where('university_id', $this->uni($r)->id)->findOrFail($id);
-
-        return ['student' => $student, 'snapshot' => StudentSnapshot::for($student)];
-    }
-
-    public function update(Request $r, int $id)
-    {
-        $this->requireWrite($r);
-        $uni = $this->uni($r);
+        $this->requireWrite($request);
+        $uni = $this->uni($request);
         $student = UniversityStudent::where('university_id', $uni->id)->findOrFail($id);
-        $student->update($r->validate($this->baseRules($uni->id)));
-        return ['student' => $student->fresh('program:id,name,level')];
+
+        $student->update($request->validate([
+            'full_name'       => ['sometimes', 'string', 'max:160'],
+            'email'           => ['nullable', 'email', 'max:255'],
+            'student_number'  => ['nullable', 'string', 'max:60'],
+            'program_id'      => ['nullable', 'exists:university_programs,id'],
+            'level'           => ['nullable', 'string', 'max:30'],
+            'academic_year'   => ['nullable', 'string', 'max:20'],
+            'graduation_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+        ]));
+
+        return ['student' => $student->fresh('program')];
     }
 
-    public function destroy(Request $r, int $id)
+    public function verify(Request $request, int $id)
     {
-        $this->requireWrite($r);
-        UniversityStudent::where('university_id', $this->uni($r)->id)->findOrFail($id)->delete();
-        return response()->noContent();
-    }
+        $this->requireWrite($request);
+        $student = UniversityStudent::where('university_id', $this->uni($request)->id)->findOrFail($id);
 
-    /** P0-22 — Certification / badge « profil vérifié par l'université » */
-    public function verify(Request $r, int $id)
-    {
-        $this->requireWrite($r);
-        $uni = $this->uni($r);
-        $student = UniversityStudent::where('university_id', $uni->id)->findOrFail($id);
         $student->update([
             'verification_status' => 'verified',
             'verified_at'         => now(),
-            'verified_by'         => $r->user()->id,
-            'verification_note'   => null,
+            'verified_by'         => $request->user()->id,
         ]);
-        UniversityNotifier::send($student->user_id, 'university_student_verified',
-            'Statut étudiant vérifié', "{$uni->name} a certifié votre statut d'étudiant.", ['university_id' => $uni->id]);
-        return ['student' => $student->fresh('program:id,name,level')];
+
+        if ($student->user_id) {
+            UniversityNotifier::send($student->user_id, 'university_student_verified',
+                'Statut étudiant vérifié', "Votre statut d'étudiant a été certifié par votre établissement.", []);
+        }
+
+        return ['student' => $student->fresh()];
     }
 
-    public function reject(Request $r, int $id)
+    public function reject(Request $request, int $id)
     {
-        $this->requireWrite($r);
-        $uni = $this->uni($r);
-        $data = $r->validate(['note' => ['nullable', 'string', 'max:500']]);
-        $student = UniversityStudent::where('university_id', $uni->id)->findOrFail($id);
+        $this->requireWrite($request);
+        $student = UniversityStudent::where('university_id', $this->uni($request)->id)->findOrFail($id);
+        $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
         $student->update([
             'verification_status' => 'rejected',
-            'verified_at'         => null,
-            'verified_by'         => $r->user()->id,
-            'verification_note'   => $data['note'] ?? null,
+            'verification_note'   => $request->input('note'),
         ]);
-        UniversityNotifier::send($student->user_id, 'university_student_rejected',
-            'Rattachement refusé', "{$uni->name} n'a pas pu confirmer votre statut d'étudiant.", ['university_id' => $uni->id]);
-        return ['student' => $student->fresh('program:id,name,level')];
+
+        return ['student' => $student->fresh()];
     }
 
-    /** Insertion professionnelle */
-    public function placement(Request $r, int $id)
+    public function destroy(Request $request, int $id)
     {
-        $this->requireWrite($r);
-        $student = UniversityStudent::where('university_id', $this->uni($r)->id)->findOrFail($id);
-        $data = $r->validate([
-            'placement_status'       => ['required', Rule::in(self::PLACEMENT)],
-            'placement_company_id'   => ['nullable', 'exists:companies,id'],
+        $this->requireWrite($request);
+        UniversityStudent::where('university_id', $this->uni($request)->id)->findOrFail($id)->delete();
+        return response()->noContent();
+    }
+
+    public function placement(Request $request, int $id)
+    {
+        $this->requireWrite($request);
+        $student = UniversityStudent::where('university_id', $this->uni($request)->id)->findOrFail($id);
+
+        $data = $request->validate([
+            'placement_status'       => ['required', 'in:searching,internship,employed,continuing,unavailable'],
             'placement_company_name' => ['nullable', 'string', 'max:160'],
             'placement_title'        => ['nullable', 'string', 'max:160'],
             'placement_start'        => ['nullable', 'date'],
         ]);
 
-        if (! empty($data['placement_company_id']) && empty($data['placement_company_name'])) {
-            $data['placement_company_name'] = Company::find($data['placement_company_id'])?->getAttribute('name');
+        $student->update($data);
+        return ['student' => $student->fresh()];
+    }
+
+    /* =========================================================
+       DÉTECTION AUTOMATIQUE (StudentDetect)
+    ========================================================= */
+
+    private function acronym(string $name): string
+    {
+        $out = '';
+        foreach (preg_split("/[\s'’\-]+/u", $name, -1, PREG_SPLIT_NO_EMPTY) as $w) {
+            if (! in_array(mb_strtolower($w), self::STOP, true)) {
+                $out .= mb_strtoupper(mb_substr($w, 0, 1));
+            }
         }
-        if (in_array($data['placement_status'], ['searching', 'continuing', 'unavailable'], true)) {
-            $data = ['placement_status' => $data['placement_status'], 'placement_company_id' => null,
-                     'placement_company_name' => null, 'placement_title' => null, 'placement_start' => null];
+        return $out;
+    }
+
+    private function instMatches(?string $text, University $uni): bool
+    {
+        if (! $text) return false;
+        $ac = $this->acronym($uni->name);
+        if (stripos($text, $uni->name) !== false) return true;
+        return strlen($ac) >= 2 && strlen($ac) <= 8 && preg_match('/\b' . preg_quote($ac, '/') . '\b/iu', $text) === 1;
+    }
+
+    private function matchScope($q, University $uni, string $col): void
+    {
+        $ac = $this->acronym($uni->name);
+        $q->where(function ($w) use ($uni, $col, $ac) {
+            $w->where($col, 'ilike', '%' . $uni->name . '%');
+            if (strlen($ac) >= 2 && strlen($ac) <= 8) {
+                $w->orWhereRaw("$col ~* ?", ['\y' . $ac . '\y']);
+            }
+        });
+    }
+
+    private function scopeProfiles($query, University $uni): void
+    {
+        $query->where(function ($q) use ($uni) {
+            $q->whereHas('educations', fn ($e) => $this->matchScope($e, $uni, 'institution'));
+            if (Schema::hasColumn('professional_profiles', 'university')) {
+                $q->orWhere(fn ($w) => $this->matchScope($w, $uni, 'professional_profiles.university'));
+            }
+        });
+    }
+
+    private function normalizeLevel(?string $v, bool $loose = false): ?string
+    {
+        $v = trim((string) $v);
+        if ($v === '') return null;
+        $s = Str::lower(Str::ascii($v));
+
+        if (preg_match('/\bl\s*-?([123])\b/', $s, $m) || preg_match('/licen[cs]e\s*-?\s*([123])\b/', $s, $m)) return 'L' . $m[1];
+        if (preg_match('/\bm\s*-?([12])\b/', $s, $m) || preg_match('/master\s*-?\s*([12])\b/', $s, $m)) return 'M' . $m[1];
+        if (preg_match('/bac\s*\+\s*([1-5])/', $s, $m)) return ['1' => 'L1', '2' => 'L2', '3' => 'L3', '4' => 'M1', '5' => 'M2'][$m[1]];
+        if (str_contains($s, 'licen')) return 'Licence';
+        if (str_contains($s, 'master')) return 'Master';
+        if (preg_match('/\bbts\b/', $s)) return 'BTS';
+        if (preg_match('/\bdut\b/', $s)) return 'DUT';
+        if (str_contains($s, 'ingenieur')) return 'Ingénieur';
+        if (str_contains($s, 'doctorat') || str_contains($s, 'phd')) return 'Doctorat';
+
+        return $loose ? null : Str::limit($v, 30, '');
+    }
+
+    private function levelKind(?string $level): ?string
+    {
+        return match (true) {
+            $level === null => null,
+            str_starts_with($level, 'L') => 'licence',
+            str_starts_with($level, 'M') => 'master',
+            $level === 'BTS' => 'bts',
+            $level === 'DUT' => 'dut',
+            $level === 'Ingénieur' => 'ingenieur',
+            $level === 'Doctorat' => 'doctorat',
+            default => null,
+        };
+    }
+
+    private function matchProgram(?string $field, $programs): ?UniversityProgram
+    {
+        if (! $field) return null;
+        $f = Str::lower(Str::ascii($field));
+        foreach ($programs as $p) {
+            $n = Str::lower(Str::ascii($p->name));
+            if ($n === $f || (strlen($n) >= 4 && (str_contains($n, $f) || str_contains($f, $n)))) return $p;
+        }
+        return null;
+    }
+
+    private function academicYear($edu): ?string
+    {
+        if ($edu && ! $edu->is_current && $edu->end_date && Carbon::parse($edu->end_date)->lt(now())) return null;
+        $y = (int) now()->format('Y');
+        return (int) now()->format('n') >= 9 ? "$y-" . ($y + 1) : ($y - 1) . "-$y";
+    }
+
+    private function maskEmail(?string $e): ?string
+    {
+        if (! $e) return null;
+        [$l, $d] = array_pad(explode('@', $e, 2), 2, '');
+        return mb_substr($l, 0, 1) . str_repeat('•', max(2, min(6, mb_strlen($l) - 1))) . '@' . $d;
+    }
+
+    private function suggest(ProfessionalProfile $p, University $uni, $programs, bool $fullEmail): array
+    {
+        $edus = $p->educations ?? collect();
+        $edu = $edus->first(fn ($e) => $this->instMatches($e->institution, $uni)) ?? $edus->sortByDesc('start_date')->first();
+
+        $level = $this->normalizeLevel($edu->study_level ?? null)
+            ?: $this->normalizeLevel($p->study_level ?? null)
+            ?: $this->normalizeLevel($edu->degree ?? null, true);
+        $field = $edu->field_of_study ?? ($p->field_of_study ?? null);
+        $prog = $this->matchProgram($field, $programs);
+
+        $grad = null;
+        if ($edu && $edu->end_date) {
+            $yr = (int) Carbon::parse($edu->end_date)->format('Y');
+            $grad = $yr >= (int) now()->format('Y') ? $yr : null;
         }
 
-        $student->update($data);
-        return ['student' => $student->fresh('program:id,name,level')];
+        return [
+            'user_id'         => $p->user_id,
+            'name'            => $p->user?->name,
+            'email'           => $fullEmail ? $p->user?->email : $this->maskEmail($p->user?->email),
+            'avatar_path'     => $p->avatar_path ?: $p->user?->avatar_path,
+            'headline'        => $p->headline,
+            'institution'     => $edu->institution ?? ($p->university ?? null),
+            'level'           => $level,
+            'field'           => $field ?: null,
+            'program_id'      => $prog?->id,
+            'program_name'    => $prog?->name ?? ($field ?: null),
+            'program_is_new'  => ! $prog && (bool) $field,
+            'academic_year'   => $this->academicYear($edu),
+            'graduation_year' => $grad,
+        ];
+    }
+
+    public function detect(Request $r)
+    {
+        $uni = $this->uni($r);
+        $email = Str::lower(trim((string) $r->query('email')));
+        $none = ['account' => false, 'matches' => false, 'student' => null];
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) return $none;
+
+        $user = User::where('email', $email)->where('role', 'student')->first();
+        if (! $user) return $none;
+
+        $profile = ProfessionalProfile::with(['user:id,name,email,avatar_path', 'educations'])->where('user_id', $user->id)->first();
+        $matches = $profile && ($this->instMatches($profile->university ?? null, $uni)
+            || $profile->educations->contains(fn ($e) => $this->instMatches($e->institution, $uni)));
+
+        if (! $matches) return ['account' => true, 'matches' => false, 'student' => null];
+
+        $programs = UniversityProgram::where('university_id', $uni->id)->get();
+        return ['account' => true, 'matches' => true, 'student' => $this->suggest($profile, $uni, $programs, true)];
+    }
+
+    public function discover(Request $r)
+    {
+        $uni = $this->uni($r);
+        $q = trim((string) $r->query('q', ''));
+
+        $query = ProfessionalProfile::with(['user:id,name,email,avatar_path', 'educations'])
+            ->whereHas('user', fn ($u) => $u->where('role', 'student'))
+            ->where('visibility', '!=', 'private');
+        $this->scopeProfiles($query, $uni);
+
+        if ($q !== '') {
+            $query->where(function ($w) use ($q) {
+                $w->whereHas('user', fn ($u) => $u->where('name', 'ilike', "%$q%")->orWhere('email', 'ilike', "%$q%"))
+                  ->orWhere('headline', 'ilike', "%$q%");
+                if (Schema::hasColumn('professional_profiles', 'field_of_study')) {
+                    $w->orWhere('field_of_study', 'ilike', "%$q%");
+                }
+            });
+        }
+
+        $programs = UniversityProgram::where('university_id', $uni->id)->get();
+        $linked = UniversityStudent::where('university_id', $uni->id)->whereNotNull('user_id')->pluck('verification_status', 'user_id');
+
+        $rows = $query->limit(60)->get()
+            ->map(fn ($p) => $this->suggest($p, $uni, $programs, false) + ['link_status' => $linked[$p->user_id] ?? null])
+            ->sortBy(fn ($x) => match ($x['link_status']) { 'pending' => 0, null => 1, default => 2 })
+            ->values();
+
+        return ['data' => $rows, 'institution' => $uni->name, 'acronym' => $this->acronym($uni->name)];
+    }
+
+    public function attach(Request $r)
+    {
+        $this->requireWrite($r);
+        $uni = $this->uni($r);
+        $data = $r->validate(['user_ids' => ['required', 'array', 'min:1', 'max:200'], 'user_ids.*' => ['integer']]);
+
+        $programs = UniversityProgram::where('university_id', $uni->id)->get();
+        $profiles = ProfessionalProfile::with(['user:id,name,email,avatar_path', 'educations'])
+            ->whereIn('user_id', $data['user_ids'])
+            ->whereHas('user', fn ($u) => $u->where('role', 'student'))
+            ->get();
+
+        $created = $updated = $skipped = $newPrograms = 0;
+
+        foreach ($profiles as $p) {
+            $declares = $this->instMatches($p->university ?? null, $uni)
+                || $p->educations->contains(fn ($e) => $this->instMatches($e->institution, $uni));
+            if (! $declares) { $skipped++; continue; }
+
+            $s = $this->suggest($p, $uni, $programs, true);
+
+            $programId = $s['program_id'];
+            if (! $programId && $s['program_name']) {
+                $kind = $this->levelKind($s['level']);
+                $prog = UniversityProgram::create([
+                    'university_id'  => $uni->id,
+                    'name'           => Str::limit($s['program_name'], 160, ''),
+                    'level'          => $kind,
+                    'duration_years' => ['licence' => 3, 'master' => 2][$kind] ?? null,
+                ]);
+                $programs->push($prog);
+                $programId = $prog->id;
+                $newPrograms++;
+            }
+
+            $fields = [
+                'full_name'           => $s['name'],
+                'email'               => Str::lower((string) $s['email']) ?: null,
+                'program_id'          => $programId,
+                'level'               => $s['level'],
+                'academic_year'       => $s['academic_year'],
+                'graduation_year'     => $s['graduation_year'],
+                'verification_status' => 'verified',
+                'verified_at'         => now(),
+                'verified_by'         => $r->user()->id,
+            ];
+
+            $existing = UniversityStudent::where('university_id', $uni->id)->where('user_id', $p->user_id)->first();
+            if ($existing) {
+                if ($existing->verification_status === 'verified') { $skipped++; continue; }
+                $existing->update($fields);
+                $updated++;
+            } else {
+                UniversityStudent::create($fields + ['university_id' => $uni->id, 'user_id' => $p->user_id, 'origin' => 'university']);
+                $created++;
+            }
+
+            UniversityNotifier::send($p->user_id, 'university_student_verified',
+                'Statut étudiant vérifié', "{$uni->name} a certifié votre statut d'étudiant.", ['university_id' => $uni->id]);
+        }
+
+        return ['created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'programs_created' => $newPrograms];
     }
 }

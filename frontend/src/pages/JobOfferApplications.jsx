@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
-  ArrowLeft, Clock, Eye, Check, X, UserCheck, Video, Briefcase, FileText,
+  ArrowLeft, Clock, Eye, Check, X, UserCheck, Video, FolderOpen, FileText,
   ExternalLink, Calendar, Mail, AlertCircle, Inbox, RefreshCw, Search,
   LayoutGrid, List as ListIcon, GripVertical, ChevronRight, Users, Building2,
 } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
 import ScheduleInterviewModal from "../components/ScheduleInterviewModal";
 import { ConfirmDialog, initials } from "../components/publications/PublicationsUI";
+import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
 import api from "../services/api";
 
 /* ============================================
@@ -18,12 +19,12 @@ const STEPS = ["sent", "viewed", "shortlisted", "interview", "accepted"];
 const CLOSED = ["accepted", "rejected"];
 
 const STATUS = {
-  sent:        { label: "Envoyée",         plural: "Nouvelles",        icon: Clock,     step: 1, dot: "bg-slate-400",  bar: "bg-slate-300",  pill: "bg-slate-100 text-slate-700 ring-slate-200" },
-  viewed:      { label: "Consultée",       plural: "Consultées",       icon: Eye,       step: 2, dot: "bg-sky-500",    bar: "bg-sky-400",    pill: "bg-sky-50 text-sky-800 ring-sky-200" },
-  shortlisted: { label: "Présélectionnée", plural: "Présélectionnées", icon: UserCheck, step: 3, dot: "bg-violet-500", bar: "bg-violet-400", pill: "bg-violet-50 text-violet-800 ring-violet-200" },
-  interview:   { label: "Entretien",       plural: "Entretiens",       icon: Video,     step: 4, dot: "bg-amber-500",  bar: "bg-amber-400",  pill: "bg-amber-50 text-amber-800 ring-amber-200" },
-  accepted:    { label: "Acceptée",        plural: "Acceptées",        icon: Check,     step: 5, dot: "bg-[#16B8B1]", bar: "bg-[#16B8B1]",  pill: "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]/30" },
-  rejected:    { label: "Refusée",         plural: "Refusées",         icon: X,         step: 0, dot: "bg-rose-500",   bar: "bg-rose-400",   pill: "bg-rose-50 text-rose-700 ring-rose-200" },
+  sent:        { label: "Envoyée",         plural: "Nouvelles",        icon: Clock,     step: 1, dot: "bg-slate-400",  accent: "border-t-slate-300",  pill: "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10" },
+  viewed:      { label: "Consultée",       plural: "Consultées",       icon: Eye,       step: 2, dot: "bg-sky-500",    accent: "border-t-sky-400",    pill: "bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20" },
+  shortlisted: { label: "Présélectionnée", plural: "Présélectionnées", icon: UserCheck, step: 3, dot: "bg-violet-500", accent: "border-t-violet-400", pill: "bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/20" },
+  interview:   { label: "Entretien",       plural: "Entretiens",       icon: Video,     step: 4, dot: "bg-amber-500",  accent: "border-t-amber-400",  pill: "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20" },
+  accepted:    { label: "Acceptée",        plural: "Acceptées",        icon: Check,     step: 5, dot: "bg-[#16B8B1]",  accent: "border-t-[#16B8B1]",  pill: "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]/30 dark:text-[#16B8B1]" },
+  rejected:    { label: "Refusée",         plural: "Refusées",         icon: X,         step: 0, dot: "bg-rose-500",   accent: "border-t-rose-400",   pill: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20" },
 };
 
 const GROUPS = {
@@ -73,9 +74,15 @@ const canDrop = (app, to) => {
 const CSS = `
 @keyframes ja-slide { from { transform: translateX(32px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes ja-fade { from { opacity: 0 } to { opacity: 1 } }
-.ja-slide { animation: ja-slide .22s ease-out both }
+@keyframes ja-pop { 0% { transform: scale(.92); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes ja-draw { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
+@keyframes ja-bar { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+.ja-slide { animation: ja-slide .24s cubic-bezier(.22,1,.36,1) both }
 .ja-fade { animation: ja-fade .2s ease-out both }
-@media (prefers-reduced-motion: reduce) { .ja-slide, .ja-fade { animation: none } }
+.ja-pop { animation: ja-pop .26s cubic-bezier(.22,1,.36,1) both }
+.ja-draw { stroke-dasharray: 30; animation: ja-draw .45s .15s ease-out both }
+.ja-bar { transform-origin: left; animation: ja-bar 2.6s linear forwards }
+@media (prefers-reduced-motion: reduce) { .ja-slide, .ja-fade, .ja-pop, .ja-draw, .ja-bar { animation: none } .ja-draw { stroke-dasharray: none } }
 `;
 
 /* ============================================
@@ -96,10 +103,16 @@ export default function JobOfferApplications() {
   const [dragId, setDragId] = useState(null);
   const [overCol, setOverCol] = useState(null);
   const [toast, setToast] = useState(null);
+  const [success, setSuccess] = useState(null);
 
+  // Succès → modal centrée ; erreur → toast
   const flash = useCallback((msg, type = "success") => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    if (type === "error") {
+      setToast({ msg, type });
+      setTimeout(() => setToast(null), 3500);
+    } else {
+      setSuccess(msg);
+    }
   }, []);
 
   const load = useCallback(
@@ -206,21 +219,22 @@ export default function JobOfferApplications() {
   return (
     <AppShell>
       <style>{CSS}</style>
+      <JakartaStyle />
 
-      <div className="mx-auto max-w-[1400px] space-y-5 py-2 font-['Plus_Jakarta_Sans',sans-serif]">
+      <div className={`${JAKARTA} mx-auto max-w-[1400px] space-y-6 px-1 py-3`}>
         {/* ============ EN-TÊTE ============ */}
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <Link
               to="/job-offers"
-              className="inline-flex items-center gap-1.5 rounded-md text-sm text-slate-500 transition hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+              className="inline-flex items-center gap-1.5 rounded-lg text-[13px] font-semibold text-slate-500 transition hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:text-slate-400 dark:hover:text-[#16B8B1]"
             >
               <ArrowLeft size={15} /> Recrutement permanent
             </Link>
-            <h1 className="mt-2 truncate text-2xl font-bold tracking-tight text-[#0F2340] dark:text-white sm:text-3xl">
+            <h1 className="mt-2 truncate text-2xl font-extrabold tracking-tight text-[#0F2340] dark:text-white sm:text-[28px]">
               {offerTitle}
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium text-slate-500 dark:text-slate-400">
               {companyName && (
                 <span className="inline-flex items-center gap-1.5">
                   <Building2 size={14} className="text-slate-400" /> {companyName}
@@ -234,40 +248,23 @@ export default function JobOfferApplications() {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-[#131E47]" role="group" aria-label="Affichage">
+            <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-[#131E47]" role="group" aria-label="Affichage">
               <ViewButton active={view === "board"} onClick={() => setView("board")} icon={LayoutGrid} label="Pipeline" />
               <ViewButton active={view === "list"} onClick={() => setView("list")} icon={ListIcon} label="Liste" />
             </div>
             <button
               type="button"
               onClick={refresh}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-[#0F2340] shadow-sm transition hover:border-[#16B8B1] hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-[#131E47] dark:text-white dark:hover:border-[#16B8B1]/50 dark:hover:text-[#16B8B1]"
+              className="inline-flex h-[42px] items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-[13px] font-bold text-[#0F2340] shadow-sm transition hover:border-[#16B8B1] hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-[#131E47] dark:text-white dark:hover:border-[#16B8B1]/50 dark:hover:text-[#16B8B1]"
             >
               <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Actualiser
             </button>
           </div>
         </header>
 
-        {/* ============ ENTONNOIR ============ */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-[#131E47]">
-          <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div>
-              <p className="text-sm font-bold text-[#0F2340] dark:text-white">Où en sont vos candidats</p>
-              <FunnelBar counts={counts} />
-            </div>
-
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:min-w-[520px]">
-              <Stat label="À traiter" value={counts.todo} accent={counts.todo > 0 ? "text-[#0F9691] dark:text-[#16B8B1]" : ""} />
-              <Stat label="En cours" value={counts.progress} />
-              <Stat label="Entretiens" value={counts.interview} />
-              <Stat label="Taux d’acceptation" value={`${counts.rate} %`} />
-            </dl>
-          </div>
-        </section>
-
         {/* ============ BARRE D'OUTILS ============ */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrer par groupe">
+        <div className="flex flex-col gap-3 rounded-[20px] border border-slate-200/80 bg-white p-2.5 shadow-sm dark:border-white/10 dark:bg-[#131E47] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filtrer par groupe">
             {TABS.map((t) => {
               const active = filter === t.id;
               return (
@@ -277,15 +274,15 @@ export default function JobOfferApplications() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(t.id)}
-                  className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
                     active
                       ? "bg-[#0F2340] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0F2340]"
-                      : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-[#0F2340] hover:ring-[#16B8B1]/50 dark:bg-[#131E47] dark:text-slate-300 dark:ring-white/10 dark:hover:text-white"
+                      : "text-slate-600 hover:bg-[#F3F6FC] hover:text-[#0F2340] dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
                   }`}
                 >
                   {t.label}
                   <span
-                    className={`rounded-full px-1.5 text-xs tabular-nums ${
+                    className={`rounded-full px-1.5 text-[11px] tabular-nums ${
                       active ? "bg-white/20 text-white dark:bg-[#0F2340]/10 dark:text-[#0F2340]" : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300"
                     }`}
                   >
@@ -303,14 +300,14 @@ export default function JobOfferApplications() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un nom ou un e-mail"
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-[#16B8B1] focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/10 dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:placeholder:text-slate-500"
+              className="h-[40px] w-full rounded-xl border border-transparent bg-[#F3F6FC] pl-10 pr-9 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/10 dark:bg-[#0A1230] dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-[#0A1230]"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Effacer la recherche"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <X size={14} />
               </button>
@@ -338,7 +335,7 @@ export default function JobOfferApplications() {
             )}
             {searched.length > 0 && (
               <>
-                <div className="grid auto-cols-[minmax(264px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
+                <div className="grid auto-cols-[minmax(280px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-3">
                   {visibleStatuses.map((status) => (
                     <Column
                       key={status}
@@ -358,7 +355,7 @@ export default function JobOfferApplications() {
                     />
                   ))}
                 </div>
-                <p className="hidden text-center text-xs text-slate-400 md:block">
+                <p className="hidden text-center text-xs font-medium text-slate-400 md:block">
                   Glissez une carte vers une colonne pour faire avancer un candidat, ou ouvrez-la pour voir tout son dossier.
                 </p>
               </>
@@ -371,8 +368,8 @@ export default function JobOfferApplications() {
             text="Modifiez le filtre ou la recherche pour afficher d’autres candidats."
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#131E47]">
-            <div className="hidden grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] gap-4 border-b border-slate-100 bg-[#F3F6FC]/70 px-5 py-3 text-xs font-bold text-slate-500 md:grid dark:border-white/10 dark:bg-white/5">
+          <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#131E47]">
+            <div className="hidden grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] gap-4 border-b border-slate-100 bg-[#F3F6FC]/70 px-6 py-3 text-xs font-bold text-slate-500 md:grid dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
               <span>Candidat</span>
               <span>Statut</span>
               <span>Reçue</span>
@@ -425,18 +422,69 @@ export default function JobOfferApplications() {
         />
       )}
 
+      {/* ============ MODAL DE SUCCÈS ============ */}
+      {success && <SuccessModal message={success} onClose={() => setSuccess(null)} />}
+
+      {/* ============ TOAST D'ERREUR ============ */}
       {toast && (
         <div
-          role="status"
-          className={`ja-fade fixed bottom-6 right-6 z-[70] flex max-w-sm items-center gap-3 rounded-xl border bg-white p-4 text-sm shadow-xl dark:bg-[#131E47] ${
-            toast.type === "error" ? "border-rose-200 text-rose-700 dark:border-rose-500/20 dark:text-rose-400" : "border-[#16B8B1]/30 text-[#0F9691] dark:border-[#16B8B1]/30 dark:text-[#16B8B1]"
-          }`}
+          role="alert"
+          className={`${JAKARTA} ja-fade fixed bottom-6 right-6 z-[80] flex max-w-sm items-center gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-sm font-semibold text-rose-700 shadow-xl dark:border-rose-500/20 dark:bg-[#131E47] dark:text-rose-400`}
         >
-          {toast.type === "error" ? <AlertCircle size={18} /> : <Check size={18} />}
+          <AlertCircle size={18} className="shrink-0" />
           {toast.msg}
         </div>
       )}
     </AppShell>
+  );
+}
+
+/* ============================================
+   Modal de succès
+============================================ */
+function SuccessModal({ message, onClose }) {
+  useEffect(() => {
+    const t = setTimeout(onClose, 2600);
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className={`${JAKARTA} fixed inset-0 z-[90] flex items-center justify-center p-4`}
+      role="alertdialog"
+      aria-modal="true"
+      aria-label="Action réussie"
+    >
+      <div className="ja-fade absolute inset-0 bg-[#0F2340]/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="ja-pop relative w-full max-w-sm overflow-hidden rounded-[28px] bg-white text-center shadow-[0_30px_80px_rgba(15,35,64,0.3)] dark:bg-[#131E47]">
+        <div className="px-8 pb-7 pt-9">
+          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#16B8B1]/10 ring-8 ring-[#16B8B1]/5">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1]">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F2340" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path className="ja-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          </span>
+          <h2 className="mt-6 text-xl font-extrabold tracking-tight text-[#0F2340] dark:text-white">Succès</h2>
+          <p className="mt-2 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">{message}</p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-2xl bg-[#0F2340] text-sm font-bold text-white transition hover:bg-[#0F9691] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 dark:bg-[#16B8B1] dark:text-[#0F2340] dark:hover:bg-[#0F9691] dark:hover:text-white"
+          >
+            Continuer
+          </button>
+        </div>
+        <div className="h-1 w-full bg-[#16B8B1]/15">
+          <div className="ja-bar h-full w-full bg-[#16B8B1]" />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -449,48 +497,12 @@ function ViewButton({ active, onClick, icon: Icon, label }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
         active ? "bg-[#16B8B1] text-[#0F2340] shadow-sm" : "text-slate-500 hover:text-[#0F2340] dark:text-slate-400 dark:hover:text-white"
       }`}
     >
       <Icon size={15} /> {label}
     </button>
-  );
-}
-
-function Stat({ label, value, accent = "" }) {
-  return (
-    <div>
-      <dt className="text-xs font-bold text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className={`mt-1 text-2xl font-extrabold tabular-nums text-[#0F2340] dark:text-white ${accent}`}>{value}</dd>
-    </div>
-  );
-}
-
-function FunnelBar({ counts }) {
-  const total = counts.all;
-  return (
-    <div className="mt-3">
-      <div className="flex h-3 w-full gap-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/5" aria-hidden="true">
-        {total > 0 &&
-          ORDER.filter((s) => counts.byStatus[s] > 0).map((s) => (
-            <span
-              key={s}
-              className={`${STATUS[s].bar} first:rounded-l-full last:rounded-r-full transition-all duration-500`}
-              style={{ flexGrow: counts.byStatus[s], flexBasis: 0 }}
-            />
-          ))}
-      </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-        {ORDER.map((s) => (
-          <li key={s} className="inline-flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${STATUS[s].dot}`} />
-            {STATUS[s].plural}
-            <span className="font-bold tabular-nums text-[#0F2340] dark:text-white">{counts.byStatus[s]}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -521,7 +533,7 @@ function DocLink({ href, icon: Icon, children }) {
       target="_blank"
       rel="noreferrer"
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200 transition hover:text-[#0F9691] hover:ring-[#16B8B1]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#0A1230] dark:text-slate-300 dark:ring-white/10 dark:hover:text-[#16B8B1]"
+      className="inline-flex items-center gap-1.5 rounded-xl bg-[#F3F6FC] px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#0A1230] dark:text-slate-300 dark:hover:text-[#16B8B1]"
     >
       <Icon size={13} /> {children} <ExternalLink size={11} className="text-slate-400" />
     </a>
@@ -529,11 +541,11 @@ function DocLink({ href, icon: Icon, children }) {
 }
 
 function Docs({ app }) {
-  if (!app.portfolio && !app.cv_path) return <span className="text-xs text-slate-400">Aucun document</span>;
+  if (!app.portfolio && !app.cv_path) return <span className="text-xs font-medium text-slate-400">Aucun document</span>;
   return (
     <div className="flex flex-wrap gap-1.5">
       {app.portfolio && (
-        <DocLink href={`/portfolio/${app.portfolio.public_slug}`} icon={Briefcase}>Portfolio</DocLink>
+        <DocLink href={`/portfolio/${app.portfolio.public_slug}`} icon={FolderOpen}>Portfolio</DocLink>
       )}
       {app.cv_path && <DocLink href={`/storage/${app.cv_path}`} icon={FileText}>CV</DocLink>}
     </div>
@@ -563,25 +575,25 @@ function Column({ status, items, dragApp, isOver, onOver, onDropTo, onOpen, onDr
         onDropTo(status);
       }}
       aria-label={cfg.plural}
-      className={`flex min-h-[220px] flex-col rounded-2xl p-2 transition ${
+      className={`flex min-h-[240px] flex-col rounded-[20px] border-t-[3px] p-2.5 transition ${cfg.accent} ${
         isOver && allowed
           ? "bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]"
           : dragging && !allowed
           ? "bg-slate-100/40 opacity-60 dark:bg-white/5"
-          : "bg-[#F3F6FC]/70 dark:bg-white/5"
+          : "bg-[#F3F6FC]/80 dark:bg-white/5"
       }`}
     >
-      <div className="flex items-center justify-between px-2 pb-2 pt-1.5">
-        <h2 className="inline-flex items-center gap-2 text-sm font-bold text-[#0F2340] dark:text-white">
-          <span className={`h-2.5 w-2.5 rounded-full ${cfg.dot}`} />
+      <div className="flex items-center justify-between px-2 pb-3 pt-2">
+        <h2 className="inline-flex items-center gap-2 text-[13px] font-extrabold text-[#0F2340] dark:text-white">
+          <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
           {cfg.plural}
         </h2>
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-slate-500 ring-1 ring-slate-200 dark:bg-[#0A1230] dark:text-slate-300 dark:ring-white/10">
+        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold tabular-nums text-slate-500 shadow-sm dark:bg-[#0A1230] dark:text-slate-300">
           {items.length}
         </span>
       </div>
 
-      <div className="flex max-h-[62vh] flex-1 flex-col gap-2 overflow-y-auto px-0.5 pb-1">
+      <div className="flex max-h-[62vh] flex-1 flex-col gap-2.5 overflow-y-auto px-0.5 pb-1">
         {items.map((app) => (
           <BoardCard
             key={app.id}
@@ -593,7 +605,7 @@ function Column({ status, items, dragApp, isOver, onOver, onDropTo, onOpen, onDr
           />
         ))}
         {items.length === 0 && (
-          <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/80 p-6 text-center text-xs text-slate-400 dark:border-white/10 dark:text-slate-500">
+          <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-300/80 p-6 text-center text-xs font-medium text-slate-400 dark:border-white/10 dark:text-slate-500">
             {dragging && allowed ? "Déposez ici" : "Aucun candidat"}
           </div>
         )}
@@ -624,15 +636,15 @@ function BoardCard({ app, onOpen, onDragStart, onDragEnd, isDragging }) {
         }
       }}
       tabIndex={0}
-      className={`group rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:border-[#16B8B1]/30 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-[#131E47] ${
+      className={`group rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(15,35,64,0.06)] ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(15,35,64,0.08)] hover:ring-[#16B8B1]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#131E47] dark:ring-white/10 ${
         closed ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
       } ${isDragging ? "opacity-40" : ""}`}
     >
       <div className="flex items-start gap-3">
-        <Avatar name={name} size="h-9 w-9 text-xs" />
+        <Avatar name={name} size="h-10 w-10 text-xs" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-bold text-[#0F2340] dark:text-white">{name}</h3>
-          {user?.email && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p>}
+          <h3 className="truncate text-sm font-extrabold text-[#0F2340] dark:text-white">{name}</h3>
+          {user?.email && <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">{user.email}</p>}
         </div>
         {!closed && (
           <GripVertical size={16} className="mt-0.5 shrink-0 text-slate-300 transition group-hover:text-slate-400" aria-hidden="true" />
@@ -640,7 +652,7 @@ function BoardCard({ app, onOpen, onDragStart, onDragEnd, isDragging }) {
       </div>
 
       {app.status === "interview" && app.interview_at && (
-        <div className="mt-3 flex items-center gap-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900 ring-1 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">
+        <div className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
           <Calendar size={13} className="shrink-0 text-amber-600" />
           <span>
             Le <strong className="font-bold">{fmtLong(app.interview_at)}</strong> à{" "}
@@ -649,12 +661,16 @@ function BoardCard({ app, onOpen, onDragStart, onDragEnd, isDragging }) {
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
+      <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-400 dark:border-white/10">
         <span>{ago(app.created_at)}</span>
-        <span className="inline-flex items-center gap-2">
-          {app.cover_letter && <FileText size={13} aria-label="Lettre de motivation" />}
-          {app.cv_path && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">CV</span>}
-          {app.portfolio && <Briefcase size={13} aria-label="Portfolio" />}
+        <span className="inline-flex items-center gap-1.5">
+          {app.cover_letter && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
+              <FileText size={11} /> Lettre
+            </span>
+          )}
+          {app.cv_path && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">CV</span>}
+          {app.portfolio && <span className="rounded-md bg-[#16B8B1]/10 px-1.5 py-0.5 text-[11px] font-bold text-[#0F9691] dark:text-[#16B8B1]">Portfolio</span>}
         </span>
       </div>
     </article>
@@ -670,17 +686,17 @@ function ListRow({ app, onOpen, onMove }) {
   const closed = CLOSED.includes(app.status);
 
   return (
-    <li className="grid items-center gap-3 px-5 py-4 transition hover:bg-[#F3F6FC]/50 md:grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] md:gap-4 dark:hover:bg-white/5">
+    <li className="grid items-center gap-3 px-6 py-4 transition hover:bg-[#F3F6FC]/60 md:grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] md:gap-4 dark:hover:bg-white/5">
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 items-center gap-3 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+        className="flex min-w-0 items-center gap-3 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
       >
         <Avatar name={name} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-bold text-[#0F2340] dark:text-white">{name}</span>
+          <span className="block truncate text-sm font-extrabold text-[#0F2340] dark:text-white">{name}</span>
           {user?.email && (
-            <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
+            <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
               <Mail size={12} className="shrink-0 text-slate-400" /> {user.email}
             </span>
           )}
@@ -690,13 +706,13 @@ function ListRow({ app, onOpen, onMove }) {
       <div className="flex flex-col items-start gap-1">
         <StatusPill status={app.status} />
         {app.status === "interview" && app.interview_at && (
-          <span className="text-xs text-amber-700 dark:text-amber-400">
+          <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
             {fmtLong(app.interview_at)}, {fmtTime(app.interview_at)}
           </span>
         )}
       </div>
 
-      <span className="text-sm text-slate-500 dark:text-slate-400">{ago(app.created_at)}</span>
+      <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{ago(app.created_at)}</span>
 
       <Docs app={app} />
 
@@ -714,7 +730,7 @@ function ListRow({ app, onOpen, onMove }) {
         <button
           type="button"
           onClick={onOpen}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#0F2340] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#1A2F4A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#16B8B1] dark:text-[#0F2340] dark:hover:bg-[#0F9691]"
+          className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0F2340] px-3.5 text-xs font-bold text-white transition hover:bg-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#16B8B1] dark:text-[#0F2340] dark:hover:bg-[#0F9691] dark:hover:text-white"
         >
           Dossier <ChevronRight size={13} />
         </button>
@@ -734,7 +750,7 @@ function IconAction({ children, label, tone, onClick }) {
       title={label}
       aria-label={label}
       onClick={onClick}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#0A1230] ${tones[tone]}`}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#0A1230] ${tones[tone]}`}
     >
       {children}
     </button>
@@ -762,32 +778,32 @@ function Drawer({ app, onClose, onMove }) {
   const long = letter.length > 420;
 
   return (
-    <div className="fixed inset-0 z-50 font-['Plus_Jakarta_Sans',sans-serif]" role="dialog" aria-modal="true" aria-label={`Dossier de ${name}`}>
+    <div className={`${JAKARTA} fixed inset-0 z-50`} role="dialog" aria-modal="true" aria-label={`Dossier de ${name}`}>
       <div className="ja-fade absolute inset-0 bg-[#0F2340]/40 backdrop-blur-[2px]" onClick={onClose} />
 
-      <aside className="ja-slide absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl dark:bg-[#131E47]">
+      <aside className="ja-slide absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl dark:bg-[#131E47] sm:rounded-l-[28px]">
         <div className="flex items-start gap-4 border-b border-slate-100 p-6 dark:border-white/10">
           <Avatar name={name} size="h-14 w-14 text-base" />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-[#0F2340] dark:text-white">{name}</h2>
+            <h2 className="truncate text-lg font-extrabold tracking-tight text-[#0F2340] dark:text-white">{name}</h2>
             {user?.email && (
               <a
                 href={`mailto:${user.email}`}
-                className="mt-0.5 inline-flex max-w-full items-center gap-1.5 truncate text-sm text-slate-500 hover:text-[#0F9691] dark:text-slate-400 dark:hover:text-[#16B8B1]"
+                className="mt-0.5 inline-flex max-w-full items-center gap-1.5 truncate text-sm font-medium text-slate-500 hover:text-[#0F9691] dark:text-slate-400 dark:hover:text-[#16B8B1]"
               >
                 <Mail size={14} className="shrink-0" /> <span className="truncate">{user.email}</span>
               </a>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <StatusPill status={app.status} />
-              <span className="text-xs text-slate-400">Reçue le {fmtFull(app.created_at)}</span>
+              <span className="text-xs font-medium text-slate-400">Reçue le {fmtFull(app.created_at)}</span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:hover:bg-white/10 dark:hover:text-white"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X size={18} />
           </button>
@@ -795,9 +811,9 @@ function Drawer({ app, onClose, onMove }) {
 
         <div className="flex-1 space-y-7 overflow-y-auto p-6">
           <section>
-            <h3 className="text-sm font-bold text-[#0F2340] dark:text-white">Progression</h3>
+            <h3 className="text-sm font-extrabold text-[#0F2340] dark:text-white">Progression</h3>
             {rejected ? (
-              <p className="mt-3 flex items-center gap-2 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/20">
+              <p className="mt-3 flex items-center gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
                 <X size={16} /> Cette candidature a été refusée.
               </p>
             ) : (
@@ -821,7 +837,7 @@ function Drawer({ app, onClose, onMove }) {
                           <span className={`mx-1 h-0.5 flex-1 rounded ${st.step < cfg.step ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-white/10"}`} />
                         )}
                       </div>
-                      <p className={`mt-1.5 truncate pr-1 text-[11px] ${current ? "font-bold text-[#0F2340] dark:text-white" : "text-slate-400"}`}>
+                      <p className={`mt-1.5 truncate pr-1 text-[11px] ${current ? "font-bold text-[#0F2340] dark:text-white" : "font-medium text-slate-400"}`}>
                         {st.label}
                       </p>
                     </li>
@@ -832,11 +848,11 @@ function Drawer({ app, onClose, onMove }) {
           </section>
 
           {app.status === "interview" && app.interview_at && (
-            <section className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3.5 ring-1 ring-amber-100 dark:bg-amber-500/10 dark:ring-amber-500/20">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-amber-600 shadow-sm dark:bg-white/10 dark:text-amber-400">
+            <section className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 dark:bg-amber-500/10">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-600 shadow-sm dark:bg-white/10 dark:text-amber-400">
                 <Calendar size={18} />
               </span>
-              <p className="text-sm text-amber-900 dark:text-amber-400">
+              <p className="text-sm text-amber-900 dark:text-amber-300">
                 Entretien le <strong className="font-bold">{fmtLong(app.interview_at)}</strong> à{" "}
                 <strong className="font-bold">{fmtTime(app.interview_at)}</strong>
               </p>
@@ -844,18 +860,18 @@ function Drawer({ app, onClose, onMove }) {
           )}
 
           <section>
-            <h3 className="text-sm font-bold text-[#0F2340] dark:text-white">Documents</h3>
+            <h3 className="text-sm font-extrabold text-[#0F2340] dark:text-white">Documents</h3>
             <div className="mt-3">
               <Docs app={app} />
             </div>
           </section>
 
           <section>
-            <h3 className="text-sm font-bold text-[#0F2340] dark:text-white">Lettre de motivation</h3>
+            <h3 className="text-sm font-extrabold text-[#0F2340] dark:text-white">Lettre de motivation</h3>
             {letter ? (
               <div className="mt-3">
                 <p
-                  className={`whitespace-pre-line rounded-xl bg-[#F3F6FC] p-4 text-sm leading-6 text-slate-600 dark:bg-white/5 dark:text-slate-300 ${
+                  className={`whitespace-pre-line rounded-2xl bg-[#F3F6FC] p-4 text-sm leading-6 text-slate-600 dark:bg-white/5 dark:text-slate-300 ${
                     long && !full ? "max-h-40 overflow-hidden" : ""
                   }`}
                 >
@@ -872,18 +888,18 @@ function Drawer({ app, onClose, onMove }) {
                 )}
               </div>
             ) : (
-              <p className="mt-3 text-sm text-slate-400">Ce candidat n’a pas joint de lettre.</p>
+              <p className="mt-3 text-sm font-medium text-slate-400">Ce candidat n’a pas joint de lettre.</p>
             )}
           </section>
         </div>
 
         {!closed && (
-          <div className="space-y-2 border-t border-slate-100 bg-[#F3F6FC]/50 p-4 dark:border-white/10 dark:bg-white/5">
+          <div className="space-y-2 border-t border-slate-100 bg-[#F3F6FC]/60 p-4 dark:border-white/10 dark:bg-white/5">
             {["sent", "viewed", "shortlisted"].includes(app.status) && (
               <button
                 type="button"
                 onClick={() => onMove(app, "interview")}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-3 text-sm font-bold text-[#0F2340] shadow-sm transition hover:bg-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] focus-visible:ring-offset-2"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#16B8B1] px-4 py-3 text-sm font-bold text-[#0F2340] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition hover:bg-[#0F9691] hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30"
               >
                 <Video size={16} /> Proposer un entretien
               </button>
@@ -911,15 +927,15 @@ function Drawer({ app, onClose, onMove }) {
 
 function SecondaryButton({ children, onClick, tone = "default" }) {
   const tones = {
-    default: "text-slate-700 hover:bg-white hover:ring-[#16B8B1]/50 dark:text-slate-300 dark:hover:bg-white/10",
-    ok: "text-[#0F9691] hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1]/50 dark:text-[#16B8B1]",
-    no: "text-rose-700 hover:bg-rose-50 hover:ring-rose-300 dark:text-rose-400 dark:hover:bg-rose-500/10",
+    default: "bg-white text-slate-700 hover:ring-[#16B8B1]/50 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/10",
+    ok: "bg-white text-[#0F9691] hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1]/50 dark:bg-transparent dark:text-[#16B8B1]",
+    no: "bg-white text-rose-700 hover:bg-rose-50 hover:ring-rose-300 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/10",
   };
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-bold ring-1 ring-slate-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:ring-white/10 ${tones[tone]}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[13px] font-bold ring-1 ring-slate-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:ring-white/10 ${tones[tone]}`}
     >
       {children}
     </button>
@@ -931,12 +947,12 @@ function SecondaryButton({ children, onClick, tone = "default" }) {
 ============================================ */
 function Empty({ icon: Icon, title, text }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-white/10 dark:bg-[#131E47]">
+    <div className="flex flex-col items-center rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-white/10 dark:bg-[#131E47]">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-[#16B8B1] ring-8 ring-[#16B8B1]/5 dark:bg-[#16B8B1]/20">
         <Icon size={24} />
       </span>
-      <h3 className="mt-5 text-base font-bold text-[#0F2340] dark:text-white">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">{text}</p>
+      <h3 className="mt-5 text-base font-extrabold text-[#0F2340] dark:text-white">{title}</h3>
+      <p className="mt-1.5 max-w-sm text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">{text}</p>
     </div>
   );
 }
@@ -944,9 +960,9 @@ function Empty({ icon: Icon, title, text }) {
 function Skeleton({ view }) {
   if (view === "list") {
     return (
-      <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#131E47]" aria-busy="true">
+      <div className="divide-y divide-slate-100 overflow-hidden rounded-[20px] border border-slate-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#131E47]" aria-busy="true">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex animate-pulse items-center gap-3 px-5 py-4">
+          <div key={i} className="flex animate-pulse items-center gap-3 px-6 py-4">
             <span className="h-10 w-10 rounded-full bg-slate-200 dark:bg-white/10" />
             <span className="flex-1 space-y-2">
               <span className="block h-3 w-40 rounded bg-slate-200 dark:bg-white/10" />
@@ -958,14 +974,14 @@ function Skeleton({ view }) {
     );
   }
   return (
-    <div className="grid auto-cols-[minmax(264px,1fr)] grid-flow-col gap-3 overflow-hidden" aria-busy="true">
+    <div className="grid auto-cols-[minmax(280px,1fr)] grid-flow-col gap-4 overflow-hidden" aria-busy="true">
       {[0, 1, 2, 3].map((c) => (
-        <div key={c} className="animate-pulse space-y-2 rounded-2xl bg-slate-100/70 p-2 dark:bg-white/5">
+        <div key={c} className="animate-pulse space-y-2.5 rounded-[20px] bg-slate-100/70 p-2.5 dark:bg-white/5">
           <div className="h-5 w-28 rounded bg-slate-200 dark:bg-white/10" />
           {[0, 1].map((r) => (
-            <div key={r} className="space-y-3 rounded-xl bg-white p-3.5 dark:bg-[#131E47]">
+            <div key={r} className="space-y-3 rounded-2xl bg-white p-4 dark:bg-[#131E47]">
               <div className="flex gap-3">
-                <span className="h-9 w-9 rounded-full bg-slate-200 dark:bg-white/10" />
+                <span className="h-10 w-10 rounded-full bg-slate-200 dark:bg-white/10" />
                 <span className="flex-1 space-y-2">
                   <span className="block h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
                   <span className="block h-3 w-32 rounded bg-slate-100 dark:bg-white/5" />

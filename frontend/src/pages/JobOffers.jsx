@@ -1,17 +1,20 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import AppShell from "../components/layout/AppShell";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
-  Heart, MapPin, BriefcaseBusiness, CalendarDays, ArrowUpRight,
-  Wifi, GraduationCap, Trash2, Clock3, Banknote, Hourglass
+  Heart, MapPin, Building2, Wifi, GraduationCap, Trash2, Clock3, Banknote, Timer, CalendarDays, SearchX
 } from "lucide-react";
 import JobOfferDetail from "./JobOfferDetail";
 import {
-  ExplorerStyles, FONT, LABEL, AnimatedNumber, Avatar,
-  EmptyState, InfoTile, MatchRing, Pagination, ResultsGrid, SkeletonCards, StatusBadge,
-  Toast, daysSince, daysUntil, formatDate, formatRelativeDate, hasValue, useSavedIds, useToast
+  ExplorerStyles, LABEL, AnimatedNumber, Avatar, EmptyState, MatchRing, Pagination,
+  ResultsGrid, SkeletonCards, Toast, daysSince, daysUntil, formatDate, formatRelativeDate,
+  hasValue, useSavedIds, useToast
 } from "../components/explorer/ExplorerKit";
+import {
+  JAKARTA, JakartaStyle, CardShell, CardHeader, CardAside, GlassButton, MetaPill,
+  SkillRow, AuthorRow, ProgressBlock, FooterChip, OpenLabel, CardFooter
+} from "../components/explorer/CardKit";
 
 const OFFER_TYPES = {
   internship: "Stage", apprenticeship: "Alternance", fixed_term: "CDD",
@@ -38,15 +41,59 @@ const parseCriteria = (value) => {
   }
   return [];
 };
+const skillLabel = (s) => (typeof s === "string" ? s : s?.name || s?.label || "");
 const isInternship = (offer) => ["internship", "apprenticeship"].includes(offer.offer_type);
 
-export default function JobOffers({ 
-  embedded = false, 
-  sharedSearch = "", 
-  externalView = "grid", 
-  externalSort = "recent", 
+const formatDuration = (offer) => {
+  if (offer?.duration_text) {
+    const text = String(offer.duration_text).trim();
+    return /^\d+$/.test(text) ? `${text} mois` : text;
+  }
+  if (offer?.duration_value && offer?.duration_unit) {
+    const v = Number(offer.duration_value);
+    const u = String(offer.duration_unit).toLowerCase();
+    if (["day", "days", "jour", "jours"].includes(u)) return `${v} jour${v > 1 ? "s" : ""}`;
+    if (["month", "months", "mois"].includes(u)) return `${v} mois`;
+    if (["year", "years", "an", "ans"].includes(u)) return `${v} an${v > 1 ? "s" : ""}`;
+  }
+  return null;
+};
+
+const deadlineProgress = (created, deadline) => {
+  if (!created || !deadline) return null;
+  const s = new Date(created).getTime();
+  const e = new Date(deadline).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e)) return null;
+  if (e <= s) return 100;
+  return Math.round(Math.min(1, Math.max(0, (Date.now() - s) / (e - s))) * 100);
+};
+
+const CSS = `
+@keyframes jo-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes jo-pop { 0% { transform: scale(.92); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes jo-draw { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
+@keyframes jo-bar { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+@keyframes jo-marquee { 0%, 15% { transform: translateX(0) } 85%, 100% { transform: translateX(var(--jo-shift)) } }
+.jo-fade { animation: jo-fade .2s ease-out both }
+.jo-pop { animation: jo-pop .26s cubic-bezier(.22,1,.36,1) both }
+.jo-draw { stroke-dasharray: 30; animation: jo-draw .45s .15s ease-out both }
+.jo-bar { transform-origin: left; animation: jo-bar 2.6s linear forwards }
+.jo-marquee { animation: jo-marquee var(--jo-dur, 8s) ease-in-out infinite alternate; will-change: transform }
+.jo-marquee-box:hover .jo-marquee { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) {
+  .jo-fade, .jo-pop, .jo-draw, .jo-bar { animation: none }
+  .jo-draw { stroke-dasharray: none }
+  .jo-marquee-box { white-space: normal !important }
+  .jo-marquee { animation: none; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+}
+`;
+
+export default function JobOffers({
+  embedded = false,
+  sharedSearch = "",
+  externalView = "grid",
+  externalSort = "recent",
   refreshKey = 0,
-  // ✅ RÉCEPTION DES FILTRES
   externalCitySearch = "",
   externalOnlyRemote = false,
   externalOnlyPaid = false,
@@ -61,20 +108,27 @@ export default function JobOffers({
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedOfferId, setSelectedOfferId] = useState(null);
-  const [toast, flash, closeToast] = useToast();
+  const [toast, flashToast, closeToast] = useToast();
+  const [success, setSuccess] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [savedOffers, toggleSaved] = useSavedIds(`talentshare_saved_offers_${user?.id || "guest"}`);
+
+  // Succès → modal ; erreur → toast
+  const flash = (msg, type = "success") => {
+    if (type === "error") flashToast(msg, "error");
+    else setSuccess(msg);
+  };
 
   const load = async () => {
     setLoading(true);
     try {
       const res = await api.get("/job-offers");
       setOffers(Array.isArray(res.data?.data ?? res.data) ? (res.data?.data ?? res.data) : []);
-    } catch { 
-      setOffers([]); 
-      flash("Erreur de chargement.", "error"); 
-    } finally { 
-      setLoading(false); 
+    } catch {
+      setOffers([]);
+      flash("Erreur de chargement.", "error");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -82,7 +136,6 @@ export default function JobOffers({
 
   const myOffers = useMemo(() => offers, [offers]);
 
-  // ✅ LOGIQUE DE FILTRAGE COMPLÈTE
   const filteredOffers = useMemo(() => {
     const query = sharedSearch.trim().toLowerCase();
     const cityQuery = externalCitySearch.trim().toLowerCase();
@@ -94,7 +147,6 @@ export default function JobOffers({
       const matchesRemote = !externalOnlyRemote || Boolean(offer.remote);
       const matchesPaid = !externalOnlyPaid || hasValue(offer.salary_min) || hasValue(offer.salary_max);
       const matchesSaved = !externalShowSavedOnly || savedOffers.includes(offer.id);
-      
       return matchesSearch && matchesCity && matchesRemote && matchesPaid && matchesSaved;
     });
 
@@ -105,7 +157,6 @@ export default function JobOffers({
     return result;
   }, [myOffers, sharedSearch, externalCitySearch, externalOnlyRemote, externalOnlyPaid, externalShowSavedOnly, externalSort, savedOffers]);
 
-  // Remonte le nombre de résultats
   useEffect(() => { onCountChange?.(loading ? 0 : filteredOffers.length); }, [filteredOffers.length, loading, onCountChange]);
   useEffect(() => { setCurrentPage(1); }, [sharedSearch, externalCitySearch, externalOnlyRemote, externalOnlyPaid, externalShowSavedOnly, externalSort]);
 
@@ -123,17 +174,28 @@ export default function JobOffers({
   return (
     <Shell>
       {!embedded && <ExplorerStyles />}
-      <ContentTag className={`${FONT} bg-transparent text-[#131E47] dark:text-slate-200 ${embedded ? "" : "min-h-screen"}`}>
+      <JakartaStyle />
+      <style>{CSS}</style>
+      <ContentTag className={`${JAKARTA} bg-transparent text-[#131E47] dark:text-slate-200 ${embedded ? "" : "min-h-screen"}`}>
         <div className={`mx-auto w-full max-w-[1680px] ${embedded ? "" : "px-4 py-6 sm:px-7 lg:px-10"}`}>
-          
-          <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-1 ${embedded ? "mb-3" : "mt-4"}`}>
-            <p className={LABEL} aria-live="polite">
-              {loading ? "Chargement…" : <><span className="text-sm font-extrabold normal-case tracking-normal text-[#0B1F33] dark:text-white"><AnimatedNumber value={count} /></span> offre{count > 1 ? "s" : ""} trouvée{count > 1 ? "s" : ""}</>}
+
+          <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-1 ${embedded ? "mb-5" : "mt-4"}`}>
+            <p className={`${LABEL} inline-flex items-center gap-2`} aria-live="polite">
+              {loading ? "Chargement…" : (
+                <>
+                  <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#0F2340] px-2.5 text-xs font-extrabold normal-case tracking-normal text-white dark:bg-[#16B8B1] dark:text-[#0F2340]">
+                    <AnimatedNumber value={count} />
+                  </span>
+                  <span className="text-[13px] font-bold normal-case tracking-normal text-slate-500 dark:text-slate-400">
+                    offre{count > 1 ? "s" : ""} trouvée{count > 1 ? "s" : ""}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
           {loading && <SkeletonCards view={externalView} />}
-          {!loading && paginatedOffers.length === 0 && <EmptyState icon={BriefcaseBusiness} title="Aucun résultat" text="Essayez d'autres mots-clés." />}
+          {!loading && paginatedOffers.length === 0 && <EmptyState icon={SearchX} title="Aucun résultat" text="Essayez d'autres mots-clés ou retirez certains filtres." />}
           {!loading && paginatedOffers.length > 0 && (
             <ResultsGrid view={externalView}>
               {paginatedOffers.map((offer, index) => (
@@ -145,9 +207,84 @@ export default function JobOffers({
         </div>
 
         <Toast toast={toast} onClose={closeToast} />
+        {success && <SuccessModal message={success} onClose={() => setSuccess(null)} />}
         {selectedOfferId && <JobOfferDetail offerId={selectedOfferId} onClose={() => setSelectedOfferId(null)} />}
       </ContentTag>
     </Shell>
+  );
+}
+
+/* ============================================
+   Modal de succès
+============================================ */
+function SuccessModal({ message, onClose }) {
+  useEffect(() => {
+    const t = setTimeout(onClose, 2600);
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div className={`${JAKARTA} fixed inset-0 z-[90] flex items-center justify-center p-4`} role="alertdialog" aria-modal="true" aria-label="Action réussie">
+      <div className="jo-fade absolute inset-0 bg-[#0F2340]/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="jo-pop relative w-full max-w-sm overflow-hidden rounded-[28px] bg-white text-center shadow-[0_30px_80px_rgba(15,35,64,0.3)] dark:bg-[#131E47]">
+        <div className="px-8 pb-7 pt-9">
+          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#16B8B1]/10 ring-8 ring-[#16B8B1]/5">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1]">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F2340" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path className="jo-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          </span>
+          <h2 className="mt-6 text-xl font-extrabold tracking-tight text-[#0F2340] dark:text-white">Succès</h2>
+          <p className="mt-2 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">{message}</p>
+          <button type="button" onClick={onClose} className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-2xl bg-[#0F2340] text-sm font-bold text-white transition hover:bg-[#0F9691] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 dark:bg-[#16B8B1] dark:text-[#0F2340] dark:hover:bg-[#0F9691] dark:hover:text-white">
+            Continuer
+          </button>
+        </div>
+        <div className="h-1 w-full bg-[#16B8B1]/15"><div className="jo-bar h-full w-full bg-[#16B8B1]" /></div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================
+   Titre défilant (marquee) : ne défile que si le texte dépasse
+============================================ */
+function TitleMarquee({ text, className = "" }) {
+  const boxRef = useRef(null);
+  const textRef = useRef(null);
+  const [shift, setShift] = useState(0);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const box = boxRef.current;
+      const el = textRef.current;
+      if (!box || !el) return;
+      const over = el.offsetWidth - box.clientWidth;
+      setShift(over > 2 ? over : 0);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    if (boxRef.current) ro.observe(boxRef.current);
+    return () => ro.disconnect();
+  }, [text]);
+
+  return (
+    <div ref={boxRef} className="jo-marquee-box overflow-hidden whitespace-nowrap" title={text}>
+      <h3
+        ref={textRef}
+        className={`${className} inline-block ${shift ? "jo-marquee" : ""}`}
+        style={shift ? { "--jo-shift": `-${shift}px`, "--jo-dur": `${Math.max(6, shift / 30 + 4)}s` } : undefined}
+      >
+        {text}
+      </h3>
+    </div>
   );
 }
 
@@ -157,10 +294,11 @@ function OfferCard({ offer, view, index, isCompany, saved, onToggleSaved, onDele
   const publishedDate = formatRelativeDate(offer.created_at);
   const deadline = formatDate(offer.application_deadline);
   const salary = formatSalary(offer.salary_min, offer.salary_max, offer.currency || offer.salary_currency);
-  const techs = parseCriteria(offer.criteria || offer.technologies);
-  const offerType = OFFER_TYPES[offer.offer_type] || offer.contract_type;
+  const techs = parseCriteria(offer.criteria || offer.technologies).map(skillLabel).filter(Boolean);
+  const offerType = OFFER_TYPES[offer.offer_type] || offer.contract_type || "Opportunité";
   const location = [offer.city, offer.country].filter(Boolean).join(", ");
   const logoUrl = offer.company?.logo_url || offer.company?.logo;
+  const duration = formatDuration(offer);
 
   const matchScore = Math.min(100, Math.max(0, Number(offer.match_score || 0)));
   const hasMatch = matchScore > 0 && !isCompany;
@@ -170,96 +308,98 @@ function OfferCard({ offer, view, index, isCompany, saved, onToggleSaved, onDele
   const daysLeft = daysUntil(offer.application_deadline);
   const closingSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
   const expired = daysLeft !== null && daysLeft < 0;
-  const deadlineHint = closingSoon ? (daysLeft === 0 ? "Dernier jour" : `Plus que ${daysLeft} j`) : null;
 
-  const delay = { animationDelay: `${Math.min(index, 8) * 45}ms` };
+  const badge = expired
+    ? { label: "Clôturée", tone: "rose" }
+    : closingSoon
+      ? { label: daysLeft === 0 ? "Dernier jour" : `Plus que ${daysLeft} j`, tone: "amber" }
+      : isNew
+        ? { label: "Nouveau", tone: "indigo" }
+        : { label: "Publiée", tone: "live" };
 
-  const favButton = isCompany ? (
-    <button type="button" onClick={onDelete} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"><Trash2 size={16} /></button>
+  const Icon = isInternship(offer) ? GraduationCap : Building2;
+
+  const progress = deadlineProgress(offer.created_at, offer.application_deadline);
+  const progressHint = daysLeft === null ? "" : expired ? "Terminée" : daysLeft === 0 ? "Aujourd'hui" : `Dans ${daysLeft} j`;
+  const progressTone = expired ? "rose" : closingSoon ? "amber" : "teal";
+
+  const action = isCompany ? (
+    <GlassButton onClick={onDelete} aria-label="Supprimer"><Trash2 size={15} /></GlassButton>
   ) : (
-    <button type="button" onClick={onToggleSaved} aria-pressed={saved} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-200 active:scale-90 ${saved ? "border-rose-200 bg-rose-50 text-rose-500 shadow-sm dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400" : "border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 dark:border-white/10 dark:bg-[#1A2650] dark:text-slate-500"}`}><Heart size={16} fill={saved ? "currentColor" : "none"} /></button>
+    <GlassButton onClick={onToggleSaved} active={saved} aria-pressed={saved} aria-label="Enregistrer">
+      <Heart size={15} fill={saved ? "currentColor" : "none"} />
+    </GlassButton>
   );
 
-  const badges = (
-    <div className="flex flex-wrap gap-1.5">
-      {offerType && <StatusBadge tone="teal">{isInternship(offer) ? <GraduationCap size={11} /> : <BriefcaseBusiness size={11} />}{offerType}</StatusBadge>}
-      {offer.remote && <StatusBadge tone="slate"><Wifi size={11} />Télétravail</StatusBadge>}
-      {isNew && <StatusBadge tone="indigo">Nouveau</StatusBadge>}
-      {closingSoon && <StatusBadge tone="amber"><Hourglass size={11} />{deadlineHint}</StatusBadge>}
-      {expired && <StatusBadge tone="rose">Clôturée</StatusBadge>}
+  const pills = (
+    <div className="flex flex-wrap gap-2">
+      {location && <MetaPill icon={MapPin}>{location}</MetaPill>}
+      {duration && <MetaPill icon={Timer}>{duration}</MetaPill>}
+      {offer.remote && <MetaPill icon={Wifi} tone="teal">Télétravail</MetaPill>}
+      {deadline && !list && <MetaPill icon={CalendarDays}>{deadline}</MetaPill>}
     </div>
   );
 
-  const openButton = (
-    <button type="button" onClick={onOpen} className={`group/btn inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0F9691] dark:bg-[#0F9691] dark:hover:bg-[#16B8B1] ${list ? "" : "w-full"}`}>
-      {isCompany ? "Détails" : "Voir l'offre"} 
-    </button>
+  const company = (
+    <AuthorRow
+      avatar={<Avatar url={logoUrl} name={companyName} />}
+      name={companyName}
+      meta={publishedDate ? <span className="inline-flex items-center gap-1"><Clock3 size={10} />{publishedDate}</span> : null}
+      right={hasMatch ? <MatchRing score={matchScore} /> : null}
+    />
   );
 
-  const articleBase = "ts-rise group relative overflow-hidden rounded-2xl border border-[#E4EBF1] bg-white shadow-sm transition-all duration-200 hover:border-[#A9E3E0] hover:shadow-md dark:border-white/10 dark:bg-[#131E47] dark:hover:border-[#16B8B1]/30 dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)]";
+  const footerLeft = <FooterChip icon={Banknote} muted={!salary}>{salary || "Rémunération non précisée"}</FooterChip>;
+  const openLabel = <OpenLabel>{isCompany ? "Détails" : "Voir l'offre"}</OpenLabel>;
 
+  // Pas de line-clamp : le titre long défile au lieu d'être coupé
+  const titleTextClass = "text-[17px] font-extrabold leading-snug tracking-tight text-[#0B1F33] transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]";
+
+  /* ------------------------------- VUE LISTE ------------------------------- */
   if (list) {
     return (
-      <article style={delay} className={`${articleBase} flex flex-col gap-4 p-4 md:flex-row md:items-center`}>
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#16B8B1] to-[#0F9691]" />
-        <div className="flex min-w-0 flex-1 items-center gap-3.5 pl-1.5">
-          <Avatar url={logoUrl} name={companyName} />
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#6B7F95] dark:text-slate-400">
-              <span className="truncate font-bold text-slate-900 dark:text-white">{companyName}</span>
-              {publishedDate && <span className="inline-flex items-center gap-1"><Clock3 size={10} />{publishedDate}</span>}
-              {location && <span className="inline-flex items-center gap-1"><MapPin size={11} className="text-[#0F9691] dark:text-[#16B8B1]" />{location}</span>}
-            </p>
-            <h3 className="mt-0.5 truncate text-[15px] font-extrabold text-slate-900 transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{offer.title}</h3>
-            <div className="mt-1.5">{badges}</div>
+      <CardShell index={index} className="flex flex-col md:flex-row">
+        <CardAside icon={Icon} kicker="Type de recrutement" title={offerType} badge={badge} action={action} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3 p-5 lg:flex-row lg:items-center lg:gap-6">
+          <div className="min-w-0 flex-1 space-y-3">
+            <TitleMarquee text={offer.title} className={titleTextClass} />
+            {pills}
+            <SkillRow skills={techs} max={5} />
+          </div>
+          <div className="w-full space-y-3 lg:w-[300px]">
+            {company}
+            {progress !== null && <ProgressBlock label={`Réponse avant le ${deadline}`} hint={progressHint} value={progress} tone={progressTone} />}
+          </div>
+          <div className="flex items-center justify-between gap-3 lg:w-[230px] lg:flex-col lg:items-end lg:justify-center">
+            {footerLeft}
+            <button type="button" onClick={onOpen} className="group/open">{openLabel}</button>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 md:w-[360px]">
-          <InfoTile icon={Banknote} label="Rémunération" value={salary || "Non précisée"} muted={!salary} />
-          <InfoTile icon={CalendarDays} label="Date limite" value={deadline || "Non précisée"} muted={!deadline} tone={closingSoon ? "amber" : undefined} />
-        </div>
-        <div className="flex items-center justify-between gap-2 md:justify-end">
-          {hasMatch && <MatchRing score={matchScore} />}
-          {favButton}
-          {openButton}
-        </div>
-      </article>
+      </CardShell>
     );
   }
 
+  /* ------------------------------- VUE GRILLE ------------------------------ */
   return (
-    <article style={delay} className={`${articleBase} flex h-full flex-col`}>
-      <span aria-hidden="true" className="h-1 w-full bg-gradient-to-r from-[#16B8B1] to-[#0F9691]" />
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar url={logoUrl} name={companyName} />
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{companyName}</p>
-              {publishedDate && <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400"><Clock3 size={10} />{publishedDate}</p>}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {hasMatch && <MatchRing score={matchScore} />}
-            {favButton}
-          </div>
+    <CardShell index={index} className="flex h-full flex-col">
+      <CardHeader icon={Icon} kicker="Type de recrutement" title={offerType} badge={badge} action={action} />
+
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <TitleMarquee text={offer.title} className={titleTextClass} />
+        {pills}
+        <SkillRow skills={techs} />
+        {company}
+        <div className="mt-auto">
+          {progress !== null
+            ? <ProgressBlock label={`Réponse avant le ${deadline}`} hint={progressHint} value={progress} tone={progressTone} />
+            : <p className="text-xs font-medium text-slate-400">Pas de date limite</p>}
         </div>
-        <div className="mt-4">{badges}</div>
-        <h3 className="mt-3 line-clamp-2 text-base font-extrabold leading-snug text-slate-900 transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{offer.title}</h3>
-        {location && <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"><MapPin size={12} className="text-[#0F9691] dark:text-[#16B8B1]" />{location}</p>}
-        {techs.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {techs.slice(0, 3).map((tech, i) => <span key={`${tech}-${i}`} className="max-w-full truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">{String(tech)}</span>)}
-            {techs.length > 3 && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">+{techs.length - 3}</span>}
-          </div>
-        )}
-        <p className="mt-3 line-clamp-2 text-[13px] leading-5 text-slate-600 dark:text-slate-400">{offer.description || "Découvrez les détails de cette opportunité."}</p>
-        <div className="mt-auto grid grid-cols-1 gap-2 pt-4 min-[420px]:grid-cols-2">
-          <InfoTile icon={Banknote} label="Rémunération" value={salary || "Non précisée"} muted={!salary} />
-          <InfoTile icon={CalendarDays} label="Date limite" value={deadline || "Non précisée"} muted={!deadline} tone={closingSoon ? "amber" : undefined} />
-        </div>
-        <div className="mt-4">{openButton}</div>
       </div>
-    </article>
+
+      <CardFooter
+        left={footerLeft}
+        right={<button type="button" onClick={onOpen} className="group/open shrink-0">{openLabel}</button>}
+      />
+    </CardShell>
   );
 }

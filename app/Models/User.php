@@ -154,4 +154,11 @@ class User extends Authenticatable
     {
         return $this->hasOne(MatchWeight::class);
     }
+        /**
+     * ✅ Relation avec le portfolio de l'utilisateur
+     */
+    public function portfolio(): HasOne
+    {
+        return $this->hasOne(Portfolio::class);
+    }
 }

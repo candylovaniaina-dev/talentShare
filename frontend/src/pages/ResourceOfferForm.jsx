@@ -2,11 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, Check, Loader2, Save, Send, Globe, Building2, Lock, AlertTriangle,
-  Sparkles, CalendarDays, Wand2,
+  CalendarDays, Pencil, Eye,
 } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
-import Toast from "../components/ui/Toast";
-import { useToast } from "../hooks/useToast";
 import api from "../services/api";
 import {
   MISSION_TYPES, LOCATION_LABELS, VISIBILITY, LEVEL_LABELS, Avatar, Spinner,
@@ -16,9 +14,16 @@ import {
 /* ───────────────────────── Styles ───────────────────────── */
 const FONT_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-.ts-font{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif}
+.ts-font,.ts-font *{font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif}
 @keyframes ts-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ts-pop{0%{opacity:0;transform:scale(.92) translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes ts-fade{from{opacity:0}to{opacity:1}}
+@keyframes ts-draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
 .ts-rise{animation:ts-rise .4s ease both}
+.ts-pop{animation:ts-pop .28s cubic-bezier(.2,.9,.3,1.2) both}
+.ts-fade{animation:ts-fade .2s ease both}
+.ts-draw{stroke-dasharray:30;animation:ts-draw .5s .15s ease both}
+@media (prefers-reduced-motion: reduce){.ts-rise,.ts-pop,.ts-fade,.ts-draw{animation:none}}
 `;
 
 const EMPTY = {
@@ -47,13 +52,41 @@ const UNITS = [
 
 const RATE_PRESETS = [150, 250, 350, 500];
 
-const inp = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0B2235] dark:text-white";
-const surface = "rounded-2xl border border-slate-200/70 bg-white dark:border-white/10 dark:bg-[#0F2A40]";
+const inp = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-medium text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0B2235] dark:text-white";
+const surface = "rounded-[20px] border border-slate-200/70 bg-white dark:border-white/10 dark:bg-[#0F2A40]";
 const choice = (on) =>
   `rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${on
     ? "border-[#16B8B1] bg-[#16B8B1]/10 text-[#0E8F8A] ring-2 ring-[#16B8B1]/20 dark:text-[#5EE0DA]"
     : "border-slate-200 text-slate-600 hover:border-[#16B8B1]/60 dark:border-white/10 dark:text-slate-300"}`;
 const quick = "rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-[#16B8B1]/15 hover:text-[#0E8F8A] dark:bg-white/10 dark:text-slate-300 dark:hover:text-[#5EE0DA]";
+const btnMain = "inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-xs font-bold text-[#0B2235] transition hover:bg-[#2BD0C9] disabled:cursor-not-allowed disabled:opacity-50";
+const btnSoft = "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0E8F8A] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-slate-300";
+
+/* ───────────────────────── Modal (succès / erreur) ───────────────────────── */
+function Dialog({ tone = "success", title, text, confirmLabel = "Continuer", onConfirm, onCancel }) {
+  const error = tone === "error";
+  return (
+    <div className="ts-font ts-fade fixed inset-0 z-[90] flex items-center justify-center bg-[#0B1F33]/70 p-4 backdrop-blur-sm"
+      role="dialog" aria-modal="true" onClick={onCancel || onConfirm}>
+      <div onClick={(e) => e.stopPropagation()}
+        className="ts-pop w-full max-w-sm rounded-3xl border border-slate-200/70 bg-white p-7 text-center shadow-2xl dark:border-white/10 dark:bg-[#0F2A40]">
+        <span className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${error ? "bg-rose-500/10 text-rose-500" : "bg-[#16B8B1]/15 text-[#16B8B1]"}`}>
+          {error ? <AlertTriangle size={26} /> : (
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <path className="ts-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+        </span>
+        <h3 className="mt-5 text-lg font-extrabold text-[#0B2235] dark:text-white">{title}</h3>
+        {text && <p className="mt-2 text-[13px] leading-6 text-slate-500 dark:text-slate-400">{text}</p>}
+        <div className="mt-6 flex gap-2">
+          {onCancel && <button type="button" onClick={onCancel} className={`${btnSoft} flex-1`}>Fermer</button>}
+          <button type="button" onClick={onConfirm} className={`${btnMain} flex-1`}>{confirmLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ───────────────────────── Sous-composants ───────────────────────── */
 function F({ label, required, hint, right, children }) {
@@ -87,7 +120,7 @@ function Block({ step, title, desc, done, optional, children }) {
           </div>
         </div>
         {optional && (
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:bg-white/10">Optionnel</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-400 dark:bg-white/10">Optionnel</span>
         )}
       </header>
       {children}
@@ -95,17 +128,17 @@ function Block({ step, title, desc, done, optional, children }) {
   );
 }
 
-function Ring({ pct, size = 56 }) {
+function Ring({ pct, size = 52 }) {
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="6" className="stroke-slate-200 dark:stroke-white/10" />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="6" stroke="#16B8B1" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c - (c * pct) / 100} className="transition-all duration-500" />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-[#0B2235] dark:text-white">{pct}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-[#0B2235] dark:text-white">{pct}%</span>
     </div>
   );
 }
@@ -115,7 +148,10 @@ export default function ResourceOfferForm() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
-  const { toast, show, close } = useToast();
+
+  const [dialog, setDialog] = useState(null); // { tone, title, text, confirmLabel, onConfirm }
+  const fail = (text, title = "Action impossible") =>
+    setDialog({ tone: "error", title, text, confirmLabel: "Compris", onConfirm: () => setDialog(null) });
 
   const [form, setForm] = useState(EMPTY);
   const [companies, setCompanies] = useState([]);
@@ -156,7 +192,7 @@ export default function ResourceOfferForm() {
           set("company_id", list[0].id);
         }
       } catch (e) {
-        show(isEdit ? "Offre introuvable" : apiError(e), "error");
+        fail(isEdit ? "Cette offre est introuvable ou n'existe plus." : apiError(e), isEdit ? "Offre introuvable" : "Chargement impossible");
       } finally { setLoading(false); }
     })();
     // eslint-disable-next-line
@@ -246,7 +282,7 @@ export default function ResourceOfferForm() {
   };
 
   const generateDescription = () => {
-    if (!selected) { show("Choisissez d'abord un salarié.", "error"); return; }
+    if (!selected) { fail("Choisissez d'abord un salarié pour générer un brouillon.", "Salarié manquant"); return; }
     const names = skillOptions.filter((s) => form.skill_ids.includes(s.id)).map((s) => s.name);
     const type = (MISSION_TYPES[form.mission_type] || "mission").toLowerCase();
     const period = form.start_at && form.end_at ? ` du ${fmtDate(form.start_at)} au ${fmtDate(form.end_at)}` : "";
@@ -259,7 +295,7 @@ export default function ResourceOfferForm() {
   };
 
   const submit = async (status) => {
-    if (!canSubmit) { show("Complétez les champs obligatoires (description : 20 caractères min.).", "error"); return; }
+    if (!canSubmit) { fail("Complétez les champs obligatoires (description : 20 caractères minimum).", "Formulaire incomplet"); return; }
     setSaving(status);
     const payload = {
       ...form,
@@ -274,10 +310,18 @@ export default function ResourceOfferForm() {
     try {
       if (isEdit) await api.patch(`/resource-sharing/${id}`, payload);
       else await api.post("/resource-sharing", payload);
-      show(status === "published" ? "✅ Offre publiée" : "Brouillon enregistré", "success");
-      setTimeout(() => navigate("/resource-offers"), 700);
+      const published = status === "published";
+      setDialog({
+        tone: "success",
+        title: published ? "Offre publiée !" : "Brouillon enregistré",
+        text: published
+          ? "Votre salarié est maintenant visible des autres entreprises. Vous serez notifié des propositions reçues."
+          : "Votre offre est enregistrée. Vous pourrez la publier quand vous voulez.",
+        confirmLabel: "Voir mes offres",
+        onConfirm: () => navigate("/resource-offers"),
+      });
     } catch (e) {
-      show(apiError(e), "error");
+      fail(apiError(e), "Enregistrement impossible");
     } finally { setSaving(null); }
   };
 
@@ -292,27 +336,42 @@ export default function ResourceOfferForm() {
           <h2 className="mt-5 text-lg font-extrabold text-[#0B2235] dark:text-white">Créez d'abord votre entreprise</h2>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Vous devez avoir une entreprise pour pouvoir partager un salarié.</p>
         </div>
+        {dialog && <Dialog {...dialog} />}
       </AppShell>
     );
   }
 
   const skillChosen = skillOptions.filter((s) => form.skill_ids.includes(s.id));
+  const publishLabel = isEdit && offerStatus === "published" ? "Enregistrer et garder publiée" : "Publier l'offre";
+
+  const actions = (
+    <>
+      <button onClick={() => submit("published")} disabled={!!saving || !canSubmit} className={btnMain}>
+        {saving === "published" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+        {publishLabel}
+      </button>
+      <button onClick={() => submit("draft")} disabled={!!saving || !canSubmit} className={btnSoft}>
+        {saving === "draft" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Enregistrer en brouillon
+      </button>
+    </>
+  );
 
   return (
     <AppShell>
       <style>{FONT_CSS}</style>
-      <div className="ts-font mx-auto max-w-[1280px] space-y-5 px-3 pb-12 pt-5 sm:px-5 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Link to="/resource-offers" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-[#16B8B1]">
-              <ArrowLeft size={14} /> Mes offres
+      <div className="ts-font mx-auto max-w-[1280px] space-y-5 px-3 pb-28 pt-5 sm:px-5 lg:px-8 lg:pb-12">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link to="/resource-offers" aria-label="Retour à mes offres" title="Mes offres"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0E8F8A] dark:border-white/10 dark:text-slate-300">
+              <ArrowLeft size={16} />
             </Link>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0B2235] dark:text-white">
-              {isEdit ? "Modifier l'offre" : "Prêter un salarié"}
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Décrivez sa disponibilité : les autres entreprises pourront la découvrir et vous envoyer une proposition.
-            </p>
+            <div>
+              <h1 className="text-lg font-extrabold tracking-tight text-[#0B2235] dark:text-white">
+                {isEdit ? "Modifier l'offre" : "Prêter un salarié"}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Les autres entreprises pourront la découvrir et vous envoyer une proposition.</p>
+            </div>
           </div>
           {isEdit && (
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#3478E8]/10 px-3 py-1.5 text-xs font-bold text-[#2A62C4] dark:text-[#8DB4F5]">
@@ -324,7 +383,7 @@ export default function ResourceOfferForm() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[190px_minmax(0,1fr)_320px]">
 
           {/* Rail d'étapes */}
-          <nav className="hidden xl:block">
+          <nav className="hidden xl:block" aria-label="Étapes">
             <div className="sticky top-5 space-y-5">
               <div className="flex items-center gap-3">
                 <Ring pct={pct} />
@@ -374,19 +433,19 @@ export default function ResourceOfferForm() {
                   Aucun salarié actif. Ajoutez des salariés depuis « Mon entreprise » avant de créer une offre.
                 </p>
               ) : (
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
                   {employees.map((e) => {
                     const active = Number(form.professional_profile_id) === e.professional_profile_id;
                     const locked = isEdit && !active;
                     const off = !e.shareable || locked;
                     return (
                       <button type="button" key={e.id} onClick={() => pickEmployee(e)} disabled={off}
-                        className={`relative flex items-center gap-3 rounded-xl border p-3 text-left transition ${active
+                        className={`relative flex items-center gap-3 rounded-2xl border p-3 text-left transition ${active
                           ? "border-[#16B8B1] bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]/20"
                           : "border-slate-200 hover:border-[#16B8B1]/60 dark:border-white/10"} ${off ? "cursor-not-allowed opacity-45" : ""}`}>
                         <Avatar name={e.name} path={e.avatar_path} size={42} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{e.name}</p>
+                          <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">{e.name}</p>
                           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {e.shareable ? (e.headline || e.position || "—") : "Pas de profil professionnel"}
                           </p>
@@ -449,8 +508,8 @@ export default function ResourceOfferForm() {
                 <F label="Description" required
                   right={
                     <button type="button" onClick={generateDescription}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#3478E8]/10 px-2.5 py-1 text-[11px] font-bold text-[#2A62C4] transition hover:bg-[#3478E8]/20 dark:text-[#8DB4F5]">
-                      <Wand2 size={12} /> Générer un brouillon
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#3478E8]/10 px-2.5 py-1 text-[11px] font-bold text-[#2A62C4] transition hover:bg-[#3478E8]/20 dark:text-[#8DB4F5]">
+                      <Pencil size={11} /> Générer un brouillon
                     </button>
                   }>
                   <textarea rows={6} value={form.description} onChange={(e) => set("description", e.target.value)}
@@ -565,7 +624,7 @@ export default function ResourceOfferForm() {
                   const on = form.visibility === k;
                   return (
                     <button type="button" key={k} onClick={() => set("visibility", k)}
-                      className={`rounded-xl border p-3.5 text-left transition ${on
+                      className={`rounded-2xl border p-3.5 text-left transition ${on
                         ? "border-[#16B8B1] bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]/20"
                         : "border-slate-200 hover:border-[#16B8B1]/60 dark:border-white/10"}`}>
                       <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${on ? "bg-[#16B8B1] text-[#0B2235]" : "bg-slate-100 text-slate-400 dark:bg-white/10"}`}>
@@ -584,8 +643,8 @@ export default function ResourceOfferForm() {
           <aside className="lg:sticky lg:top-5 lg:self-start">
             <div className={`${surface} overflow-hidden shadow-lg shadow-[#0B2235]/5`}>
               <div className="bg-gradient-to-br from-[#0B2235] to-[#163650] px-5 py-4 text-white">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#5EE0DA]">
-                  <Sparkles size={11} /> Aperçu en direct
+                <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#5EE0DA]">
+                  <Eye size={12} /> Aperçu en direct
                 </p>
                 <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-5">{form.title || "Titre de l'offre"}</p>
               </div>
@@ -625,7 +684,7 @@ export default function ResourceOfferForm() {
                 </dl>
 
                 <div>
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Prêt à publier</p>
+                  <p className="mb-2 text-[11px] font-bold text-slate-400">Prêt à publier</p>
                   <ul className="space-y-1.5">
                     {checks.map((c) => (
                       <li key={c.k} className={`flex items-center gap-2 text-[11px] font-medium ${c.ok ? "text-slate-700 dark:text-slate-200" : "text-slate-400"}`}>
@@ -639,22 +698,24 @@ export default function ResourceOfferForm() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 border-t border-slate-100 p-4 dark:border-white/10">
-                <button onClick={() => submit("published")} disabled={!!saving || !canSubmit}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-xs font-bold text-[#0B2235] transition hover:bg-[#2BD0C9] disabled:cursor-not-allowed disabled:opacity-50">
-                  {saving === "published" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                  {isEdit && offerStatus === "published" ? "Enregistrer et garder publiée" : "Publier l'offre"}
-                </button>
-                <button onClick={() => submit("draft")} disabled={!!saving || !canSubmit}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0E8F8A] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-slate-300">
-                  {saving === "draft" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Enregistrer en brouillon
-                </button>
-              </div>
+              <div className="hidden flex-col gap-2 border-t border-slate-100 p-4 dark:border-white/10 lg:flex">{actions}</div>
             </div>
           </aside>
         </div>
       </div>
-      {toast && <Toast message={toast.message} type={toast.type} onClose={close} />}
+
+      {/* Barre d'actions mobile */}
+      <div className="ts-font fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur lg:hidden dark:border-white/10 dark:bg-[#0B2235]/95">
+        <Ring pct={pct} size={40} />
+        <div className="flex flex-1 gap-2">
+          <button onClick={() => submit("draft")} disabled={!!saving || !canSubmit} className={`${btnSoft} flex-1`}>Brouillon</button>
+          <button onClick={() => submit("published")} disabled={!!saving || !canSubmit} className={`${btnMain} flex-1`}>
+            {saving === "published" && <Loader2 size={14} className="animate-spin" />} Publier
+          </button>
+        </div>
+      </div>
+
+      {dialog && <Dialog {...dialog} />}
     </AppShell>
   );
 }

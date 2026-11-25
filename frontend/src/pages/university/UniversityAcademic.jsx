@@ -22,8 +22,15 @@ export default function UniversityAcademic({ canEdit }) {
     catch (e) { notify(errMsg(e), "err"); } finally { setBusy(false); }
   };
   const saveDept = () => run(() => (dept.id ? api.put(`/university/departments/${dept.id}`, dept) : api.post("/university/departments", dept)), dept.id ? "Département mis à jour" : "Département créé");
-  const saveProg = () => run(() => {
-    const body = { ...prog, skills: typeof prog.skills === "string" ? prog.skills.split(",").map((s) => s.trim()).filter(Boolean) : prog.skills };
+  const saveProg = () => run(async () => {
+    let departmentId = prog.department_id || null;
+    // département créé à la volée si l'utilisateur en saisit un nouveau
+    if (departmentId === "__new__") {
+      const { data: d } = await api.post("/university/departments", { name: prog.department_name.trim() });
+      departmentId = d.department.id;
+    }
+    const body = { ...prog, department_id: departmentId, skills: typeof prog.skills === "string" ? prog.skills.split(",").map((s) => s.trim()).filter(Boolean) : prog.skills };
+    delete body.department_name;
     return prog.id ? api.put(`/university/programs/${prog.id}`, body) : api.post("/university/programs", body);
   }, prog.id ? "Filière mise à jour" : "Filière créée");
   const del = (url) => ask({ title: "Supprimer cet élément ?", text: "Cette action est définitive.", confirmLabel: "Supprimer", onYes: () => run(() => api.delete(url)) });
@@ -35,7 +42,7 @@ export default function UniversityAcademic({ canEdit }) {
   const ProgRow = ({ p }) => (
     <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[#F3F6FC] dark:hover:bg-white/5">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{p.name}</p>
+        <p className="truncate text-[13px] font-medium text-[#0B1F33] dark:text-white">{p.name}</p>
         <p className="truncate text-[11.5px] text-slate-400">{[LABELS.level[p.level], p.duration_years && `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}`, `${p.students_count} étudiant${p.students_count > 1 ? "s" : ""}`].filter(Boolean).join(" · ")}</p>
       </div>
       {(p.skills || []).slice(0, 2).map((s) => <Badge key={s} tone="slate">{s}</Badge>)}
@@ -47,8 +54,8 @@ export default function UniversityAcademic({ canEdit }) {
     <div>
       {canEdit && (
         <div className="mb-4 flex justify-end gap-2">
-          <Btn variant="ghost" onClick={() => setDept({ name: "", code: "", head_name: "", description: "" })}>Nouveau département</Btn>
-          <Btn onClick={() => setProg({ name: "", department_id: "", level: "licence", duration_years: 3, description: "", skills: "" })}>Nouvelle filière</Btn>
+          <Btn variant="ghost" icon={Layers3} onClick={() => setDept({ name: "", code: "", head_name: "", description: "" })}>Nouveau département</Btn>
+          <Btn icon={GraduationCap} onClick={() => setProg({ name: "", department_id: "", level: "licence", duration_years: 3, description: "", skills: "" })}>Nouvelle filière</Btn>
         </div>
       )}
       {depts.length === 0 && orphans.length === 0 ? (
@@ -59,7 +66,7 @@ export default function UniversityAcademic({ canEdit }) {
             <Card key={d.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-bold text-[#0B1F33] dark:text-white">{d.name}{d.code && <span className="ml-2 text-[12px] font-medium text-slate-400">{d.code}</span>}</h3>
+                  <h3 className="text-[15px] font-semibold text-[#0B1F33] dark:text-white">{d.name}{d.code && <span className="ml-2 text-[12px] font-medium text-slate-400">{d.code}</span>}</h3>
                   {(d.head_name || d.description) && <p className="mt-1 text-[12.5px] text-[#526B83] dark:text-slate-400">{[d.head_name && `Responsable : ${d.head_name}`, d.description].filter(Boolean).join(" — ")}</p>}
                 </div>
                 {canEdit && <div className="flex gap-2"><Btn variant="ghost" size="sm" onClick={() => setDept(d)}>Modifier</Btn><Btn variant="danger" size="sm" onClick={() => del(`/university/departments/${d.id}`)}>Supprimer</Btn></div>}
@@ -71,7 +78,7 @@ export default function UniversityAcademic({ canEdit }) {
           ))}
           {orphans.length > 0 && (
             <Card className="p-5">
-              <h3 className="text-[15px] font-bold text-[#0B1F33] dark:text-white">Filières sans département</h3>
+              <h3 className="text-[15px] font-semibold text-[#0B1F33] dark:text-white">Filières sans département</h3>
               <div className="mt-2">{orphans.map((p) => <ProgRow key={p.id} p={p} />)}</div>
             </Card>
           )}
@@ -91,11 +98,12 @@ export default function UniversityAcademic({ canEdit }) {
       </Modal>
 
       <Modal icon={GraduationCap} open={!!prog} onClose={() => setProg(null)} title={prog?.id ? "Modifier la filière" : "Nouvelle filière"} subtitle="Filière, formation ou programme." wide
-        footer={<><Btn variant="ghost" onClick={() => setProg(null)}>Annuler</Btn><Btn onClick={saveProg} loading={busy} disabled={!prog?.name}>Enregistrer</Btn></>}>
+        footer={<><Btn variant="ghost" onClick={() => setProg(null)}>Annuler</Btn><Btn onClick={saveProg} loading={busy} disabled={!prog?.name || (prog?.department_id === "__new__" && !prog?.department_name?.trim())}>Enregistrer</Btn></>}>
         {prog && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Intitulé" className="sm:col-span-2"><Input value={prog.name} onChange={(e) => setProg({ ...prog, name: e.target.value })} placeholder="Licence en Informatique de gestion" /></Field>
-            <Field label="Département"><Select value={prog.department_id || ""} onChange={(e) => setProg({ ...prog, department_id: e.target.value || null })}><option value="">Aucun</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
+            <Field label="Département"><Select value={prog.department_id || ""} onChange={(e) => setProg({ ...prog, department_id: e.target.value || null })}><option value="">Aucun</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}<option value="__new__">＋ Nouveau département (créé automatiquement)</option></Select></Field>
+            {prog.department_id === "__new__" && <Field label="Nom du département"><Input value={prog.department_name || ""} onChange={(e) => setProg({ ...prog, department_name: e.target.value })} placeholder="Faculté des Sciences" /></Field>}
             <Field label="Niveau"><Select value={prog.level || ""} onChange={(e) => setProg({ ...prog, level: e.target.value })}>{Object.entries(LABELS.level).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
             <Field label="Durée (années)"><Input type="number" min="1" max="12" value={prog.duration_years || ""} onChange={(e) => setProg({ ...prog, duration_years: e.target.value })} /></Field>
             <Field label="Compétences visées" hint="Séparées par des virgules"><Input value={prog.skills || ""} onChange={(e) => setProg({ ...prog, skills: e.target.value })} placeholder="Laravel, React, Gestion de projet" /></Field>

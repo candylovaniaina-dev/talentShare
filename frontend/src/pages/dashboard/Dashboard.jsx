@@ -1,19 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
   ArrowRight,
   ArrowUpRight,
   Bell,
-  BriefcaseBusiness,
   Building2,
   CheckCircle2,
   ChevronRight,
   CircleUserRound,
+  ClipboardList,
   Compass,
   FileText,
   Handshake,
   Inbox,
+  Layers,
   MessageCircle,
   Percent,
   RefreshCw,
@@ -29,7 +30,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 
 /* ============================================================
-   HELPERS & PALETTE
+   HELPERS
 ============================================================ */
 
 const number = (value) => {
@@ -86,58 +87,113 @@ const bucketOf = (status) => {
   return "pending";
 };
 
-// ✅ PALETTE DES CARTES (Couleurs identitaires + Fonds pastels)
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Compteur animé 0 -> valeur (désactivé si l'utilisateur réduit les animations) */
+function useCountUp(target, duration = 800) {
+  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));
+  const previous = useRef(0);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setValue(target);
+      previous.current = target;
+      return undefined;
+    }
+
+    const from = previous.current;
+    const start = performance.now();
+    let frame;
+
+    const tick = (now) => {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(from + (target - from) * eased));
+      if (p < 1) frame = requestAnimationFrame(tick);
+      else previous.current = target;
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return value;
+}
+
+/* ============================================================
+   PALETTES
+============================================================ */
+
 const CARD_PALETTES = {
-  navy: { 
-    bg: "bg-[#0B1F33] border-[#0B1F33] text-white", 
-    iconBg: "bg-white/10 text-white", 
-    textMain: "text-white", 
-    textSub: "text-white/70",
-    hover: "hover:shadow-[0_8px_30px_rgba(11,31,51,0.25)]"
+  navy: {
+    hex: "#0B1F33",
+    bg: "bg-gradient-to-br from-[#0B1F33] to-[#12364D] border-[#0B1F33] text-white",
+    iconBg: "bg-white/10 text-[#16B8B1]",
+    textMain: "text-white",
+    textSub: "text-white/65",
+    hover: "hover:shadow-[0_10px_30px_rgba(11,31,51,0.3)]",
   },
-  teal: { 
-    bg: "bg-[#F0FDFA] border-[#CCFBF1] dark:bg-teal-500/10 dark:border-teal-500/20", 
-    iconBg: "bg-[#16B8B1] text-white", 
-    textMain: "text-[#0F766E] dark:text-teal-400", 
-    textSub: "text-[#0F766E]/70 dark:text-teal-400/70",
-    hover: "hover:border-[#16B8B1]/40 hover:shadow-sm"
+  teal: {
+    hex: "#16B8B1",
+    bg: "bg-[#F0FDFA] border-[#CCFBF1] dark:bg-teal-500/10 dark:border-teal-500/20",
+    iconBg: "bg-[#16B8B1] text-[#0B1F33]",
+    textMain: "text-[#0F766E] dark:text-teal-300",
+    textSub: "text-[#0F766E]/70 dark:text-teal-300/70",
+    hover: "hover:border-[#16B8B1]/50 hover:shadow-md",
   },
-  amber: { 
-    bg: "bg-[#FFFBEB] border-[#FEF3C7] dark:bg-amber-500/10 dark:border-amber-500/20", 
-    iconBg: "bg-amber-400 text-white", 
-    textMain: "text-[#B45309] dark:text-amber-400", 
-    textSub: "text-[#B45309]/70 dark:text-amber-400/70",
-    hover: "hover:border-amber-400/40 hover:shadow-sm"
+  amber: {
+    hex: "#F59E0B",
+    bg: "bg-[#FFFBEB] border-[#FEF3C7] dark:bg-amber-500/10 dark:border-amber-500/20",
+    iconBg: "bg-amber-400 text-white",
+    textMain: "text-[#B45309] dark:text-amber-300",
+    textSub: "text-[#B45309]/70 dark:text-amber-300/70",
+    hover: "hover:border-amber-400/50 hover:shadow-md",
   },
-  blue: { 
-    bg: "bg-[#EFF6FF] border-[#DBEAFE] dark:bg-blue-500/10 dark:border-blue-500/20", 
-    iconBg: "bg-[#3478E8] text-white", 
-    textMain: "text-[#1E40AF] dark:text-blue-400", 
-    textSub: "text-[#1E40AF]/70 dark:text-blue-400/70",
-    hover: "hover:border-blue-400/40 hover:shadow-sm"
+  blue: {
+    hex: "#3478E8",
+    bg: "bg-[#EFF6FF] border-[#DBEAFE] dark:bg-blue-500/10 dark:border-blue-500/20",
+    iconBg: "bg-[#3478E8] text-white",
+    textMain: "text-[#1E40AF] dark:text-blue-300",
+    textSub: "text-[#1E40AF]/70 dark:text-blue-300/70",
+    hover: "hover:border-blue-400/50 hover:shadow-md",
   },
 };
 
 const TONES = {
-  teal: "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400",
-  navy: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300",
+  teal: "bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#16B8B1]",
+  navy: "bg-slate-100 text-[#0B1F33] dark:bg-white/10 dark:text-slate-200",
   blue: "bg-blue-50 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400",
   amber: "bg-amber-50 text-amber-500 dark:bg-amber-500/10 dark:text-amber-400",
   slate: "bg-slate-50 text-slate-400 dark:bg-white/5 dark:text-slate-500",
 };
 
 const STATUS_META = {
-  accepted: { label: "Acceptée", cls: "bg-teal-50 text-teal-700 ring-1 ring-teal-200 dark:bg-teal-500/10 dark:text-teal-400 dark:ring-teal-500/20", hex: "#16B8B1" },
-  pending: { label: "En cours", cls: "bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/20", hex: "#94A3B8" },
+  accepted: { label: "Acceptée", cls: "bg-[#16B8B1]/10 text-[#0F9691] ring-1 ring-[#16B8B1]/25 dark:text-[#16B8B1]", hex: "#16B8B1" },
+  pending: { label: "En cours", cls: "bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/15", hex: "#94A3B8" },
   rejected: { label: "Refusée", cls: "bg-rose-50 text-rose-600 ring-1 ring-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/20", hex: "#F43F5E" },
 };
 
 const STATS_COLS = {
+  1: "sm:grid-cols-1",
   2: "sm:grid-cols-2",
   3: "sm:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
   5: "sm:grid-cols-2 lg:grid-cols-5",
 };
+
+const focusRing =
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0A1230]";
+
+const CSS = `
+@keyframes db-rise { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+@keyframes db-draw { from { stroke-dashoffset: var(--len) } to { stroke-dashoffset: 0 } }
+.db-rise { animation: db-rise .55s cubic-bezier(.22,1,.36,1) both }
+.db-draw { stroke-dasharray: var(--len); animation: db-draw 1.1s .15s cubic-bezier(.22,1,.36,1) both }
+@media (prefers-reduced-motion: reduce) { .db-rise, .db-draw { animation: none } .db-draw { stroke-dasharray: none } }
+`;
 
 const companyOf = (item) =>
   item?.company?.name || item?.company?.company_name || item?.company_name || item?.author?.name || "";
@@ -207,7 +263,7 @@ function buildStats(role, s, x) {
     list = [
       { key: "jobs", title: "Offres actives", value: s.job_offers_open, icon: FileText, to: "/my-publications", accent: "navy" },
       { key: "recv", title: "Candidatures reçues", value: x.applicationsReceived, icon: Inbox, to: "/my-publications", accent: "teal" },
-      { key: "req", title: "Demandes ouvertes", value: s.resource_requests_open, icon: BriefcaseBusiness, to: "/my-publications", accent: "amber" },
+      { key: "req", title: "Demandes ouvertes", value: s.resource_requests_open, icon: ClipboardList, to: "/my-publications", accent: "amber" },
       { key: "prop", title: "Propositions reçues", value: s.proposals_received, icon: Handshake, to: "/my-activity", accent: "blue" },
       { key: "mis", title: "Missions actives", value: s.active_missions, icon: Target, to: "/my-activity", accent: "teal" },
     ];
@@ -229,7 +285,7 @@ function buildStats(role, s, x) {
       { key: "accp", title: "Candidatures acceptées", value: x.applicationsAccepted, icon: CheckCircle2, to: "/my-activity", accent: "teal" },
       { key: "rate", title: "Taux d'acceptation", value: x.acceptanceRate, suffix: " %", icon: Percent, accent: "blue" },
       { key: "mis", title: "Missions actives", value: s.active_missions, icon: Target, to: "/my-activity", accent: "amber" },
-      { key: "opp", title: "Opportunités disponibles", value: x.opportunities, icon: BriefcaseBusiness, to: "/job-offers", accent: "teal" },
+      { key: "opp", title: "Opportunités disponibles", value: x.opportunities, icon: Layers, to: "/job-offers", accent: "teal" },
     ];
   }
 
@@ -250,7 +306,7 @@ function buildAlerts(role, s) {
 function buildQuickLinks(role) {
   if (role === "company") {
     return [
-      { to: "/my-publications", icon: BriefcaseBusiness, title: "Mes publications" },
+      { to: "/my-publications", icon: FileText, title: "Mes publications" },
       { to: "/my-activity", icon: Target, title: "Mon activité" },
       { to: "/company", icon: Building2, title: "Mon entreprise" },
       { to: "/resource-offers/browse", icon: Compass, title: "Ressources disponibles" },
@@ -264,7 +320,7 @@ function buildQuickLinks(role) {
     return [{ to: "/admin/verifications", icon: CheckCircle2, title: "Vérifications" }];
   }
   return [
-    { to: "/job-offers", icon: BriefcaseBusiness, title: "Offres d'emploi" },
+    { to: "/job-offers", icon: Layers, title: "Offres d'emploi" },
     { to: "/browse-requests", icon: Handshake, title: "Demandes de ressources" },
     { to: "/resource-offers/browse", icon: Compass, title: "Ressources disponibles" },
     { to: "/my-activity", icon: Target, title: "Mon activité" },
@@ -273,36 +329,45 @@ function buildQuickLinks(role) {
   ];
 }
 
-function buildFeed({ appList, proposalList, myJobList, myRequestList, notifList, role }) {
+function buildFeed({ appList, myJobList, notifList, role }) {
   const events = [];
   const isCompany = role === "company";
 
   appList.forEach((a, i) => {
     const bucket = bucketOf(a.status);
-    const title = applicationTitle(a);
-    let text = isCompany ? "Candidature reçue" : "Candidature envoyée";
-    let detail = title;
-
     events.push({
-      key: `app-${a.id ?? i}`, icon: Send,
+      key: `app-${a.id ?? i}`,
+      icon: Send,
       tone: bucket === "accepted" ? "teal" : bucket === "rejected" ? "slate" : "navy",
-      text, detail, date: dateOf(a), to: "/my-activity",
+      text: isCompany ? "Candidature reçue" : "Candidature envoyée",
+      detail: applicationTitle(a),
+      date: dateOf(a),
+      to: "/my-activity",
     });
   });
 
   myJobList.forEach((o, i) => {
     events.push({
-      key: `job-${o.id ?? i}`, icon: FileText, tone: "navy",
-      text: "Offre publiée", detail: o.title || "", date: dateOf(o), to: "/my-publications",
+      key: `job-${o.id ?? i}`,
+      icon: FileText,
+      tone: "navy",
+      text: "Offre publiée",
+      detail: o.title || "",
+      date: dateOf(o),
+      to: "/my-publications",
     });
   });
 
   notifList.forEach((n, i) => {
     const link = n?.url || n?.link || n?.data?.url || n?.data?.link;
     events.push({
-      key: `notif-${n.id ?? i}`, icon: Bell, tone: "slate",
-      text: n?.title || n?.message || "Notification", detail: "",
-      date: dateOf(n), to: typeof link === "string" && link.startsWith("/") ? link : null,
+      key: `notif-${n.id ?? i}`,
+      icon: Bell,
+      tone: "slate",
+      text: n?.title || n?.message || "Notification",
+      detail: "",
+      date: dateOf(n),
+      to: typeof link === "string" && link.startsWith("/") ? link : null,
     });
   });
 
@@ -320,7 +385,7 @@ function Dashboard() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
-  // ✅ FORCER LE MODE CLAIR À L'OUVERTURE DU DASHBOARD
+  // Le tableau de bord s'ouvre toujours en mode clair
   useEffect(() => {
     document.documentElement.classList.remove("dark");
     document.documentElement.classList.add("light");
@@ -362,7 +427,7 @@ function Dashboard() {
       }
     } catch (err) {
       console.error("Erreur de chargement du dashboard :", err);
-      setError("Impossible de charger le tableau de bord. Réessaie dans un instant.");
+      setError("Impossible de charger le tableau de bord. Réessayez dans un instant.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -424,17 +489,18 @@ function Dashboard() {
   const alerts = useMemo(() => buildAlerts(role, stats), [role, stats]);
   const quickLinks = useMemo(() => buildQuickLinks(role), [role]);
   const feed = useMemo(
-    () => buildFeed({ appList, proposalList, myJobList, myRequestList, notifList, role }),
-    [appList, proposalList, myJobList, myRequestList, notifList, role]
+    () => buildFeed({ appList, myJobList, notifList, role }),
+    [appList, myJobList, notifList, role]
   );
 
   const completion = Math.min(100, Math.max(0, number(stats.completion)));
+  const firstName = String(user?.name || authUser?.name || "").trim().split(/\s+/)[0];
 
   const series = useMemo(() => {
     if (isTalent) {
       return [
         apps.data && { key: "apps", label: "Candidatures", hex: "#16B8B1", dates: appList.map(dateOf) },
-        proposals.data && { key: "prop", label: "Propositions reçues", hex: "#0B1F33", dates: proposalList.map(dateOf) }, 
+        proposals.data && { key: "prop", label: "Propositions reçues", hex: "#0B1F33", dates: proposalList.map(dateOf) },
       ].filter(Boolean);
     }
     if (isCompany) {
@@ -457,7 +523,7 @@ function Dashboard() {
       }));
 
     if (isTalent) {
-      return { title: "Candidatures par statut", description: "Où en sont tes candidatures.", items: byStatus(appList) };
+      return { title: "Candidatures par statut", description: "Où en sont vos candidatures.", items: byStatus(appList) };
     }
     if (isCompany) {
       return { title: "Propositions par statut", description: "Suivi des propositions reçues.", items: byStatus(proposalList) };
@@ -465,14 +531,19 @@ function Dashboard() {
     return {
       title: "Part de chaque indicateur",
       description: "Poids dans l'activité totale.",
-      items: statCards.map((c) => ({ key: c.key, title: c.title, value: number(c.value), hex: (CARD_PALETTES[c.accent] || CARD_PALETTES.navy).hex || "#16B8B1" })),
+      items: statCards.map((c) => ({
+        key: c.key,
+        title: c.title,
+        value: number(c.value),
+        hex: (CARD_PALETTES[c.accent] || CARD_PALETTES.navy).hex,
+      })),
     };
   }, [isTalent, isCompany, appList, proposalList, statCards]);
 
   const messagesPanel = {
     key: "messages",
     title: "Messages récents",
-    description: "Tes dernières conversations.",
+    description: "Vos dernières conversations.",
     to: "/messages",
     linkLabel: "Messagerie",
     state: convs,
@@ -486,7 +557,7 @@ function Dashboard() {
         title: conversationName(c, authUser?.id),
         subtitle: conversationPreview(c),
         meta: timeAgo(dateOf(c.last_message ?? c) || dateOf(c)),
-        badge: count > 0 ? { label: String(count), cls: "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400" } : null,
+        badge: count > 0 ? { label: String(count), cls: "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]" } : null,
         to: "/messages",
       };
     },
@@ -498,13 +569,13 @@ function Dashboard() {
       {
         key: "apps",
         title: "Mes candidatures",
-        description: "Tes dernières démarches.",
+        description: "Vos dernières démarches.",
         to: "/my-activity",
         linkLabel: "Tout voir",
         state: apps,
         items: appList.slice(0, 5),
         emptyIcon: FileText,
-        emptyText: "Tu n'as pas encore candidaté à une offre.",
+        emptyText: "Vous n'avez pas encore candidaté à une offre.",
         row: (a) => ({
           icon: FileText,
           title: applicationTitle(a),
@@ -522,10 +593,10 @@ function Dashboard() {
         linkLabel: "Toutes les offres",
         state: jobs,
         items: jobList.slice(0, 5),
-        emptyIcon: BriefcaseBusiness,
+        emptyIcon: Layers,
         emptyText: "Aucune offre disponible actuellement.",
         row: (o) => ({
-          icon: BriefcaseBusiness,
+          icon: Layers,
           title: o.title || "Offre d'emploi",
           subtitle: [companyOf(o), typeOf(o)].filter(Boolean).join(" · "),
           meta: timeAgo(dateOf(o)),
@@ -539,13 +610,13 @@ function Dashboard() {
       {
         key: "myjobs",
         title: "Mes offres récentes",
-        description: "Tes dernières publications.",
+        description: "Vos dernières publications.",
         to: "/my-publications",
         linkLabel: "Tout voir",
         state: myJobs,
         items: myJobList.slice(0, 5),
         emptyIcon: FileText,
-        emptyText: "Tu n'as pas encore publié d'offre.",
+        emptyText: "Vous n'avez pas encore publié d'offre.",
         row: (o) => ({
           icon: FileText,
           title: o.title || "Offre d'emploi",
@@ -581,12 +652,15 @@ function Dashboard() {
 
   return (
     <AppShell>
-      <div className="font-['Plus_Jakarta_Sans',sans-serif] text-slate-800 dark:text-slate-200 min-h-screen bg-[#F8FAFC] dark:bg-[#0A1230]">
+      <style>{CSS}</style>
+      <div className="min-h-screen bg-[#F4F7FA] font-['Plus_Jakarta_Sans',sans-serif] text-slate-800 dark:bg-[#0A1230] dark:text-slate-200">
         <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+     
+
           {error && (
             <div
               role="alert"
-              className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-2">
                 <Activity size={18} className="mt-0.5 shrink-0" />
@@ -596,7 +670,7 @@ function Dashboard() {
                 type="button"
                 onClick={() => loadDashboard(true)}
                 disabled={refreshing}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 font-medium transition hover:bg-rose-100 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 font-bold transition hover:bg-rose-100 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
               >
                 <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
                 Réessayer
@@ -608,13 +682,10 @@ function Dashboard() {
             <DashboardSkeleton />
           ) : (
             <>
-             
-
-              {/* ✅ GRILLE DES CARTES COLORÉES */}
               {statCards.length > 0 && (
-                <section className={`grid grid-cols-1 gap-4 ${STATS_COLS[statCards.length] || "sm:grid-cols-2 lg:grid-cols-4"}`}>
+                <section aria-label="Indicateurs" className={`grid grid-cols-1 gap-3 ${STATS_COLS[statCards.length] || "sm:grid-cols-2 lg:grid-cols-4"}`}>
                   {statCards.map((c, i) => (
-                    <StatTile key={c.key} card={c} featured={i === 0} />
+                    <StatTile key={c.key} card={c} featured={i === 0} index={i} />
                   ))}
                 </section>
               )}
@@ -626,12 +697,12 @@ function Dashboard() {
               <section className="grid gap-5 lg:grid-cols-3">
                 {series.length > 0 ? (
                   <>
-                   <EvolutionChart series={series} className="lg:col-span-2" isDark={isDark} />
-                  <StatusDonut {...donut} isDark={isDark} />
+                    <EvolutionChart series={series} className="lg:col-span-2" isDark={isDark} />
+                    <StatusDonut {...donut} isDark={isDark} />
                   </>
                 ) : (
                   <>
-                   <StatusDonut {...donut} isDark={isDark} />
+                    <StatusDonut {...donut} isDark={isDark} />
                     <QuickLinksPanel links={quickLinks} className="lg:col-span-2" />
                   </>
                 )}
@@ -675,12 +746,12 @@ function Dashboard() {
 ============================================================ */
 
 function DashboardSkeleton() {
-  const pulse = "animate-pulse rounded-xl bg-white dark:bg-[#131E47]";
+  const pulse = "animate-pulse rounded-2xl bg-white dark:bg-[#131E47]";
   return (
     <div className="space-y-5" role="status" aria-label="Chargement du tableau de bord">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className={`h-32 ${pulse}`} />
+          <div key={i} className={`h-28 ${pulse}`} />
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
@@ -698,11 +769,11 @@ function DashboardSkeleton() {
 function Panel({ title, description, action, children, className = "" }) {
   return (
     <div
-      className={`rounded-2xl border border-slate-200/60 bg-white p-5 shadow-sm sm:p-6 dark:border-white/10 dark:bg-[#131E47] ${className}`}
+      className={`db-rise rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#131E47] sm:p-6 ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-800 dark:text-white">{title}</h2>
+        <div className="min-w-0">
+          <h2 className="text-sm font-extrabold text-[#0B1F33] dark:text-white">{title}</h2>
           {description && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</p>}
         </div>
         {action}
@@ -716,15 +787,15 @@ function AlertBanner({ label, count, to }) {
   return (
     <Link
       to={to}
-      className="flex items-center justify-between gap-3 rounded-xl border border-amber-200/60 bg-amber-50/50 p-4 transition hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:border-amber-500/20 dark:bg-amber-500/5 dark:hover:bg-amber-500/10"
+      className={`flex items-center justify-between gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/60 p-4 transition hover:bg-amber-50 dark:border-amber-500/20 dark:bg-amber-500/5 dark:hover:bg-amber-500/10 ${focusRing}`}
     >
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-amber-500 shadow-sm dark:bg-amber-500/10">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-500 shadow-sm dark:bg-amber-500/10">
           <Target size={18} />
         </div>
         <div>
-          <p className="font-medium text-amber-900 dark:text-amber-100">{label}</p>
-          <p className="text-xs text-amber-700/80 dark:text-amber-300/80">{count} élément(s) nécessitent ton attention.</p>
+          <p className="text-sm font-bold text-amber-900 dark:text-amber-100">{label}</p>
+          <p className="text-xs text-amber-700/80 dark:text-amber-300/80">{count} élément(s) nécessitent votre attention.</p>
         </div>
       </div>
       <ArrowRight size={16} className="shrink-0 text-amber-500" />
@@ -739,74 +810,67 @@ function EmptyState({ icon: Icon, title, text, compact = false }) {
         compact ? "py-6" : "py-10"
       }`}
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-slate-400 shadow-sm dark:bg-white/5 dark:text-slate-500">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm dark:bg-white/5 dark:text-slate-500">
         <Icon size={18} />
       </div>
-      {title && <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">{title}</p>}
+      {title && <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">{title}</p>}
       <p className={`max-w-xs text-xs text-slate-400 dark:text-slate-500 ${title ? "mt-1" : "mt-3"}`}>{text}</p>
     </div>
   );
 }
 
 /* ============================================================
-   STATISTIQUES
+   INDICATEUR (compact, compteur animé)
 ============================================================ */
 
-function StatsGrid({ cards }) {
-  const cols = STATS_COLS[cards.length] || "sm:grid-cols-2 lg:grid-cols-4";
-  return (
-    <section aria-label="Statistiques" className={`grid grid-cols-1 gap-4 ${cols}`}>
-      {cards.map((c, i) => (
-        <StatTile key={c.key} card={c} featured={i === 0} />
-      ))}
-    </section>
-  );
-}
-
-/* ✅ LA CARTE STATISTIQUE RE-DESIGNÉE AVEC COULEURS */
-function StatTile({ card, featured }) {
+function StatTile({ card, featured, index }) {
   const { title, value, suffix = "", icon: Icon, accent = "navy", to } = card;
-  // On récupère le thème de la carte
-  const theme = CARD_PALETTES[accent] || CARD_PALETTES.navy;
-  const num = number(value);
-
-  // Si c'est la carte mise en avant (featured), elle utilise le thème "navy" (Bleu Marine foncé)
-  const activeTheme = featured ? CARD_PALETTES.navy : theme;
+  const palette = featured ? CARD_PALETTES.navy : CARD_PALETTES[accent] || CARD_PALETTES.navy;
+  const shown = useCountUp(number(value));
 
   const body = (
     <>
-      <div className="flex items-start justify-between">
-        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${activeTheme.iconBg}`}>
-          <Icon size={18} strokeWidth={2} />
+      <div className="flex items-center justify-between">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${palette.iconBg}`}>
+          <Icon size={17} strokeWidth={2.2} />
         </span>
         {to && (
-          <span className={`flex h-7 w-7 items-center justify-center rounded-full transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 ${featured ? "bg-white/10 text-white" : "bg-black/5 text-black/40 dark:bg-white/10 dark:text-white/50"}`}>
-            <ArrowUpRight size={14} />
+          <span
+            className={`flex h-6 w-6 items-center justify-center rounded-full transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 ${
+              featured ? "bg-white/10 text-white" : "bg-black/5 text-black/40 dark:bg-white/10 dark:text-white/50"
+            }`}
+          >
+            <ArrowUpRight size={13} />
           </span>
         )}
       </div>
 
-      <div className="relative mt-5">
-        <p className={`text-2xl font-semibold leading-none tracking-tight ${activeTheme.textMain}`}>
-          {num.toLocaleString("fr-FR")}
-          {suffix && <span className="ml-1 text-sm font-medium opacity-60">{suffix}</span>}
+      <div className="mt-4">
+        <p className={`text-3xl font-extrabold leading-none tracking-tight tabular-nums ${palette.textMain}`}>
+          {shown.toLocaleString("fr-FR")}
+          {suffix && <span className="ml-0.5 text-base font-bold opacity-60">{suffix}</span>}
         </p>
-        <p className={`mt-1.5 truncate text-xs font-medium ${activeTheme.textSub}`}>{title}</p>
+        <p className={`mt-2 truncate text-xs font-semibold ${palette.textSub}`}>{title}</p>
       </div>
     </>
   );
 
-  const cls = `group relative block overflow-hidden rounded-xl p-4 transition duration-200 border ${activeTheme.bg} ${activeTheme.hover}`;
+  const cls = `db-rise group relative block overflow-hidden rounded-2xl border p-4 transition duration-200 ${palette.bg} ${palette.hover} ${focusRing}`;
+  const style = { animationDelay: `${index * 60}ms` };
 
   return to ? (
-    <Link to={to} className={cls}>{body}</Link>
+    <Link to={to} className={cls} style={style}>
+      {body}
+    </Link>
   ) : (
-    <article className={cls}>{body}</article>
+    <article className={cls} style={style}>
+      {body}
+    </article>
   );
 }
 
 /* ============================================================
-   GRAPHIQUE D'ÉVOLUTION (courbes lissées)
+   GRAPHIQUE D'ÉVOLUTION
 ============================================================ */
 
 function smoothPath(pts) {
@@ -861,23 +925,25 @@ function EvolutionChart({ series, className = "", isDark }) {
   const labelStep = weeks > 8 ? 2 : 1;
 
   const axisColor = isDark ? "#64748B" : "#94A3B8";
-  const gridColor = isDark ? "rgba(255,255,255,0.05)" : "#F1F5F9";
+  const gridColor = isDark ? "rgba(255,255,255,0.06)" : "#EEF2F6";
 
   return (
     <Panel
       title="Évolution de l'activité"
-      description="Nombre d'éléments créés par semaine."
+      description="Éléments créés par semaine."
       className={className}
       action={
-        <div role="group" aria-label="Période" className="inline-flex rounded-lg bg-slate-100 p-1 dark:bg-white/5">
+        <div role="group" aria-label="Période" className="inline-flex shrink-0 rounded-xl bg-slate-100 p-1 dark:bg-white/5">
           {[4, 8, 12].map((w) => (
             <button
               key={w}
               type="button"
               aria-pressed={weeks === w}
               onClick={() => setWeeks(w)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${
-                weeks === w ? "bg-white text-slate-800 shadow-sm dark:bg-white/10 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className={`rounded-lg px-3 py-1 text-xs font-bold transition ${focusRing} ${
+                weeks === w
+                  ? "bg-white text-[#0B1F33] shadow-sm dark:bg-white/10 dark:text-white"
+                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
               {w} sem.
@@ -886,20 +952,21 @@ function EvolutionChart({ series, className = "", isDark }) {
         </div>
       }
     >
-      <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-2">
+      <ul className="mb-4 flex flex-wrap gap-2">
         {lines.map((l) => (
-          <li key={l.key} className="flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-300">
+          <li key={l.key} className="flex items-center gap-2 rounded-full bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-white/5 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: l.hex }} />
             {l.label}
-            <span className="font-semibold text-slate-800 dark:text-white">{l.values.reduce((a, b) => a + b, 0)}</span>
+            <span className="font-extrabold tabular-nums text-[#0B1F33] dark:text-white">{l.values.reduce((a, b) => a + b, 0)}</span>
           </li>
         ))}
       </ul>
 
       {max === 0 ? (
-        <EmptyState icon={TrendingUp} title="Aucune activité sur cette période" text="Les courbes apparaîtront dès que tu auras de l'activité." />
+        <EmptyState icon={TrendingUp} title="Aucune activité sur cette période" text="Les courbes apparaîtront dès que vous aurez de l'activité." />
       ) : (
         <svg
+          key={weeks}
           viewBox={`0 0 ${W} ${H}`}
           className="h-auto w-full"
           role="img"
@@ -908,7 +975,7 @@ function EvolutionChart({ series, className = "", isDark }) {
           <defs>
             {lines.map((l) => (
               <linearGradient key={l.key} id={`evo-${l.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={l.hex} stopOpacity="0.15" />
+                <stop offset="0%" stopColor={l.hex} stopOpacity="0.18" />
                 <stop offset="100%" stopColor={l.hex} stopOpacity="0" />
               </linearGradient>
             ))}
@@ -941,10 +1008,10 @@ function EvolutionChart({ series, className = "", isDark }) {
             return (
               <g key={l.key}>
                 <path d={area} fill={`url(#evo-${l.key})`} />
-                <path d={line} fill="none" stroke={l.hex} strokeWidth="2" strokeLinecap="round" />
+                <path d={line} fill="none" stroke={l.hex} strokeWidth="2.5" strokeLinecap="round" className="db-draw" style={{ "--len": 1400 }} />
                 {l.values.map((v, i) => (
                   <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={isDark ? "#131E47" : "#fff"} stroke={l.hex} strokeWidth="2">
-                    <title>{`${l.label} — semaine du ${buckets[i].toLocaleDateString("fr-FR")} : ${v}`}</title>
+                    <title>{`${l.label} · semaine du ${buckets[i].toLocaleDateString("fr-FR")} : ${v}`}</title>
                   </circle>
                 ))}
               </g>
@@ -963,6 +1030,7 @@ function EvolutionChart({ series, className = "", isDark }) {
 function StatusDonut({ title, description, items, isDark }) {
   const visible = items.filter((i) => i.value > 0);
   const total = visible.reduce((sum, i) => sum + i.value, 0);
+  const shownTotal = useCountUp(total);
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
   const gap = visible.length > 1 ? 3 : 0;
@@ -971,7 +1039,7 @@ function StatusDonut({ title, description, items, isDark }) {
   return (
     <Panel title={title} description={description}>
       {total === 0 ? (
-        <EmptyState icon={Activity} title="Rien à répartir" text="Le graphique apparaîtra avec ta première activité." />
+        <EmptyState icon={Activity} title="Rien à répartir" text="Le graphique apparaîtra avec votre première activité." />
       ) : (
         <div className="flex flex-col items-center">
           <div
@@ -980,7 +1048,7 @@ function StatusDonut({ title, description, items, isDark }) {
             aria-label={`Répartition : ${visible.map((i) => `${i.title} ${i.value}`).join(", ")}`}
           >
             <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-              <circle cx="50" cy="50" r={radius} fill="none" stroke={isDark ? "rgba(255,255,255,0.05)" : "#F1F5F9"} strokeWidth="10" />
+              <circle cx="50" cy="50" r={radius} fill="none" stroke={isDark ? "rgba(255,255,255,0.06)" : "#F1F5F9"} strokeWidth="10" />
               {visible.map((item) => {
                 const len = (item.value / total) * circumference;
                 const dash = Math.max(len - gap, 0.5);
@@ -1003,20 +1071,21 @@ function StatusDonut({ title, description, items, isDark }) {
               })}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className={`text-2xl font-semibold ${isDark ? "text-white" : "text-slate-800"}`}>{total.toLocaleString("fr-FR")}</span>
-              <span className={`text-[10px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>au total</span>
+              <span className="text-3xl font-extrabold tabular-nums text-[#0B1F33] dark:text-white">{shownTotal.toLocaleString("fr-FR")}</span>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">au total</span>
             </div>
           </div>
 
           <ul className="mt-5 w-full space-y-2">
             {visible.map((item) => (
-              <li key={item.key} className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${isDark ? "bg-[#0A1230]" : "bg-slate-50"}`}>
-                <span className={`flex items-center gap-2 font-medium ${isDark ? "text-slate-300" : "text-slate-600"}`}>
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.hex }} />
-                  {item.title}
+              <li key={item.key} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-[#0A1230]">
+                <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: item.hex }} />
+                  <span className="truncate">{item.title}</span>
                 </span>
-                <span className={`font-semibold ${isDark ? "text-white" : "text-slate-800"}`}>
-                  {item.value} <span className={`font-normal ${isDark ? "text-slate-500" : "text-slate-400"}`}>· {Math.round((item.value / total) * 100)} %</span>
+                <span className="shrink-0 font-extrabold tabular-nums text-[#0B1F33] dark:text-white">
+                  {item.value}
+                  <span className="ml-1 font-medium text-slate-400">· {Math.round((item.value / total) * 100)} %</span>
                 </span>
               </li>
             ))}
@@ -1035,7 +1104,7 @@ function SkeletonRows() {
   return (
     <div className="space-y-3" role="status" aria-label="Chargement">
       {[1, 2, 3].map((i) => (
-        <div key={i} className="h-14 animate-pulse rounded-lg bg-slate-50 dark:bg-white/5" />
+        <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-50 dark:bg-white/5" />
       ))}
     </div>
   );
@@ -1044,22 +1113,22 @@ function SkeletonRows() {
 function Row({ icon: Icon, tone = "slate", title, subtitle, meta, badge, to }) {
   const body = (
     <div className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition hover:bg-slate-50 dark:hover:bg-white/5">
-      <span className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-4 ring-white dark:ring-[#131E47] ${TONES[tone]}`}>
-        <Icon size={16} strokeWidth={1.8} />
+      <span className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-4 ring-white dark:ring-[#131E47] ${TONES[tone]}`}>
+        <Icon size={16} strokeWidth={1.9} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">{title}</p>
+        <p className="truncate text-sm font-bold text-[#0B1F33] dark:text-slate-200">{title}</p>
         {subtitle && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        {badge && <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${badge.cls}`}>{badge.label}</span>}
+        {badge && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>{badge.label}</span>}
         {meta && <span className="text-[10px] text-slate-400 dark:text-slate-500">{meta}</span>}
       </div>
     </div>
   );
 
   return to ? (
-    <Link to={to} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
+    <Link to={to} className={`block rounded-xl ${focusRing}`}>
       {body}
     </Link>
   ) : (
@@ -1069,11 +1138,11 @@ function Row({ icon: Icon, tone = "slate", title, subtitle, meta, badge, to }) {
 
 function RecentActivity({ events, loading, className = "" }) {
   return (
-    <Panel title="Activité récente" description="Tes dernières actions sur TalentShare." className={className}>
+    <Panel title="Activité récente" description="Vos dernières actions sur TalentShare." className={className}>
       {loading ? (
         <SkeletonRows />
       ) : events.length === 0 ? (
-        <EmptyState icon={Activity} title="Aucune activité récente" text="Tes candidatures, publications et notifications apparaîtront ici." />
+        <EmptyState icon={Activity} title="Aucune activité récente" text="Vos candidatures, publications et notifications apparaîtront ici." />
       ) : (
         <ul className="relative">
           <span className="absolute bottom-6 left-[28px] top-6 w-px bg-slate-100 dark:bg-white/5" aria-hidden="true" />
@@ -1096,7 +1165,7 @@ function ListPanel({ title, description, to, linkLabel, state, items, emptyIcon,
       action={
         <Link
           to={to}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+          className={`inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:hover:text-[#16B8B1] ${focusRing}`}
         >
           {linkLabel} <ChevronRight size={12} />
         </Link>
@@ -1128,17 +1197,22 @@ function ListPanel({ title, description, to, linkLabel, state, items, emptyIcon,
 function ProfilePanel({ completion, nextStep, breakdown }) {
   const radius = 44;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - completion / 100);
+  const [mounted, setMounted] = useState(prefersReducedMotion());
+  const shown = useCountUp(completion, 1000);
+  const offset = circumference * (1 - (mounted ? completion : 0) / 100);
   const missing = Array.isArray(breakdown) ? breakdown.filter((item) => !item.done).slice(0, 4) : [];
 
-  return (
-    <div className="relative overflow-hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/60 dark:bg-[#131E47] dark:ring-white/10 sm:p-6">
-      <div className="relative">
-        <h2 className="text-sm font-semibold text-slate-800 dark:text-white">Complétion du profil</h2>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Calculée à partir de ton profil.</p>
-      </div>
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
-      <div className="relative mt-5 flex items-center gap-4">
+  return (
+    <div className="db-rise rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#131E47] sm:p-6">
+      <h2 className="text-sm font-extrabold text-[#0B1F33] dark:text-white">Complétion du profil</h2>
+      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Calculée à partir de votre profil.</p>
+
+      <div className="mt-5 flex items-center gap-4">
         <div
           className="relative h-20 w-20 shrink-0"
           role="progressbar"
@@ -1148,7 +1222,7 @@ function ProfilePanel({ completion, nextStep, breakdown }) {
           aria-label="Complétion du profil"
         >
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-            <circle cx="50" cy="50" r={radius} fill="none" stroke="#F1F5F9" strokeWidth="8" className="dark:stroke-white/5" />
+            <circle cx="50" cy="50" r={radius} fill="none" strokeWidth="8" className="stroke-slate-100 dark:stroke-white/10" />
             <circle
               cx="50"
               cy="50"
@@ -1159,21 +1233,23 @@ function ProfilePanel({ completion, nextStep, breakdown }) {
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={offset}
-              className="transition-all duration-700"
+              style={{ transition: "stroke-dashoffset 1000ms cubic-bezier(0.22, 1, 0.36, 1)" }}
             />
           </svg>
-          <span className="absolute inset-0 flex items-center justify-center text-base font-semibold text-slate-700 dark:text-slate-200">{completion} %</span>
+          <span className="absolute inset-0 flex items-center justify-center text-base font-extrabold tabular-nums text-[#0B1F33] dark:text-white">
+            {shown} %
+          </span>
         </div>
 
         <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-          {nextStep || "Un profil complet met en valeur tes compétences."}
+          {nextStep || "Un profil complet met en valeur vos compétences."}
         </p>
       </div>
 
       {missing.length > 0 && (
-        <ul className="relative mt-5 space-y-2">
+        <ul className="mt-5 space-y-2">
           {missing.map((item) => (
-            <li key={item.key} className="flex items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-white/5 dark:text-slate-300">
+            <li key={item.key} className="flex items-center gap-2.5 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-white/5 dark:text-slate-300">
               <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-slate-300 dark:border-slate-600" />
               {item.label}
             </li>
@@ -1183,7 +1259,7 @@ function ProfilePanel({ completion, nextStep, breakdown }) {
 
       <Link
         to="/profile"
-        className="relative mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-700 transition hover:bg-teal-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 dark:bg-teal-500/10 dark:text-teal-400 dark:hover:bg-teal-500/20"
+        className={`mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-xs font-bold text-[#0B1F33] shadow-md shadow-[#16B8B1]/25 transition hover:bg-[#0F9691] hover:text-white ${focusRing}`}
       >
         Compléter mon profil
         <ChevronRight size={14} />
@@ -1194,20 +1270,20 @@ function ProfilePanel({ completion, nextStep, breakdown }) {
 
 function QuickLinksPanel({ links, wide = false, className = "" }) {
   return (
-    <Panel title="Actions rapides" description="Va directement où tu veux." className={className}>
+    <Panel title="Actions rapides" description="Accédez directement à l'essentiel." className={className}>
       <ul className={`grid gap-3 ${wide ? "grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" : "grid-cols-2"}`}>
         {links.map(({ to, icon: Icon, title }) => (
           <li key={to}>
             <Link
               to={to}
-              className="group flex h-full flex-col items-start gap-3 rounded-xl bg-slate-50 p-3.5 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 dark:bg-white/5 dark:hover:bg-white/10"
+              className={`group flex h-full flex-col items-start gap-3 rounded-xl bg-slate-50 p-3.5 transition hover:-translate-y-0.5 hover:bg-[#16B8B1]/8 hover:shadow-sm dark:bg-white/5 dark:hover:bg-white/10 ${focusRing}`}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm transition group-hover:text-teal-600 dark:bg-[#131E47] dark:text-slate-400 dark:group-hover:text-teal-400">
-                <Icon size={16} strokeWidth={1.8} />
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-slate-500 shadow-sm transition group-hover:bg-[#16B8B1] group-hover:text-[#0B1F33] dark:bg-[#131E47] dark:text-slate-400">
+                <Icon size={16} strokeWidth={1.9} />
               </span>
-              <span className="flex w-full items-center justify-between gap-2 text-xs font-medium leading-tight text-slate-600 dark:text-slate-300">
+              <span className="flex w-full items-center justify-between gap-2 text-xs font-bold leading-tight text-slate-600 dark:text-slate-300">
                 {title}
-                <ArrowUpRight size={13} className="shrink-0 text-slate-300 transition group-hover:text-teal-600 dark:text-slate-600 dark:group-hover:text-teal-400" />
+                <ArrowUpRight size={13} className="shrink-0 text-slate-300 transition group-hover:text-[#16B8B1] dark:text-slate-600" />
               </span>
             </Link>
           </li>

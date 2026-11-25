@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  X, Loader2, AlertCircle, Check, BriefcaseBusiness, CalendarDays, MapPin, Sparkles,
+  X, Loader2, AlertCircle, Check, FileText, CalendarDays, MapPin, Tag,
   ChevronRight, ChevronLeft, Search, Laptop, Users, Plus, Minus, Clock, Zap, Wallet,
-  Rocket, Handshake,
+  Rocket, Handshake, Send,
 } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { cities } from "../../utils/cities"; // ✅ IMPORT DES VILLES
+import { cities } from "../../utils/cities";
 
 const STEPS = [
-  { label: "Le besoin", icon: BriefcaseBusiness },
-  { label: "Compétences", icon: Sparkles },
+  { label: "Le besoin", icon: FileText },
+  { label: "Compétences", icon: Tag },
   { label: "Conditions", icon: CalendarDays },
 ];
 
@@ -29,15 +29,16 @@ const LEVELS = [
 ];
 
 const inputCls =
-  "w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition " +
-  "focus:border-[#16B8B1] focus:bg-white focus:ring-2 focus:ring-[#16B8B1]/20 dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:focus:bg-[#0A1230]";
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition " +
+  "hover:border-slate-300 focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 " +
+  "dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:hover:border-white/20";
 
 const asArray = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 const normalize = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const fmt = (d) =>
   d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
-// ✅ FONCTION DE FORMATAGE POUR L'ARIARY (ESPACES)
+// Formatage pour l'Ariary (espaces)
 const formatMoney = (val) => {
   if (!val) return "";
   const numeric = String(val).replace(/\D/g, "");
@@ -119,7 +120,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
           country: r.country || "Madagascar",
           city: r.city || "",
           expires_at: r.expires_at?.slice(0, 10) || "",
-          // ✅ On formate les nombres venant du backend
+          // On formate les nombres venant du backend
           budget_min: r.budget_min ? formatMoney(r.budget_min) : "",
           budget_max: r.budget_max ? formatMoney(r.budget_max) : "",
           positions_count: r.positions_count || 1,
@@ -201,7 +202,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
 
     setSubmitting(true);
     try {
-      // ✅ On retire les espaces avant d'envoyer au backend
+      // On retire les espaces avant d'envoyer au backend
       const cleanBudgetMin = form.budget_min ? Number(String(form.budget_min).replace(/\s/g, "")) : null;
       const cleanBudgetMax = form.budget_max ? Number(String(form.budget_max).replace(/\s/g, "")) : null;
 
@@ -243,8 +244,8 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
 
   const isLast = step === STEPS.length - 1;
   const missionLabel = MISSION_TYPES.find((t) => t.value === form.mission_type)?.label || "Autre besoin";
-  
-  // ✅ Affichage du budget formaté dans l'aperçu
+
+  // Budget formaté dans l'aperçu
   const budgetText =
     form.budget_min !== "" && form.budget_max !== "" ? `${form.budget_min} – ${form.budget_max} Ar/jour`
     : form.budget_min !== "" ? `dès ${form.budget_min} Ar/jour`
@@ -261,22 +262,22 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
         aria-modal="true"
         aria-labelledby="resource-request-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-[#131E47]"
+        className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]"
       >
-        {/* ===== En-tête marine + progression ===== */}
-        <header className="relative shrink-0 overflow-hidden bg-[#0B1F33] px-5 pb-5 pt-5 text-white sm:px-7">
+        {/* ===== En-tête compact + progression ===== */}
+        <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#08192B] via-[#0B1F33] to-[#0F2F42] px-5 pb-4 pt-4 text-white sm:px-7">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#16B8B1]/20 blur-3xl" />
-          
-          <div className="relative flex items-start justify-between gap-4">
+
+          <div className="relative flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#16B8B1]">
-                <BriefcaseBusiness size={20} />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-[#16B8B1]">
+                <Search size={19} />
               </div>
               <div className="min-w-0">
-                <h2 id="resource-request-title" className="text-lg font-semibold tracking-tight sm:text-xl">
+                <h2 id="resource-request-title" className="truncate text-base font-bold tracking-tight sm:text-lg">
                   {isEdit ? "Modifier la demande" : "Trouver le bon talent"}
                 </h2>
-                <p className="mt-0.5 text-sm font-medium text-white/70">
+                <p className="truncate text-xs font-medium text-white/65">
                   Décrivez un besoin de compétences pour une mission.
                 </p>
               </div>
@@ -291,7 +292,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
             </button>
           </div>
 
-          <ol className="relative mt-5 grid grid-cols-3 gap-3">
+          <ol className="relative mt-4 grid grid-cols-3 gap-3">
             {STEPS.map((s, i) => {
               const done = i < step;
               const active = i === step;
@@ -305,12 +306,12 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                     aria-current={active ? "step" : undefined}
                     className="group w-full text-left focus:outline-none"
                   >
-                    <span className={`block h-1 rounded-full transition-all ${done || active ? "bg-[#16B8B1]" : "bg-white/20"}`} />
-                    <span className="mt-3 flex items-center gap-2">
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition ${active ? "bg-white text-[#0B1F33]" : done ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-white/10 text-white/70"}`}>
-                        {done ? <Check size={13} /> : i + 1}
+                    <span className={`block h-1 rounded-full transition-all ${done || active ? "bg-[#16B8B1]" : "bg-white/15"}`} />
+                    <span className="mt-2.5 flex items-center gap-2">
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${active ? "bg-white text-[#0B1F33]" : done ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-white/10 text-white/70"}`}>
+                        {done ? <Check size={13} strokeWidth={3} /> : i + 1}
                       </span>
-                      <span className={`truncate text-xs font-medium ${active ? "text-white" : "text-white/60 group-hover:text-white/90"}`}>{s.label}</span>
+                      <span className={`truncate text-xs font-semibold ${active ? "text-white" : "text-white/60 group-hover:text-white/90"}`}>{s.label}</span>
                       <Icon size={14} className="ml-auto hidden text-white/40 lg:block" />
                     </span>
                   </button>
@@ -324,7 +325,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
         <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[1fr_300px]">
           <main className="min-h-0 space-y-6 overflow-y-auto px-5 py-6 sm:px-7">
             {error && (
-              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
+              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-medium text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
                 <AlertCircle size={18} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -371,11 +372,11 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                     <SkillAutocomplete allSkills={allSkills} existingSkills={form.skills} onAdd={addSkill} />
 
                     {form.skills.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
                         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-white/5">
-                          <Sparkles size={22} />
+                          <Tag size={22} />
                         </div>
-                        <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Aucune compétence ajoutée</p>
+                        <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Aucune compétence ajoutée</p>
                         <p className="mt-1 text-xs text-slate-400">Recherchez une compétence ou créez-en une personnalisée.</p>
                       </div>
                     ) : (
@@ -384,11 +385,11 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                           <div key={`${s.skill_id ?? "custom"}-${idx}`} className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-[#0A1230]">
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-500/10"><Check size={15} /></span>
-                                <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{s.name}</span>
-                                {s.isCustom && <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-600">Personnalisée</span>}
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Check size={15} strokeWidth={3} /></span>
+                                <span className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{s.name}</span>
+                                {s.isCustom && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">Personnalisée</span>}
                               </div>
-                              <button type="button" aria-label={`Retirer ${s.name}`} onClick={() => removeSkill(idx)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><X size={15} /></button>
+                              <button type="button" aria-label={`Retirer ${s.name}`} onClick={() => removeSkill(idx)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><X size={15} /></button>
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100/80 p-1 sm:grid-cols-4 dark:bg-white/5">
                               {LEVELS.map((l) => (
@@ -397,9 +398,9 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                                   type="button"
                                   aria-pressed={s.min_level === l.value}
                                   onClick={() => setSkillLevel(idx, l.value)}
-                                  className={`rounded-md px-2 py-1.5 text-xs font-medium transition ${
+                                  className={`rounded-md px-2 py-1.5 text-xs font-semibold transition ${
                                     s.min_level === l.value
-                                      ? "bg-white text-slate-800 shadow-sm dark:bg-[#0B1F33] dark:text-white"
+                                      ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
                                       : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                                   }`}
                                 >
@@ -429,10 +430,10 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                     <Card>
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
-                          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Charge de travail</p>
+                          <p className="text-sm font-bold text-[#0B1F33] dark:text-slate-200">Charge de travail</p>
                           <p className="mt-0.5 text-xs text-slate-500">Part du temps consacrée à la mission</p>
                         </div>
-                        <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 dark:bg-white/10 dark:text-white">{form.workload_percent} %</span>
+                        <span className="rounded-lg bg-[#16B8B1]/10 px-3 py-1.5 text-sm font-bold text-[#0F9691] dark:text-[#16B8B1]">{form.workload_percent} %</span>
                       </div>
                       <input type="range" min="10" max="100" step="10" value={form.workload_percent} onChange={(e) => update("workload_percent", Number(e.target.value))} className="w-full accent-[#16B8B1]" />
                       <div className="mt-2 flex justify-between text-[10px] font-medium text-slate-400"><span>10 %</span><span>50 %</span><span>100 %</span></div>
@@ -443,13 +444,13 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                       role="switch"
                       aria-checked={form.remote}
                       onClick={() => update("remote", !form.remote)}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition ${
-                        form.remote ? "border-[#16B8B1] bg-teal-50/30 dark:bg-teal-500/5" : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-[#0A1230]"
+                      className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
+                        form.remote ? "border-[#16B8B1] bg-[#16B8B1]/5 dark:bg-[#16B8B1]/10" : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-[#0A1230]"
                       }`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${form.remote ? "bg-teal-100 text-teal-600 dark:bg-teal-500/20" : "bg-slate-100 text-slate-400 dark:bg-white/5"}`}><Laptop size={17} /></span>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${form.remote ? "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]" : "bg-slate-100 text-slate-400 dark:bg-white/5"}`}><Laptop size={17} /></span>
                       <span className="flex-1">
-                        <span className="block text-sm font-medium text-slate-700 dark:text-slate-200">Télétravail possible</span>
+                        <span className="block text-sm font-semibold text-[#0B1F33] dark:text-slate-200">Télétravail possible</span>
                         <span className="mt-0.5 block text-xs text-slate-500">Le talent pourra travailler à distance.</span>
                       </span>
                       <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${form.remote ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-slate-600"}`}>
@@ -464,7 +465,6 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                       <Field label="Ville">
                         <div className="relative">
                           <MapPin size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                          {/* ✅ Ajout de la liste des villes */}
                           <input
                             list="cities-list-request"
                             value={form.city}
@@ -481,15 +481,15 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                       </Field>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 dark:border-white/10 dark:bg-white/5">
-                      <p className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
-                        <Wallet size={17} className="text-slate-400" /> Budget journalier <span className="text-xs font-normal text-slate-400">(optionnel)</span>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 dark:border-white/10 dark:bg-white/5">
+                      <p className="flex items-center gap-2 text-sm font-bold text-[#0B1F33] dark:text-slate-200">
+                        <Wallet size={17} className="text-[#16B8B1]" /> Budget journalier <span className="text-xs font-normal text-slate-400">(optionnel)</span>
                       </p>
                       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        {/* ✅ Modification pour l'Ariary + Formatage */}
                         <Field label="Minimum (Ar / jour)">
                           <input
                             type="text"
+                            inputMode="numeric"
                             value={form.budget_min}
                             onChange={(e) => update("budget_min", formatMoney(e.target.value))}
                             placeholder="300 000"
@@ -499,6 +499,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                         <Field label="Maximum (Ar / jour)">
                           <input
                             type="text"
+                            inputMode="numeric"
                             value={form.budget_max}
                             onChange={(e) => update("budget_max", formatMoney(e.target.value))}
                             placeholder="500 000"
@@ -510,11 +511,11 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <Card>
-                        <p className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200"><Users size={17} className="text-slate-400" /> Nombre de postes</p>
+                        <p className="flex items-center gap-2 text-sm font-bold text-[#0B1F33] dark:text-slate-200"><Users size={17} className="text-[#16B8B1]" /> Nombre de postes</p>
                         <div className="mt-3 flex items-center gap-3">
-                          <button type="button" aria-label="Diminuer" onClick={() => update("positions_count", Math.max(1, Number(form.positions_count) - 1))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-white/10 dark:text-slate-400"><Minus size={15} /></button>
-                          <span className="min-w-8 text-center text-lg font-semibold text-slate-700 dark:text-white">{form.positions_count}</span>
-                          <button type="button" aria-label="Augmenter" onClick={() => update("positions_count", Math.min(50, Number(form.positions_count) + 1))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-700 dark:border-white/10 dark:text-slate-400"><Plus size={15} /></button>
+                          <button type="button" aria-label="Diminuer" onClick={() => update("positions_count", Math.max(1, Number(form.positions_count) - 1))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:text-slate-400"><Minus size={15} /></button>
+                          <span className="min-w-8 text-center text-lg font-bold text-[#0B1F33] dark:text-white">{form.positions_count}</span>
+                          <button type="button" aria-label="Augmenter" onClick={() => update("positions_count", Math.min(50, Number(form.positions_count) + 1))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:text-slate-400"><Plus size={15} /></button>
                         </div>
                       </Card>
 
@@ -532,36 +533,35 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
           </main>
 
           {/* ===== Aperçu en direct ===== */}
-          <aside className="hidden min-h-0 border-l border-slate-100 bg-slate-50/50 p-5 lg:block lg:overflow-y-auto dark:border-white/10 dark:bg-white/5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Aperçu de la demande</p>
+          <aside className="hidden min-h-0 border-l border-slate-100 bg-slate-50/60 p-5 lg:block lg:overflow-y-auto dark:border-white/10 dark:bg-white/5">
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Aperçu de la demande</p>
 
             <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#131E47]">
-              <div className={`h-1 ${form.urgency === "urgent" ? "bg-rose-400" : "bg-[#16B8B1]"}`} />
-              <div className="space-y-3 p-4">
+              <div className={`space-y-3 border-l-4 p-4 ${form.urgency === "urgent" ? "border-rose-400" : "border-[#16B8B1]"}`}>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">Demande de talent</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-white/5 dark:text-slate-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-slate-300" /> Brouillon
+                  <span className="rounded-md bg-[#0B1F33] px-2 py-1 text-[10px] font-bold text-white">Demande de talent</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/5 dark:text-slate-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400" /> Brouillon
                   </span>
                   {form.urgency === "urgent" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"><Zap size={10} /> Urgente</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400"><Zap size={10} /> Urgente</span>
                   )}
                 </div>
 
-                <h4 className={`break-words text-sm font-semibold leading-5 ${form.title ? "text-slate-800 dark:text-white" : "text-slate-300 dark:text-slate-600"}`}>
+                <h4 className={`break-words text-sm font-bold leading-5 ${form.title ? "text-[#0B1F33] dark:text-white" : "text-slate-300 dark:text-slate-600"}`}>
                   {form.title || "Titre de la demande"}
                 </h4>
 
                 {form.description && <p className="line-clamp-3 text-xs leading-5 text-slate-500">{form.description}</p>}
 
-                <span className="inline-block rounded bg-teal-50 px-2 py-0.5 text-[10px] font-medium text-teal-600 dark:bg-teal-500/10 dark:text-teal-400">{missionLabel}</span>
+                <span className="inline-block rounded-md bg-[#16B8B1]/10 px-2 py-1 text-[10px] font-bold text-[#0F9691] dark:text-[#16B8B1]">{missionLabel}</span>
 
                 {form.skills.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {form.skills.slice(0, 5).map((s, i) => (
-                      <span key={`${s.name}-${i}`} className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">{s.name}</span>
+                      <span key={`${s.name}-${i}`} className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">{s.name}</span>
                     ))}
-                    {form.skills.length > 5 && <span className="text-[10px] text-slate-400">+{form.skills.length - 5}</span>}
+                    {form.skills.length > 5 && <span className="text-[10px] font-medium text-slate-400">+{form.skills.length - 5}</span>}
                   </div>
                 )}
 
@@ -571,10 +571,11 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                   <Row label="Charge" value={`${form.workload_percent} %`} />
                   <Row label="Postes" value={form.positions_count} />
                   <Row label="Lieu" value={[form.city, form.country].filter(Boolean).join(", ")} />
+                  <Row label="Télétravail" value={form.remote ? "Possible" : "Non"} />
                 </dl>
 
                 {budgetText && (
-                  <div className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-700 dark:bg-teal-500/10 dark:text-teal-400">{budgetText}</div>
+                  <div className="rounded-lg bg-[#16B8B1]/10 px-3 py-2 text-xs font-bold text-[#0F9691] dark:text-[#16B8B1]">{budgetText}</div>
                 )}
               </div>
             </div>
@@ -582,29 +583,29 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
         </div>
 
         {/* ===== Pied ===== */}
-        <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:px-7 dark:border-white/10 dark:bg-[#131E47]">
+        <footer className="flex items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3.5 sm:px-7 dark:border-white/10 dark:bg-[#131E47]">
           <button
             type="button"
             onClick={() => goTo(Math.max(0, step - 1))}
             disabled={step === 0 || submitting || loadingRequest}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:invisible dark:hover:bg-white/5"
+            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:invisible dark:hover:bg-white/5"
           >
             <ChevronLeft size={16} /> Retour
           </button>
 
           <div className="flex flex-1 justify-end gap-2">
-            <button type="button" onClick={onClose} className="hidden rounded-lg px-4 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 sm:block dark:hover:bg-white/5">Annuler</button>
+            <button type="button" onClick={onClose} className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 sm:block dark:hover:bg-white/5">Annuler</button>
             {!isLast ? (
-              <button type="button" onClick={goNext} disabled={loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B1F33] px-5 py-2 text-sm font-medium text-white transition hover:bg-[#163650] disabled:opacity-50 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#0F9691]">
+              <button type="button" onClick={goNext} disabled={loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B1F33] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#163650] disabled:opacity-50 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#0F9691]">
                 Continuer <ChevronRight size={16} />
               </button>
             ) : (
               <>
-                <button type="button" onClick={() => submit("draft")} disabled={submitting || loadingRequest} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300">
+                <button type="button" onClick={() => submit("draft")} disabled={submitting || loadingRequest} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300">
                   Brouillon
                 </button>
-                <button type="button" onClick={() => submit("published")} disabled={submitting || loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#16B8B1] px-5 py-2 text-sm font-medium text-[#0B1F33] shadow-sm transition hover:bg-[#0F9691] hover:text-white disabled:opacity-50">
-                
+                <button type="button" onClick={() => submit("published")} disabled={submitting || loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#16B8B1] px-5 py-2 text-sm font-bold text-[#0B1F33] shadow-sm transition hover:bg-[#0F9691] hover:text-white disabled:opacity-50">
+                  {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                   {submitting ? "Publication…" : "Publier la demande"}
                 </button>
               </>
@@ -679,25 +680,25 @@ function SkillAutocomplete({ allSkills, existingSkills, onAdd }) {
             placeholder="Ex. Laravel, React, UX design…"
             className={`${inputCls} pl-10 pr-28`}
           />
-          <button type="button" onClick={handleSubmit} disabled={!query.trim()} className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200 disabled:opacity-50 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20">
+          <button type="button" onClick={handleSubmit} disabled={!query.trim()} className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-md bg-[#16B8B1]/10 px-2.5 py-1.5 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20 disabled:opacity-50 dark:text-[#16B8B1]">
             <Plus size={13} /> Ajouter
           </button>
         </div>
       </Field>
 
       {showSuggestions && cleanQuery && (
-        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-white/10 dark:bg-[#131E47]">
+        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-[#131E47]">
           {suggestions.length === 0 ? (
             <button type="button" onClick={handleSubmit} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-white/5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10"><Plus size={15} /></span>
               <span className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">Créer <strong>« {query.trim()} »</strong></span>
-              <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">Personnalisée</span>
+              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">Personnalisée</span>
             </button>
           ) : (
             <>
               {suggestions.map((skill) => (
-                <button key={skill.id} type="button" onClick={() => { onAdd({ id: skill.id, name: skill.name }); reset(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-slate-600 transition hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-500/10"><Plus size={15} /></span>
+                <button key={skill.id} type="button" onClick={() => { onAdd({ id: skill.id, name: skill.name }); reset(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-600 transition hover:bg-[#16B8B1]/10 dark:text-slate-300 dark:hover:bg-white/5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Plus size={15} /></span>
                   {skill.name}
                 </button>
               ))}
@@ -722,7 +723,7 @@ function StepBlock({ title, text, children }) {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-base font-semibold tracking-tight text-slate-800 dark:text-white">{title}</h3>
+        <h3 className="text-base font-bold tracking-tight text-[#0B1F33] dark:text-white">{title}</h3>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{text}</p>
       </div>
       <div className="space-y-5">{children}</div>
@@ -733,7 +734,7 @@ function StepBlock({ title, text, children }) {
 function Field({ label, children }) {
   return (
     <div className="w-full min-w-0">
-      <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-400">{label}</label>
+      <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</label>
       {children}
     </div>
   );
@@ -750,24 +751,24 @@ function ChoiceCard({ active, onClick, label, hint, icon: Icon, tone }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+      className={`relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
         active
-          ? rose ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10" : "border-[#16B8B1] bg-teal-50/30 dark:border-teal-500/30 dark:bg-teal-500/10"
+          ? rose ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10" : "border-[#16B8B1] bg-[#16B8B1]/5 dark:bg-[#16B8B1]/10"
           : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-[#0A1230] dark:hover:border-white/20"
       }`}
     >
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
-        active ? (rose ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20" : "bg-teal-100 text-teal-600 dark:bg-teal-500/20") : "bg-slate-50 text-slate-400 dark:bg-white/5"
+        active ? (rose ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20" : "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]") : "bg-slate-100 text-slate-400 dark:bg-white/5"
       }`}>
         <Icon size={17} />
       </span>
-      <span className="min-w-0">
-        <span className={`block text-sm font-medium ${active ? "text-slate-800 dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{label}</span>
+      <span className="min-w-0 pr-5">
+        <span className={`block text-sm font-semibold ${active ? "text-[#0B1F33] dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{label}</span>
         <span className="mt-0.5 block text-xs text-slate-400">{hint}</span>
       </span>
       {active && (
-        <span className={`absolute right-3 top-3 flex h-4 w-4 items-center justify-center rounded-full ${rose ? "bg-rose-400 text-white" : "bg-teal-400 text-white"}`}>
-          <Check size={10} />
+        <span className={`absolute right-3 top-3 flex h-4 w-4 items-center justify-center rounded-full text-white ${rose ? "bg-rose-400" : "bg-[#16B8B1]"}`}>
+          <Check size={10} strokeWidth={3} />
         </span>
       )}
     </button>
@@ -778,7 +779,7 @@ function Row({ label, value }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-slate-400">{label}</dt>
-      <dd className="truncate font-medium text-slate-600 dark:text-slate-300">{value || "—"}</dd>
+      <dd className="truncate font-semibold text-slate-700 dark:text-slate-200">{value || "—"}</dd>
     </div>
   );
 }

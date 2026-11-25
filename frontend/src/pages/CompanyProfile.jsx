@@ -1,9 +1,13 @@
+/* Emplacement : src/pages/CompanyProfile.jsx
+ * Refonte design uniquement : mêmes appels API, mêmes données, même logique.
+ * Police : Plus Jakarta Sans · Palette : #0B2235 / #163650 / #16B8B1 / #3478E8
+ * Messages : succès en écran plein écran, erreurs et confirmations en modale (plus de toast). */
+
 import React, { useEffect, useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AppShell from "../components/layout/AppShell";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
 import { countries } from "../utils/countries";
 import { cities } from "../utils/cities";
 import { CONTRACTS, formatDate } from "../utils/contracts";
@@ -16,10 +20,10 @@ import CompanyUniversityRequests from "../components/university/CompanyUniversit
 import {
   Building2, MapPin, Globe, Phone, Users, Edit, Camera, X, Plus,
   Trash2, CheckCircle, AlertCircle, Loader2, Save, Building,
-  Link2, Briefcase, ShieldCheck, TrendingUp, Search, Mail, ArrowRight, ArrowUpRight,
-  Layers, Star, Calendar, FileText, Home, Clock, Heart, Badge,
+  Link2, ShieldCheck, Search, Mail, ArrowRight, ArrowUpRight,
+  Layers, Star, Calendar, FileText, Clock, Heart, Badge,
   MessageCircle, Send, Zap, Euro, Quote, UserPlus, BadgeCheck, RefreshCw,
-  LayoutGrid, Flame, GraduationCap, RotateCcw, Rocket, Repeat,
+  LayoutGrid, Flame, GraduationCap, RotateCcw, Repeat,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
@@ -36,8 +40,8 @@ const COMPANY_SIZES = [
 ];
 
 const OFFER_TYPE_OPTIONS = [
-  { value: "internship", label: "Stage", hint: "Durée déterminée", icon: GraduationCap, color: "bg-[#0B1F33]" },
-  { value: "apprenticeship", label: "Alternance", hint: "Rythme école / entreprise", icon: RotateCcw, color: "bg-[#16324F]" },
+  { value: "internship", label: "Stage", hint: "Durée déterminée", icon: GraduationCap, color: "bg-[#0B2235]" },
+  { value: "apprenticeship", label: "Alternance", hint: "Rythme école / entreprise", icon: RotateCcw, color: "bg-[#163650]" },
   { value: "fixed_term", label: "CDD", hint: "Durée déterminée", icon: Calendar, color: "bg-[#0F9691]" },
   { value: "permanent", label: "Recrutement permanent", hint: "CDI · sans date de fin", icon: ShieldCheck, color: "bg-[#16B8B1]" },
 ];
@@ -52,7 +56,7 @@ const CONTRACT_GROUPS = [
   { id: "interns", label: "Stagiaires", types: ["internship"], icon: GraduationCap },
   { id: "apprentices", label: "Alternants", types: ["apprenticeship"], icon: RotateCcw },
   { id: "fixed", label: "Salariés CDD", types: ["fixed_term"], icon: Calendar },
-  { id: "permanent", label: "Salariés permanents (CDI)", types: ["permanent"], icon: ShieldCheck }, 
+  { id: "permanent", label: "Salariés permanents (CDI)", types: ["permanent"], icon: ShieldCheck },
 ];
 
 const DEFAULT_MONTHS = { internship: 3, apprenticeship: 12, fixed_term: 6 };
@@ -118,11 +122,6 @@ const workDays = (a, b) => {
   return n;
 };
 
-const TABS = [
-  { id: "profile", label: "Mon entreprise", hint: "Vitrine & suivi", icon: Building2 },
-  { id: "home", label: "Actualité", hint: "Fil du réseau", icon: LayoutGrid },
-];
-
 const EMPTY_FORM = {
   name: "", description: "", industry: "", country: "Madagascar", city: "",
   website: "", address: "", phone: "", size: "", latitude: "", longitude: "",
@@ -131,10 +130,10 @@ const EMPTY_FORM = {
 const API_BASE = "http://localhost:8001";
 
 const inputCls =
-  "w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 transition focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8B1]/20 dark:border-white/10 dark:bg-[#0A1230] dark:text-white";
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 placeholder:text-slate-400 transition focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8B1]/20 dark:border-white/10 dark:bg-[#0A1230] dark:text-white";
 
 const card =
-  "rounded-xl border border-slate-200/60 bg-white shadow-sm dark:border-white/10 dark:bg-[#131E47]";
+  "rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(11,34,53,0.04)] dark:border-white/10 dark:bg-[#131E47]";
 
 /* -------------------------------------------------------------------------- */
 /*                                  HELPERS                                   */
@@ -143,9 +142,9 @@ const card =
 function buildImageUrl(pathOrUrl, fallback = null) {
   if (!pathOrUrl) return fallback;
   if (pathOrUrl.startsWith("http")) return pathOrUrl;
-  
+
   const cleanPath = pathOrUrl.startsWith("/") ? pathOrUrl.slice(1) : pathOrUrl;
-  
+
   if (cleanPath.startsWith("storage/")) {
     return `${API_BASE}/${cleanPath}`;
   }
@@ -231,11 +230,134 @@ function buildActivities(myOffers = [], myProposals = []) {
 }
 
 const TONES = {
-  positive: "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400",
-  info: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300",
+  positive: "bg-teal-50 text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]",
+  info: "bg-blue-50 text-[#3478E8] dark:bg-[#3478E8]/10 dark:text-blue-300",
   danger: "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400",
   neutral: "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400",
 };
+
+/* -------------------------------------------------------------------------- */
+/*          RETOURS UTILISATEUR : succès plein écran, erreur, confirmation     */
+/* -------------------------------------------------------------------------- */
+
+let feedbackHost = null;
+
+/* Même signature que l'ancien toast : showToast(message, "success" | "error" | "info") */
+const showToast = (message, type = "success") => {
+  if (feedbackHost) feedbackHost.notify(message, type);
+};
+
+const askConfirm = (opts) =>
+  feedbackHost ? feedbackHost.confirm(opts) : Promise.resolve(window.confirm(opts.title));
+
+function SuccessOverlay({ title, text, onClose, actionLabel, busyLabel }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="ts-root ts-fade fixed inset-0 z-[10000] flex items-center justify-center bg-[#0B2235]/95 p-6 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div className="ts-pop flex w-full max-w-md flex-col items-center text-center" onClick={(e) => e.stopPropagation()}>
+        <div className="relative flex h-28 w-28 items-center justify-center">
+          <span className="ts-ring absolute inset-0 rounded-full bg-[#16B8B1]/25" />
+          <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B2235]">
+            <svg viewBox="0 0 24 24" className="h-11 w-11" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="ts-check" d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+        </div>
+
+        <h2 className="mt-8 text-2xl font-bold tracking-tight text-white">{title}</h2>
+        {text && <p className="mt-3 max-w-sm text-sm font-medium leading-6 text-slate-300">{text}</p>}
+
+        {actionLabel && onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-9 inline-flex h-11 min-w-[200px] items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-6 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95"
+          >
+            {actionLabel} <ArrowRight size={15} />
+          </button>
+        )}
+
+        {busyLabel && (
+          <div className="mt-8 flex items-center gap-2 text-sm font-medium text-[#16B8B1]">
+            <Loader2 size={16} className="animate-spin" /> {busyLabel}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DialogBox({ tone = "error", title, text, children, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const toneCls = {
+    error: "bg-rose-50 text-rose-500 dark:bg-rose-500/10",
+    warn: "bg-amber-50 text-amber-500 dark:bg-amber-400/10",
+    info: "bg-blue-50 text-[#3478E8] dark:bg-[#3478E8]/10",
+  }[tone];
+
+  return (
+    <div className="ts-root ts-fade fixed inset-0 z-[10050] flex items-center justify-center bg-[#0B2235]/70 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div role="dialog" aria-modal="true" className="ts-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-col items-center px-6 pb-2 pt-8 text-center">
+          <span className={`flex h-14 w-14 items-center justify-center rounded-full ${toneCls}`}><AlertCircle size={26} /></span>
+          <h3 className="mt-4 text-[16px] font-bold text-[#0B2235] dark:text-white">{title}</h3>
+          {text && <p className="mt-2 text-[13px] font-medium leading-6 text-slate-500 dark:text-slate-400">{text}</p>}
+        </div>
+        <div className="flex gap-2 px-6 pb-6 pt-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function FeedbackHost() {
+  const [notice, setNotice] = useState(null);
+  const [ask, setAsk] = useState(null);
+
+  useEffect(() => {
+    feedbackHost = {
+      notify: (message, type) => setNotice({ message, type, id: Date.now() + Math.random() }),
+      confirm: (opts) => new Promise((resolve) => setAsk({ ...opts, resolve })),
+    };
+    return () => { feedbackHost = null; };
+  }, []);
+
+  useEffect(() => {
+    if (notice?.type !== "success") return undefined;
+    const t = setTimeout(() => setNotice(null), 2600);
+    return () => clearTimeout(t);
+  }, [notice?.id]);
+
+  const closeNotice = () => setNotice(null);
+  const answer = (v) => { ask?.resolve(v); setAsk(null); };
+
+  return (
+    <>
+      {notice?.type === "success" && <SuccessOverlay title={notice.message} onClose={closeNotice} actionLabel="Continuer" />}
+
+      {notice && notice.type !== "success" && (
+        <DialogBox tone={notice.type === "info" ? "info" : "error"} title={notice.type === "info" ? "Information" : "Action impossible"} text={notice.message} onClose={closeNotice}>
+          <button type="button" onClick={closeNotice} className="h-10 flex-1 rounded-xl bg-[#0B2235] text-[12px] font-bold text-white transition hover:bg-[#163650] active:scale-95 dark:bg-[#16B8B1] dark:text-[#0B2235]">Fermer</button>
+        </DialogBox>
+      )}
+
+      {ask && (
+        <DialogBox tone="warn" title={ask.title} text={ask.text} onClose={() => answer(false)}>
+          <button type="button" onClick={() => answer(false)} className="h-10 flex-1 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300">Annuler</button>
+          <button type="button" onClick={() => answer(true)} className="h-10 flex-1 rounded-xl bg-rose-500 text-[12px] font-bold text-white transition hover:bg-rose-600 active:scale-95">{ask.confirmLabel || "Confirmer"}</button>
+        </DialogBox>
+      )}
+    </>
+  );
+}
 
 /* -------------------------------------------------------------------------- */
 /*                           PETITS COMPOSANTS UI                             */
@@ -244,13 +366,14 @@ const TONES = {
 function Field({ label, icon: Icon, children }) {
   return (
     <div>
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-        {Icon && <Icon size={12} className="text-teal-500" />} {label}
+      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+        {Icon && <Icon size={12} className="text-[#16B8B1]" />} {label}
       </label>
       {children}
     </div>
   );
 }
+
 function Avatar({ path, name, size = "md", rounded = "full" }) {
   const sizes = {
     xs: "h-7 w-7 text-[10px]",
@@ -261,13 +384,13 @@ function Avatar({ path, name, size = "md", rounded = "full" }) {
   };
   const roundedCls = rounded === "full" ? "rounded-full" : "rounded-xl";
   const initials = (name || "?").split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
-  
+
   const [error, setError] = useState(false);
   useEffect(() => setError(false), [path]);
 
   if (!path || error) {
     return (
-      <div className={`${sizes[size]} ${roundedCls} flex shrink-0 items-center justify-center bg-[#16B8B1] font-medium text-[#0B1F33]`}>
+      <div className={`${sizes[size]} ${roundedCls} flex shrink-0 items-center justify-center bg-[#16B8B1] font-bold text-[#0B2235]`}>
         {initials}
       </div>
     );
@@ -278,10 +401,11 @@ function Avatar({ path, name, size = "md", rounded = "full" }) {
       src={buildImageUrl(path)}
       alt={name}
       onError={() => setError(true)}
-      className={`${sizes[size]} shrink-0 ${roundedCls} border border-slate-200 bg-white object-cover`}
+      className={`${sizes[size]} shrink-0 ${roundedCls} border border-slate-200 bg-white object-cover dark:border-white/10`}
     />
   );
 }
+
 function ProgressRing({ value }) {
   const r = 30;
   const c = 2 * Math.PI * r;
@@ -295,7 +419,7 @@ function ProgressRing({ value }) {
           style={{ transition: "stroke-dashoffset .9s cubic-bezier(.16,1,.3,1)" }}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-base font-semibold text-slate-700 dark:text-white">{value}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-base font-bold text-[#0B2235] dark:text-white">{value}%</span>
     </div>
   );
 }
@@ -304,25 +428,24 @@ function MiniStat({ value, label }) {
   const n = useCountUp(value, 700);
   return (
     <div>
-      <p className="text-lg font-semibold tabular-nums text-slate-700 dark:text-white">{n}</p>
+      <p className="text-lg font-bold tabular-nums text-[#0B2235] dark:text-white">{n}</p>
       <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   );
 }
 
-function StatTile({ icon: Icon, value, label, tone, onClick, suffix = "" }) {
+/* Accès rapide compact (remplace les grandes tuiles de statistiques) */
+function QuickStat({ value, label, onClick, suffix = "" }) {
   const n = useCountUp(value, 800);
-  const tones = {
-    navy: "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200",
-    teal: "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400",
-    blue: "bg-blue-50 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400",
-    amber: "bg-amber-50 text-amber-500 dark:bg-amber-500/10 dark:text-amber-400",
-  };
   return (
-    <button onClick={onClick} className={`${card} group relative overflow-hidden p-4 text-left transition duration-300 hover:-translate-y-1.5 hover:shadow-md active:scale-95`}>
-      <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${tones[tone] || tones.navy} shadow-sm transition group-hover:rotate-6`}><Icon size={18} /></span>
-      <p className="mt-3 text-2xl font-semibold leading-none tabular-nums text-slate-700 dark:text-white">{n}{suffix}</p>
-      <p className="mt-1.5 flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}<ArrowUpRight size={13} className="opacity-0 transition group-hover:opacity-100" /></p>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${card} group flex items-center gap-3 px-4 py-3 text-left transition duration-200 hover:border-[#16B8B1]/50 hover:shadow-[0_10px_24px_-14px_rgba(11,34,53,0.3)] active:scale-[0.98]`}
+    >
+      <span className="text-xl font-bold tabular-nums leading-none text-[#0B2235] dark:text-white">{n}{suffix}</span>
+      <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
+      <ArrowUpRight size={13} className="shrink-0 text-slate-300 transition group-hover:text-[#16B8B1]" />
     </button>
   );
 }
@@ -330,7 +453,7 @@ function StatTile({ icon: Icon, value, label, tone, onClick, suffix = "" }) {
 function FeedSkeleton() {
   return (
     <div className="space-y-5">
-      {[0, 1, 2].map((i) => <div key={i} className="ts-skel h-56 rounded-xl" style={{ animationDelay: `${i * 120}ms` }} />)}
+      {[0, 1, 2].map((i) => <div key={i} className="ts-skel h-56 rounded-2xl" style={{ animationDelay: `${i * 120}ms` }} />)}
     </div>
   );
 }
@@ -353,21 +476,23 @@ function ModalShell({ icon: Icon = Plus, title, subtitle, onClose, children, foo
 
   return (
     <div
-      className="ts-fade fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md"
+      className="ts-root ts-fade fixed inset-0 z-[9999] flex items-center justify-center bg-[#0B2235]/60 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className={`ts-pop flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-[#131E47]`}
+        role="dialog"
+        aria-modal="true"
+        className={`ts-pop flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex items-center gap-3.5 overflow-hidden bg-[#0B1F33] px-6 py-5">
-          <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/20 blur-2xl" />
-          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#16B8B1] backdrop-blur">
+        <div className="relative flex items-center gap-3.5 overflow-hidden bg-gradient-to-br from-[#0B2235] to-[#163650] px-6 py-5">
+          <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/25 blur-2xl" />
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#16B8B1] backdrop-blur">
             <Icon size={20} />
           </span>
           <div className="relative min-w-0 flex-1">
-            <h2 className="truncate text-lg font-semibold tracking-tight text-white">{title}</h2>
-            {subtitle && <p className="mt-0.5 truncate text-[11px] text-white/70">{subtitle}</p>}
+            <h2 className="truncate text-lg font-bold tracking-tight text-white">{title}</h2>
+            {subtitle && <p className="mt-0.5 truncate text-[11px] font-medium text-white/70">{subtitle}</p>}
           </div>
           <button
             type="button"
@@ -398,7 +523,7 @@ function ModalFooter({ onClose, formId, onSubmit, saving, disabled, label = "Enr
       <button
         type="button"
         onClick={onClose}
-        className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/5"
+        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/5"
       >
         {cancelLabel}
       </button>
@@ -408,7 +533,7 @@ function ModalFooter({ onClose, formId, onSubmit, saving, disabled, label = "Enr
           form={formId}
           onClick={onSubmit}
           disabled={saving || disabled}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#16B8B1] px-5 py-2 text-xs font-medium text-[#0B1F33] shadow-sm transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2 text-xs font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95 disabled:opacity-50"
         >
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}
           {label}
@@ -421,7 +546,7 @@ function ModalFooter({ onClose, formId, onSubmit, saving, disabled, label = "Enr
 function ErrorBox({ children }) {
   if (!children) return null;
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
+    <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
       <AlertCircle size={14} className="mt-0.5 shrink-0" />
       {children}
     </div>
@@ -431,7 +556,7 @@ function ErrorBox({ children }) {
 function PhotoPicker({ preview, onPick, label }) {
   const ref = useRef(null);
   return (
-    <div className="flex items-center gap-4 rounded-lg border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
+    <div className="flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
       <div className="group relative cursor-pointer" onClick={() => ref.current?.click()}>
         {preview ? (
           <img src={preview} alt="aperçu" className="h-16 w-16 rounded-full border-2 border-white object-cover shadow" />
@@ -440,13 +565,13 @@ function PhotoPicker({ preview, onPick, label }) {
             <Camera size={20} />
           </div>
         )}
-        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/50 opacity-0 transition group-hover:opacity-100">
-          <span className="text-[9px] font-medium text-white">Changer</span>
+        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0B2235]/55 opacity-0 transition group-hover:opacity-100">
+          <span className="text-[9px] font-semibold text-white">Changer</span>
         </div>
         <input ref={ref} type="file" accept="image/*" className="hidden" onChange={onPick} />
       </div>
       <div>
-        <p className="text-sm font-medium text-slate-700 dark:text-white">{label}</p>
+        <p className="text-sm font-semibold text-slate-700 dark:text-white">{label}</p>
         <p className="text-xs text-slate-400">Optionnel · 2 Mo maximum</p>
       </div>
     </div>
@@ -456,22 +581,22 @@ function PhotoPicker({ preview, onPick, label }) {
 function AccountFound({ user }) {
   if (!user) return null;
   return (
-    <div className="mt-2 flex items-center gap-2.5 rounded-lg border border-teal-200/50 bg-teal-50/50 p-2.5 dark:bg-teal-500/10">
-      <CheckCircle size={16} className="shrink-0 text-teal-500" />
-      <p className="truncate text-xs font-medium text-teal-600 dark:text-teal-400">Compte trouvé : {user.name}</p>
+    <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-teal-200/60 bg-teal-50/60 p-2.5 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10">
+      <CheckCircle size={16} className="shrink-0 text-[#16B8B1]" />
+      <p className="truncate text-xs font-semibold text-teal-700 dark:text-[#16B8B1]">Compte trouvé : {user.name}</p>
     </div>
   );
 }
 
 function DetailRow({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-teal-500 shadow-sm dark:bg-white/10 dark:text-teal-400">
+    <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#16B8B1] shadow-sm dark:bg-white/10">
         <Icon size={15} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium text-slate-400">{label}</p>
-        <p className="mt-0.5 truncate text-sm font-medium text-slate-700 dark:text-white">{value}</p>
+        <p className="mt-0.5 truncate text-sm font-semibold text-slate-700 dark:text-white">{value}</p>
       </div>
     </div>
   );
@@ -496,10 +621,10 @@ function CompanyActivityTracker({ activities, onOpen }) {
     <section className={`${card} overflow-hidden`}>
       <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
         <div>
-          <h2 className="text-base font-semibold text-slate-800 dark:text-white">Suivi de votre activité</h2>
-          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Missions et publications issues de vos données.</p>
+          <h2 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Suivi de votre activité</h2>
+          <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">Missions et publications issues de vos données.</p>
         </div>
-        <div className="flex gap-1 overflow-x-auto rounded-lg bg-slate-50 p-1 dark:bg-white/5" role="tablist">
+        <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100/80 p-1 dark:bg-white/5" role="tablist">
           {filters.map((item) => (
             <button
               key={item.id}
@@ -507,10 +632,10 @@ function CompanyActivityTracker({ activities, onOpen }) {
               role="tab"
               aria-selected={filter === item.id}
               onClick={() => setFilter(item.id)}
-              className={`shrink-0 rounded-md px-3.5 py-1.5 text-[11px] font-medium transition active:scale-95 ${
+              className={`shrink-0 rounded-lg px-3.5 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
                 filter === item.id
-                  ? "bg-white text-slate-800 shadow-sm dark:bg-white/10 dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                  ? "bg-[#0B2235] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B2235]"
+                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
               {item.label}
@@ -521,33 +646,33 @@ function CompanyActivityTracker({ activities, onOpen }) {
 
       {filtered.length === 0 ? (
         <div className="px-5 py-10 text-center">
-          <span className="ts-float mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-50 text-slate-400 dark:bg-white/5 dark:text-slate-500"><Clock size={22} /></span>
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Aucune activité pour le moment</p>
+          <span className="ts-float mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 text-slate-400 dark:bg-white/5 dark:text-slate-500"><Clock size={22} /></span>
+          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Aucune activité pour le moment</p>
           <p className="mt-1 text-xs text-slate-400">Les nouveaux éléments apparaîtront ici.</p>
         </div>
       ) : (
         <ol className="relative px-5 py-4">
           <span className="absolute bottom-6 left-[34px] top-6 w-px bg-slate-100 dark:bg-white/5" />
           {filtered.slice(0, 8).map((a, i) => (
-            <li key={a.id} className="relative" style={{ animationDelay: `${i * 50}ms` }}>
+            <li key={a.id} className="ts-rise relative" style={{ animationDelay: `${i * 50}ms` }}>
               <button
                 type="button"
                 onClick={() => onOpen(a)}
-                className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/5"
+                className="group flex w-full items-start gap-4 rounded-xl p-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/5"
               >
-                <span className={`relative z-10 mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${a.type === "mission" ? "bg-teal-400" : "bg-slate-400"}`} />
+                <span className={`relative z-10 mt-1 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-white dark:ring-[#131E47] ${a.type === "mission" ? "bg-[#16B8B1]" : "bg-[#3478E8]"}`} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 text-[10px]">
-                    <span className={`font-semibold uppercase tracking-wider ${a.type === "mission" ? "text-teal-600 dark:text-teal-400" : "text-slate-600 dark:text-slate-300"}`}>
+                    <span className={`font-bold ${a.type === "mission" ? "text-teal-600 dark:text-[#16B8B1]" : "text-[#3478E8] dark:text-blue-300"}`}>
                       {a.type === "mission" ? "Mission" : "Publication"}
                     </span>
-                    {a.subtitle && <span className="truncate text-slate-500 dark:text-slate-400">· {a.subtitle}</span>}
+                    {a.subtitle && <span className="truncate font-medium text-slate-500 dark:text-slate-400">{a.subtitle}</span>}
                   </div>
-                  <h3 className="mt-0.5 truncate text-sm font-medium text-slate-700 transition group-hover:text-teal-600 dark:text-slate-200 dark:group-hover:text-teal-400">{a.title}</h3>
+                  <h3 className="mt-0.5 truncate text-sm font-semibold text-slate-700 transition group-hover:text-[#0F9691] dark:text-slate-200 dark:group-hover:text-[#16B8B1]">{a.title}</h3>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${TONES[a.tone] || TONES.neutral}`}>{a.status}</span>
-                  <time className="text-[10px] text-slate-400 dark:text-slate-500">{timeAgo(a.date)}</time>
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${TONES[a.tone] || TONES.neutral}`}>{a.status}</span>
+                  <time className="text-[10px] font-medium text-slate-400 dark:text-slate-500">{timeAgo(a.date)}</time>
                 </div>
               </button>
             </li>
@@ -576,27 +701,28 @@ function TestimonialsSection({ companyId }) {
     try { localStorage.setItem(`testimonials_${companyId}`, JSON.stringify(list)); } catch {}
   };
 
-  const remove = (id) => {
-    if (!confirm("Supprimer ce témoignage ?")) return;
+  const remove = async (id) => {
+    const ok = await askConfirm({ title: "Supprimer ce témoignage ?", text: "Cette action est définitive.", confirmLabel: "Supprimer" });
+    if (!ok) return;
     save(testimonials.filter((t) => t.id !== id));
   };
 
   return (
     <>
-      <section className={`${card} p-5 sm:p-7`}>
+      <section className={`${card} p-5 sm:p-6`}>
         <div className="mb-5 flex items-start justify-between gap-3">
-          <h3 className="text-base font-semibold text-slate-800 dark:text-white">Témoignages</h3>
+          <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Témoignages</h3>
           <button onClick={() => setShowModal(true)} className="ts-company-btn ts-company-secondary">
             <Plus size={14} /> Ajouter
           </button>
         </div>
 
         {testimonials.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-5 py-9 text-center dark:border-white/10 dark:bg-white/5">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-white text-teal-500 shadow-sm dark:bg-white/10 dark:text-teal-400">
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-9 text-center dark:border-white/10 dark:bg-white/5">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#16B8B1] shadow-sm dark:bg-white/10">
               <Quote size={20} />
             </span>
-            <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Aucun témoignage pour l'instant</p>
+            <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Aucun témoignage pour l'instant</p>
             <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-slate-500 dark:text-slate-400">
               Les avis de vos partenaires et collaborateurs renforcent la confiance des talents.
             </p>
@@ -604,7 +730,7 @@ function TestimonialsSection({ companyId }) {
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {testimonials.map((t) => (
-              <div key={t.id} className="ts-lift group relative rounded-lg border border-slate-100 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-white/5">
+              <div key={t.id} className="ts-lift group relative rounded-xl border border-slate-100 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-white/5">
                 <button
                   onClick={() => remove(t.id)}
                   aria-label="Supprimer"
@@ -615,7 +741,7 @@ function TestimonialsSection({ companyId }) {
                 <div className="flex items-center gap-3">
                   <Avatar name={t.author} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-800 dark:text-white">{t.author}</p>
+                    <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">{t.author}</p>
                     {t.role && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{t.role}</p>}
                   </div>
                 </div>
@@ -637,6 +763,7 @@ function TestimonialsSection({ companyId }) {
           onSuccess={(entry) => {
             save([entry, ...testimonials]);
             setShowModal(false);
+            showToast("Témoignage publié", "success");
           }}
         />
       )}
@@ -681,7 +808,7 @@ function AddTestimonialModal({ onClose, onSuccess }) {
           <Field icon={Users} label="Nom de la personne *">
             <input required value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Ex: Jean Dupont" className={inputCls} />
           </Field>
-          <Field icon={Briefcase} label="Poste / relation">
+          <Field icon={Badge} label="Poste / relation">
             <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Ex: Directeur RH" className={inputCls} />
           </Field>
         </div>
@@ -698,7 +825,7 @@ function AddTestimonialModal({ onClose, onSuccess }) {
                 <Star size={26} fill={n <= rating ? "currentColor" : "none"} />
               </button>
             ))}
-            <span className="ml-2 text-sm font-medium text-slate-500">{rating}/5</span>
+            <span className="ml-2 text-sm font-semibold text-slate-500">{rating}/5</span>
           </div>
         </Field>
       </form>
@@ -707,25 +834,25 @@ function AddTestimonialModal({ onClose, onSuccess }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                     TALENTS EMPRUNTÉS (NOUVEAU)                            */
+/*                          TALENTS EMPRUNTÉS                                 */
 /* -------------------------------------------------------------------------- */
 
 function BorrowedSection({ items, onOpen }) {
   return (
-    <section className={`${card} p-5 sm:p-7`}>
+    <section className={`${card} p-5 sm:p-6`}>
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-slate-800 dark:text-white">Talents empruntés</h3>
-          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Talents empruntés</h3>
+          <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             Des talents d'autres entreprises qui travaillent temporairement pour vous, puis retournent chez leur employeur.
           </p>
         </div>
-        <Link to="/resource-offers/browse" className="ts-company-btn ts-company-secondary">Trouver un talent</Link>
+        <Link to="/resource-offers/browse" className="ts-company-btn ts-company-secondary shrink-0">Trouver un talent</Link>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-5 py-9 text-center dark:border-white/10 dark:bg-white/5">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Aucun talent emprunté pour le moment</p>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-9 text-center dark:border-white/10 dark:bg-white/5">
+          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Aucun talent emprunté pour le moment</p>
           <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">
             Parcourez le marché des talents pour renforcer votre équipe le temps d'une mission.
           </p>
@@ -737,12 +864,12 @@ function BorrowedSection({ items, onOpen }) {
             const pct = elapsedPct(m.start_at, m.end_at);
             return (
               <button key={p.id} type="button" onClick={() => onOpen(m)}
-                className="ts-lift flex w-full flex-col gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-4 text-left dark:border-white/10 dark:bg-white/5">
+                className="ts-lift flex w-full flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-left dark:border-white/10 dark:bg-white/5">
                 <div className="flex items-start gap-3">
                   <Avatar path={m.talent?.avatar_url} name={m.talent?.name} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-800 dark:text-white">{m.talent?.name}</p>
-                    <p className="truncate text-xs text-teal-600 dark:text-teal-400">{m.talent?.headline || m.title || "Poste non précisé"}</p>
+                    <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">{m.talent?.name}</p>
+                    <p className="truncate text-xs font-medium text-teal-600 dark:text-[#16B8B1]">{m.talent?.headline || m.title || "Poste non précisé"}</p>
                     <p className="mt-0.5 truncate text-[11px] text-slate-500">Emprunté à {m.lender || "une autre entreprise"}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">Temporaire</span>
@@ -751,9 +878,9 @@ function BorrowedSection({ items, onOpen }) {
                 {pct != null && (
                   <div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
-                      <div className="h-full rounded-full bg-violet-400" style={{ width: `${pct}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-[#3478E8] transition-all duration-700" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="mt-1.5 flex justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="mt-1.5 flex justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
                       <span>{formatDate(m.start_at)}</span>
                       <span>Retour {returnLabel(m.end_at)}</span>
                     </div>
@@ -776,8 +903,7 @@ function BorrowedDetailModal({ item: m, onClose }) {
   const factor = Math.min(Number(m.workload_percent) || 100, 100) / 100;
   const budget = m.daily_rate ? m.daily_rate * days * factor : null;
   const lender = m.lender_company || {};
-  
-  // ✅ CORRECTION ICI : On utilise portfolio.slug au lieu de portfolio_slug
+
   const slug = m.talent?.portfolio?.slug || m.talent?.portfolio_slug;
 
   const statusLabel = { active: "Mission en cours", planned: "Mission planifiée", pending_employee: "En attente d'accord du talent", trial: "Période d'essai" }[m.status] || m.status;
@@ -803,22 +929,22 @@ function BorrowedDetailModal({ item: m, onClose }) {
     >
       <div className="flex flex-col items-center text-center">
         <Avatar path={m.talent?.avatar_url} name={m.talent?.name} size="xl" />
-        <h3 className="mt-3 text-base font-semibold text-slate-800 dark:text-white">{m.talent?.name}</h3>
-        {m.talent?.headline && <p className="mt-1 text-sm font-medium text-teal-600">{m.talent.headline}</p>}
+        <h3 className="mt-3 text-base font-bold text-[#0B2235] dark:text-white">{m.talent?.name}</h3>
+        {m.talent?.headline && <p className="mt-1 text-sm font-semibold text-teal-600 dark:text-[#16B8B1]">{m.talent.headline}</p>}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">Salarié temporaire</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">{statusLabel}</span>
+          <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">Salarié temporaire</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">{statusLabel}</span>
         </div>
       </div>
 
       {pct != null && (
-        <div className="mt-5 rounded-lg border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
+        <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-end justify-between">
             <p className="text-xs font-medium text-slate-400">Avancement de la mission</p>
-            <p className="text-sm font-semibold text-slate-700 dark:text-white">{pct}%</p>
+            <p className="text-sm font-bold text-[#0B2235] dark:text-white">{pct}%</p>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
-            <div className="h-full rounded-full bg-violet-400" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-[#3478E8]" style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             {left != null && left >= 0 ? `Le talent retourne chez son employeur ${returnLabel(m.end_at)} (${formatDate(m.end_at)}).` : "La mission est terminée."}
@@ -828,7 +954,7 @@ function BorrowedDetailModal({ item: m, onClose }) {
 
       <div className="mt-4 space-y-2.5">
         <DetailRow icon={Building2} label="Employeur d'origine" value={`${lender.name || m.lender || "—"}${lender.city ? `, ${lender.city}` : ""}`} />
-        <DetailRow icon={Briefcase} label="Mission" value={m.title || "Mission de mise à disposition"} />
+        <DetailRow icon={FileText} label="Mission" value={m.title || "Mission de mise à disposition"} />
         <DetailRow icon={Calendar} label="Période" value={`${formatDate(m.start_at)} au ${formatDate(m.end_at)}`} />
         <DetailRow icon={Clock} label="Charge de travail" value={`${m.workload_percent || 100} % du temps`} />
         <DetailRow icon={MapPin} label="Lieu" value={[m.location_type === "remote" ? "Télétravail" : m.location_type === "hybrid" ? "Hybride" : m.location_type === "onsite" ? "Sur site" : (m.remote ? "À distance" : null), m.location_city].filter(Boolean).join(", ") || "Non précisé"} />
@@ -837,7 +963,7 @@ function BorrowedDetailModal({ item: m, onClose }) {
       </div>
 
       {m.conditions && (
-        <div className="mt-4 rounded-lg border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
+        <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
           <p className="text-xs font-medium text-slate-400">Conditions</p>
           <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">{m.conditions}</p>
         </div>
@@ -845,7 +971,7 @@ function BorrowedDetailModal({ item: m, onClose }) {
 
       {slug && (
         <a href={`/portfolio/${slug}`} target="_blank" rel="noreferrer"
-          className="mt-4 flex items-center justify-between rounded-lg border border-teal-100 bg-teal-50 p-3.5 text-sm font-medium text-teal-700 transition hover:bg-teal-100 dark:border-teal-500/20 dark:bg-teal-500/10 dark:text-teal-300">
+          className="mt-4 flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50 p-3.5 text-sm font-semibold text-teal-700 transition hover:bg-teal-100 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
           Voir le portfolio de {m.talent?.name}
           <ArrowUpRight size={16} />
         </a>
@@ -855,30 +981,56 @@ function BorrowedDetailModal({ item: m, onClose }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                                PAGE PRINCIPALE                             */
+/*                                   STYLES                                   */
 /* -------------------------------------------------------------------------- */
 
 const STYLES = `
-.ts-rise{animation:ts-rise .55s cubic-bezier(.2,.7,.2,1) backwards}
-.ts-pop{animation:ts-pop .28s cubic-bezier(.2,.8,.2,1)}
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+.ts-root,.ts-root *{font-family:'Plus Jakarta Sans',sans-serif}
+@keyframes ts-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ts-pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ts-fade{from{opacity:0}to{opacity:1}}
+@keyframes ts-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ts-shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+@keyframes ts-ring{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes ts-check{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes ts-hl{0%,60%{box-shadow:0 0 0 3px rgba(22,184,177,.55)}100%{box-shadow:0 0 0 3px rgba(22,184,177,0)}}
+.ts-rise{animation:ts-rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+.ts-pop{animation:ts-pop .28s cubic-bezier(.2,.8,.2,1) both}
 .ts-fade{animation:ts-fade .2s ease-out both}
 .ts-float{animation:ts-float 3.2s ease-in-out infinite}
-.ts-drift{animation:ts-drift 11s ease-in-out infinite}
+.ts-ring{animation:ts-ring 1.6s ease-out infinite}
+.ts-check{stroke-dasharray:30;stroke-dashoffset:30;animation:ts-check .5s .25s ease forwards}
+.ts-highlight{animation:ts-hl 4.5s ease}
 .ts-skel{background:linear-gradient(90deg,rgba(148,163,184,.12) 25%,rgba(148,163,184,.28) 50%,rgba(148,163,184,.12) 75%);background-size:800px 100%;animation:ts-shimmer 1.4s linear infinite}
 .ts-noscroll{scrollbar-width:none}.ts-noscroll::-webkit-scrollbar{display:none}
 .ts-lift{transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease}
-.ts-lift:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(11,31,51,.05);border-color:#e2e8f0}
-.ts-company-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:500;transition:all .2s ease}
-.ts-company-primary{color:#fff;background:#16B8B1;box-shadow:0 4px 12px rgba(22,184,177,.15)}
-.ts-company-primary:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(22,184,177,.25)}
+.ts-lift:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(11,34,53,.08);border-color:#cbd5e1}
+.ts-company-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:8px 14px;font-size:12px;font-weight:600;transition:all .2s ease}
+.ts-company-primary{color:#0B2235;background:#16B8B1;box-shadow:0 4px 12px rgba(22,184,177,.2)}
+.ts-company-primary:hover{background:#1ACBC3;transform:translateY(-1px);box-shadow:0 8px 18px rgba(22,184,177,.3)}
 .ts-company-secondary{background:#fff;border:1px solid #e2e8f0;color:#475569}
-.ts-company-secondary:hover{background:#f8fafc;border-color:#cbd5e1}
-@media (prefers-reduced-motion:reduce){.ts-rise,.ts-pop,.ts-fade,.ts-float,.ts-drift,.ts-skel,.ts-highlight{animation:none!important}.ts-lift{transition:none!important}}
+.ts-company-secondary:hover{background:#f8fafc;border-color:#16B8B1;color:#0F9691}
+.dark .ts-company-secondary{background:transparent;border-color:rgba(255,255,255,.1);color:#cbd5e1}
+@media (prefers-reduced-motion:reduce){.ts-rise,.ts-pop,.ts-fade,.ts-float,.ts-ring,.ts-skel,.ts-highlight{animation:none!important}.ts-check{animation:none!important;stroke-dashoffset:0}.ts-lift{transition:none!important}}
 `;
 
+/* -------------------------------------------------------------------------- */
+/*                                PAGE PRINCIPALE                             */
+/* -------------------------------------------------------------------------- */
+
 export default function CompanyProfile() {
+  return (
+    <>
+      <style>{STYLES}</style>
+      <FeedbackHost />
+      <CompanyProfileContent />
+    </>
+  );
+}
+
+function CompanyProfileContent() {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -891,13 +1043,13 @@ export default function CompanyProfile() {
   const [showFormModal, setShowFormModal] = useState(false);
   const [members, setMembers] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [borrowed, setBorrowed] = useState([]); // ✅ NOUVEAU STATE
+  const [borrowed, setBorrowed] = useState([]);
   const [showAddMember, setShowAddMember] = useState(false);
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [showAllMembers, setShowAllMembers] = useState(false);
   const [employeesGroup, setEmployeesGroup] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [selectedBorrowed, setSelectedBorrowed] = useState(null); // ✅ NOUVEAU STATE POUR LA MODALE
+  const [selectedBorrowed, setSelectedBorrowed] = useState(null);
   const [selectedMember, setSelectedMember] = useState(null);
   const [showCreateOffer, setShowCreateOffer] = useState(false);
   const [createPreset, setCreatePreset] = useState("internship");
@@ -992,12 +1144,12 @@ export default function CompanyProfile() {
         setEmployees([]);
       }
 
-      // ✅ CHARGEMENT DES SALARIÉS EMPRUNTÉS
+      // Salariés empruntés
       try {
         const r = await api.get(`/companies/${data.id}/borrowed`);
         setBorrowed((r.data.data || []).map(toBorrowedPerson));
-      } catch { 
-        setBorrowed([]); 
+      } catch {
+        setBorrowed([]);
       }
 
     } catch (err) {
@@ -1008,16 +1160,16 @@ export default function CompanyProfile() {
     }
   };
 
-   useEffect(() => {
+  useEffect(() => {
     loadCompany();
 
-    // ✅ Recharger les données quand la fenêtre reprend le focus (retour d'un autre onglet/page)
+    // Recharger les données quand la fenêtre reprend le focus
     const handleFocus = () => {
       if (company) loadCompany();
     };
     window.addEventListener("focus", handleFocus);
 
-    // ✅ Recharger quand la page redevient visible
+    // Recharger quand la page redevient visible
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible" && company) loadCompany();
     };
@@ -1118,12 +1270,14 @@ export default function CompanyProfile() {
   const openCreate = (preset = "internship") => { setCreatePreset(preset); setShowCreateOffer(true); };
 
   const handleRemoveMember = async (memberId) => {
-    if (!confirm("Retirer ce membre ?")) return;
+    const ok = await askConfirm({ title: "Retirer ce membre ?", text: "Il n'aura plus accès à l'espace de votre entreprise.", confirmLabel: "Retirer" });
+    if (!ok) return;
     try { await api.delete(`/companies/${company.id}/members/${memberId}`); showToast("Membre retiré", "success"); loadCompany(); }
     catch { showToast("Erreur", "error"); }
   };
   const handleRemoveEmployee = async (employeeId) => {
-    if (!confirm("Retirer ce salarié ?")) return;
+    const ok = await askConfirm({ title: "Retirer ce salarié ?", text: "Il sera retiré de la liste de votre équipe.", confirmLabel: "Retirer" });
+    if (!ok) return;
     try { await api.delete(`/companies/${company.id}/employees/${employeeId}`); showToast("Salarié retiré", "success"); loadCompany(); }
     catch { showToast("Erreur", "error"); }
   };
@@ -1137,9 +1291,9 @@ export default function CompanyProfile() {
   if (loading) {
     return (
       <AppShell>
-        <div className="flex min-h-[55vh] items-center justify-center">
+        <div className="ts-root flex min-h-[55vh] items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-slate-500">
-            <Loader2 className="animate-spin text-teal-500" size={34} />
+            <Loader2 className="animate-spin text-[#16B8B1]" size={34} />
             <span className="text-sm font-medium">Préparation de votre espace entreprise…</span>
           </div>
         </div>
@@ -1156,6 +1310,14 @@ export default function CompanyProfile() {
             setShowCreationSuccess(true);
           }}
         />
+        {showCreationSuccess && (
+          <SuccessOverlay
+            title="Entreprise créée"
+            text="Votre espace professionnel est maintenant prêt."
+            actionLabel="Accéder à mon espace"
+            onClose={() => setShowCreationSuccess(false)}
+          />
+        )}
       </AppShell>
     );
   }
@@ -1237,10 +1399,10 @@ export default function CompanyProfile() {
     );
 
   const chipBtn = (active) =>
-    `rounded-lg px-3.5 py-1.5 text-xs font-medium transition active:scale-95 ${
+    `rounded-lg px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
       active
-        ? "bg-white text-slate-800 shadow-sm dark:bg-white/10 dark:text-white"
-        : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+        ? "bg-[#0B2235] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B2235]"
+        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
     }`;
 
   const groupModalTitle =
@@ -1250,9 +1412,7 @@ export default function CompanyProfile() {
 
   return (
     <AppShell>
-      <style>{STYLES}</style>
-
-      <div className="min-h-screen bg-[#F8FAFC] px-3 py-4 transition-colors duration-300 dark:bg-transparent sm:px-5 lg:px-7 font-['Plus_Jakarta_Sans',sans-serif]">
+      <div className="ts-root min-h-screen bg-[#F3F6FC] px-3 py-4 transition-colors duration-300 dark:bg-transparent sm:px-5 lg:px-7">
         <div className="mx-auto max-w-[1280px] space-y-5">
 
           <div key={currentTab} className="ts-pop">
@@ -1260,63 +1420,83 @@ export default function CompanyProfile() {
             {currentTab === "profile" && (
               <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="min-w-0 space-y-5">
+
+                  {/* Identité compacte */}
+                  <section className={`${card} flex flex-wrap items-center gap-4 p-4 sm:p-5`}>
+                    <Avatar path={company.logo_url || company.logo_path} name={company.name} size="lg" rounded="lg" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="truncate text-lg font-bold tracking-tight text-[#0B2235] dark:text-white">{company.name}</h1>
+                        {company.is_verified && <BadgeCheck size={16} className="text-[#16B8B1]" />}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {company.industry && <span className="inline-flex items-center gap-1.5"><Layers size={12} className="text-[#16B8B1]" />{company.industry}</span>}
+                        {location && <span className="inline-flex items-center gap-1.5"><MapPin size={12} className="text-[#16B8B1]" />{location}</span>}
+                        <span className="inline-flex items-center gap-1.5"><Users size={12} className="text-[#16B8B1]" />{sizeLabel}</span>
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => setShowFormModal(true)} className="ts-company-btn ts-company-secondary">
+                      <Edit size={13} /> Modifier
+                    </button>
+                  </section>
+
+                  {/* Publier */}
                   <section className={`${card} overflow-hidden`}>
-                    <div className="flex items-center gap-3 p-4 sm:p-5">
-                      <Avatar path={company.logo_url || company.logo_path} name={company.name} size="lg" rounded="lg" />
-                      <button onClick={() => openCreate()} className="group flex h-12 w-full flex-1 items-center justify-between rounded-full border border-slate-200 bg-slate-50 px-5 text-left text-[15px] text-slate-500 transition hover:border-teal-300 hover:bg-white hover:shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+                    <div className="p-4 sm:p-5">
+                      <button onClick={() => openCreate()} className="group flex h-12 w-full items-center justify-between rounded-full border border-slate-200 bg-slate-50 px-5 text-left text-[14px] font-medium text-slate-500 transition hover:border-[#16B8B1] hover:bg-white hover:shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
                         <span>Quel recrutement souhaitez-vous publier ?</span>
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-50 text-teal-600 transition group-hover:rotate-90 dark:bg-teal-500/20 dark:text-teal-400"><Plus size={16} /></span>
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#16B8B1]/15 text-[#0F9691] transition group-hover:rotate-90 dark:text-[#16B8B1]"><Plus size={16} /></span>
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-4 dark:border-white/5 dark:bg-white/5">
                       {OFFER_TYPE_OPTIONS.map((c) => (
                         <button key={c.value} onClick={() => openCreate(c.value)} className="group flex items-center gap-2.5 bg-white px-4 py-3 text-left transition hover:bg-slate-50 dark:bg-[#131E47] dark:hover:bg-white/5">
-                          <span className={`flex h-9 w-9 items-center justify-center rounded-lg text-white transition group-hover:-rotate-6 group-hover:scale-110 ${c.color}`}><c.icon size={16} /></span>
+                          <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-white transition group-hover:-rotate-6 group-hover:scale-110 ${c.color}`}><c.icon size={16} /></span>
                           <span>
-                            <span className="block text-xs font-medium text-slate-700 dark:text-slate-200">{c.label}</span>
-                            <span className="block text-[10px] text-slate-500 dark:text-slate-400">{c.hint}</span>
+                            <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">{c.label}</span>
+                            <span className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">{c.hint}</span>
                           </span>
                         </button>
                       ))}
                     </div>
                   </section>
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                   <StatTile icon={Rocket} value={myOffers.length} label="Offres publiées" tone="navy" onClick={() => document.getElementById("my-posts")?.scrollIntoView({ behavior: "smooth" })} />
-                    <StatTile icon={Users} value={members.length} label="Membres" tone="teal" onClick={() => setShowAllMembers(true)} />
-                    <StatTile icon={UserPlus} value={employees.length} label="Équipe salariée" tone="blue" onClick={() => setEmployeesGroup("all")} />
-                    <StatTile icon={TrendingUp} value={completion} suffix="%" label="Profil complété" tone="amber" onClick={() => setShowFormModal(true)} />
+                  {/* Accès rapides */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <QuickStat value={myOffers.length} label="Offres publiées" onClick={() => document.getElementById("my-posts")?.scrollIntoView({ behavior: "smooth" })} />
+                    <QuickStat value={members.length} label="Membres" onClick={() => setShowAllMembers(true)} />
+                    <QuickStat value={employees.length} label="Équipe salariée" onClick={() => setEmployeesGroup("all")} />
+                    <QuickStat value={completion} suffix="%" label="Profil complété" onClick={() => setShowFormModal(true)} />
                   </div>
 
                   <CompanyActivityTracker activities={activities} onOpen={openActivity} />
 
-                  {/* ✅ AJOUT DE LA SECTION TALENTS EMPRUNTÉS */}
                   <BorrowedSection items={borrowed} onOpen={setSelectedBorrowed} />
 
-                  <section className={`${card} p-5 sm:p-7`}>
-                    <div className="mb-5 flex items-start justify-between gap-3">
-                      <h3 className="text-base font-semibold text-slate-800 dark:text-white">L'entreprise en bref</h3>
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"><Building size={18} /></span>
+                  <section className={`${card} p-5 sm:p-6`}>
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">L'entreprise en bref</h3>
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Building size={17} /></span>
                     </div>
-                    <p className="whitespace-pre-line text-[15px] font-medium leading-7 text-slate-600 dark:text-slate-300">
+                    <p className="whitespace-pre-line text-[14px] font-medium leading-7 text-slate-600 dark:text-slate-300">
                       {company.description || "Présentez ici votre entreprise, vos domaines d'expertise, vos valeurs et ce qui vous distingue. Une description claire aide les talents et les partenaires à mieux vous connaître."}
                     </p>
                     <div className="mt-6 grid gap-3 sm:grid-cols-2">
                       {infoItems.map((item) => {
                         const Icon = item.icon;
                         return (
-                          <div key={item.label} className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 dark:border-white/10 dark:bg-white/5">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-teal-600 shadow-sm dark:bg-white/10 dark:text-teal-400">
+                          <div key={item.label} className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 dark:border-white/10 dark:bg-white/5">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm dark:bg-white/10 dark:text-[#16B8B1]">
                               <Icon size={16} />
                             </span>
                             <div className="min-w-0">
                               <p className="text-xs font-medium text-slate-400">{item.label}</p>
                               {item.label === "Site internet" && item.value ? (
-                                <a href={item.value.startsWith("http") ? item.value : `https://${item.value}`} target="_blank" rel="noreferrer" className="mt-0.5 block break-all text-sm font-medium text-teal-600 hover:underline dark:text-teal-400">
+                                <a href={item.value.startsWith("http") ? item.value : `https://${item.value}`} target="_blank" rel="noreferrer" className="mt-0.5 block break-all text-sm font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]">
                                   {item.value}
                                 </a>
                               ) : (
-                                <p className="mt-0.5 break-words text-sm font-medium text-slate-700 dark:text-slate-200">{item.value || "À compléter"}</p>
+                                <p className="mt-0.5 break-words text-sm font-semibold text-slate-700 dark:text-slate-200">{item.value || "À compléter"}</p>
                               )}
                             </div>
                           </div>
@@ -1328,10 +1508,10 @@ export default function CompanyProfile() {
                   <section id="my-posts" className={`${card} overflow-hidden`}>
                     <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
                       <div>
-                        <h3 className="text-base font-semibold text-slate-800 dark:text-white">Mes publications</h3>
-                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Gérez vos recrutements et demandes visibles par le réseau TalentShare.</p>
+                        <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Mes publications</h3>
+                        <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">Gérez vos recrutements et demandes visibles par le réseau TalentShare.</p>
                       </div>
-                      <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-white/5">
+                      <div className="flex gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-white/5">
                         {[["all", "Tout"], ["offers", "Recrutement"], ["requests", "Demandes"]].map(([id, label]) => (
                           <button key={id} onClick={() => setMyFilter(id)} className={chipBtn(myFilter === id)}>{label}</button>
                         ))}
@@ -1340,11 +1520,11 @@ export default function CompanyProfile() {
 
                     <div className="p-4 sm:p-5">
                       {loadingHome ? (
-                        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-teal-500" size={25} /></div>
+                        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#16B8B1]" size={25} /></div>
                       ) : myPublications.length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
-                          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-white text-teal-500 shadow-sm dark:bg-white/10 dark:text-teal-400"><FileText size={22} /></span>
-                          <h4 className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Votre première publication commence ici</h4>
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
+                          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#16B8B1] shadow-sm dark:bg-white/10"><FileText size={22} /></span>
+                          <h4 className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Votre première publication commence ici</h4>
                           <p className="mx-auto mt-1 max-w-sm text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Publiez une offre pour présenter un besoin et entrer en contact avec des profils adaptés.</p>
                           <button onClick={() => openCreate()} className="ts-company-btn ts-company-primary mt-4"><Plus size={14} /> Publier une offre</button>
                         </div>
@@ -1363,15 +1543,15 @@ export default function CompanyProfile() {
                   <section className={`${card} p-5`}>
                     <div className="flex items-center gap-4">
                       <ProgressRing value={completion} />
-                      <h3 className="text-[15px] font-semibold leading-snug text-slate-800 dark:text-white">Un profil qui inspire confiance</h3>
+                      <h3 className="text-[15px] font-bold leading-snug text-[#0B2235] dark:text-white">Un profil qui inspire confiance</h3>
                     </div>
-                    <div className="mt-5 space-y-2.5">
+                    <div className="mt-5 space-y-2">
                       {completionItems.map(([label, done]) => (
-                        <div key={label} className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs ${done ? "bg-teal-50 dark:bg-teal-500/10" : "bg-slate-50 dark:bg-white/5"}`}>
-                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${done ? "bg-teal-400 text-white" : "bg-slate-200 text-slate-400 dark:bg-white/10"}`}>
+                        <div key={label} className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs ${done ? "bg-teal-50 dark:bg-[#16B8B1]/10" : "bg-slate-50 dark:bg-white/5"}`}>
+                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${done ? "bg-[#16B8B1] text-[#0B2235]" : "bg-slate-200 text-slate-400 dark:bg-white/10"}`}>
                             {done ? <CheckCircle size={12} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                           </span>
-                          <span className={done ? "font-medium text-slate-500 dark:text-slate-400" : "font-medium text-slate-700 dark:text-slate-200"}>{label}</span>
+                          <span className={done ? "font-medium text-slate-500 dark:text-slate-400" : "font-semibold text-slate-700 dark:text-slate-200"}>{label}</span>
                         </div>
                       ))}
                     </div>
@@ -1384,16 +1564,16 @@ export default function CompanyProfile() {
 
                   <section className={`${card} p-5`}>
                     <div className="mb-4 flex items-center justify-between">
-                      <h3 className="text-[15px] font-semibold text-slate-800 dark:text-white">Collaborateurs</h3>
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400"><Users size={18} /></span>
+                      <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Collaborateurs</h3>
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Users size={17} /></span>
                     </div>
 
-                    <button onClick={() => setShowAllMembers(true)} className="ts-lift mb-3 flex w-full items-center justify-between rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 text-left dark:border-white/10 dark:bg-white/5">
+                    <button onClick={() => setShowAllMembers(true)} className="ts-lift mb-3 flex w-full items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-left dark:border-white/10 dark:bg-white/5">
                       <span className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-teal-600 shadow-sm dark:bg-white/10 dark:text-teal-400"><Users size={16} /></span>
-                        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">Membres de l'équipe</span>
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#0F9691] shadow-sm dark:bg-white/10 dark:text-[#16B8B1]"><Users size={16} /></span>
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Membres de l'équipe</span>
                       </span>
-                      <span className="text-lg font-semibold text-slate-700 dark:text-white">{members.length}</span>
+                      <span className="text-lg font-bold text-[#0B2235] dark:text-white">{members.length}</span>
                     </button>
 
                     <div className="space-y-2">
@@ -1401,22 +1581,21 @@ export default function CompanyProfile() {
                         const Icon = g.icon;
                         const count = employeesOfGroup(employees, g.id).length;
                         return (
-                          <button key={g.id} onClick={() => setEmployeesGroup(g.id)} className="ts-lift flex w-full items-center justify-between rounded-lg border border-slate-100 bg-slate-50/50 p-3.5 text-left dark:border-white/10 dark:bg-white/5">
+                          <button key={g.id} onClick={() => setEmployeesGroup(g.id)} className="ts-lift flex w-full items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-left dark:border-white/10 dark:bg-white/5">
                             <span className="flex items-center gap-3">
                               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300"><Icon size={16} /></span>
-                              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{g.label}</span>
+                              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{g.label}</span>
                             </span>
-                            <span className="text-lg font-semibold text-slate-700 dark:text-white">{count}</span>
+                            <span className="text-lg font-bold text-[#0B2235] dark:text-white">{count}</span>
                           </button>
                         );
                       })}
-                      {/* ✅ BOUTON SALARIÉS TEMPORAIRES (TOUJOURS VISIBLE) */}
-                      <button onClick={() => setEmployeesGroup("borrowed")} className="ts-lift flex w-full items-center justify-between rounded-lg border border-violet-100 bg-violet-50/60 p-3.5 text-left dark:border-violet-500/20 dark:bg-violet-500/10">
+                      <button onClick={() => setEmployeesGroup("borrowed")} className="ts-lift flex w-full items-center justify-between rounded-xl border border-violet-100 bg-violet-50/60 p-3.5 text-left dark:border-violet-500/20 dark:bg-violet-500/10">
                         <span className="flex items-center gap-3">
                           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-violet-600 dark:bg-violet-500/20"><Repeat size={16} /></span>
-                          <span className="text-xs font-medium text-slate-700 dark:text-slate-200">Talents empruntés</span>
+                          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Talents empruntés</span>
                         </span>
-                        <span className="text-lg font-semibold text-slate-700 dark:text-white">{borrowed.length}</span>
+                        <span className="text-lg font-bold text-[#0B2235] dark:text-white">{borrowed.length}</span>
                       </button>
                     </div>
 
@@ -1424,28 +1603,30 @@ export default function CompanyProfile() {
                       <button onClick={() => setShowAddMember(true)} className="ts-company-btn ts-company-secondary flex-1"><Plus size={13} /> Membre</button>
                       <button onClick={() => setShowAddEmployee(true)} className="ts-company-btn ts-company-secondary flex-1"><Plus size={13} /> Salarié</button>
                     </div>
-                    <button onClick={() => setEmployeesGroup("all")} className="mt-3 flex w-full items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-teal-600 dark:border-white/10 dark:text-teal-400">
+                    <button onClick={() => setEmployeesGroup("all")} className="mt-3 flex w-full items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-[#0F9691] dark:border-white/10 dark:text-[#16B8B1]">
                       Voir toute l'équipe <ArrowRight size={14} />
                     </button>
                   </section>
 
-                  <section className="relative overflow-hidden rounded-xl bg-[#0B1F33] p-5 text-white shadow-md">
-                    <span className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[#16B8B1]/20 blur-2xl" />
-                    <h3 className="relative text-base font-semibold">Développez votre réseau</h3>
+                  <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B2235] to-[#163650] p-5 text-white shadow-md">
+                    <span className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[#16B8B1]/25 blur-2xl" />
+                    <h3 className="relative text-base font-bold">Développez votre réseau</h3>
                     <p className="relative mt-2 text-xs font-medium leading-5 text-white/80">
                       Découvrez les demandes de ressources et les offres publiées par les autres acteurs de TalentShare.
                     </p>
-                    <button onClick={() => goTab("home")} className="relative mt-4 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:-translate-y-0.5 active:scale-95">
+                    <button onClick={() => goTab("home")} className="relative mt-4 inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2 text-xs font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95">
                       Explorer l'actualité <ArrowRight size={14} />
                     </button>
                   </section>
-                                    {/* ✅ NOUVEAU BOUTON RESSOURCES UNIVERSITÉS */}
-                  <Link to="/resource-offers/universities" className="ts-company-btn ts-company-secondary w-full">
-                    <GraduationCap size={14} /> Ressources des universités
-                  </Link>
+
+                 <Link to="/company/universities" className="ts-company-btn ts-company-primary w-full">
+  <GraduationCap size={14} /> Collaborations universitaires
+</Link>
+<Link to="/resource-offers/browse?tab=universities" className="ts-company-btn ts-company-secondary w-full">
+  <GraduationCap size={14} /> Ressources des universités
+</Link>
 
                   <CompanyUniversityRequests />
-<CompanyUniversityRequests />
                   <SuggestedTalentsSection />
                 </aside>
               </div>
@@ -1458,13 +1639,13 @@ export default function CompanyProfile() {
                   <section className={`${card} sticky top-2 z-20 p-3 sm:p-4`}>
                     <div className="flex flex-col gap-3">
                       <label className="group relative block">
-                        <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-teal-500" />
+                        <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#16B8B1]" />
                         <input
                           type="text"
                           value={searchQuery}
                           onChange={(e) => setSearchQuery(e.target.value)}
                           placeholder="Rechercher une publication, une compétence, une entreprise…"
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-2.5 pl-11 pr-10 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:bg-white focus:ring-2 focus:ring-teal-100 dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:placeholder:text-slate-500"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-11 pr-10 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:ring-2 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:placeholder:text-slate-500"
                         />
                         {searchQuery && (
                           <button type="button" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"><X size={14} /></button>
@@ -1472,7 +1653,7 @@ export default function CompanyProfile() {
                       </label>
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap gap-1 rounded-lg bg-slate-50 p-1 dark:bg-white/5">
+                        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-white/5">
                           {[
                             { id: "all", label: "Tout voir", count: feedOffers.length + feedRequests.length },
                             { id: "offers", label: "Recrutement", count: feedOffers.length },
@@ -1480,12 +1661,12 @@ export default function CompanyProfile() {
                           ].map((f) => (
                             <button key={f.id} onClick={() => setNewsFilter(f.id)} className={chipBtn(newsFilter === f.id)}>
                               {f.label}
-                              <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] ${newsFilter === f.id ? "bg-white text-slate-700 dark:bg-white/10 dark:text-white" : "bg-slate-200 text-slate-500 dark:bg-white/10"}`}>{f.count}</span>
+                              <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${newsFilter === f.id ? "bg-white/20 text-current" : "bg-slate-200 text-slate-500 dark:bg-white/10"}`}>{f.count}</span>
                             </button>
                           ))}
                         </div>
                         <div className="ml-auto flex items-center gap-3">
-                          <span className="hidden text-xs font-medium text-slate-500 sm:inline-block dark:text-slate-400">
+                          <span className="hidden text-xs font-semibold text-slate-500 sm:inline-block dark:text-slate-400">
                             {allPublications.length} résultat{allPublications.length > 1 ? "s" : ""}
                           </span>
                           <button onClick={loadActualite} disabled={loadingFeed} className="ts-company-btn ts-company-secondary" aria-label="Actualiser les publications">
@@ -1500,8 +1681,8 @@ export default function CompanyProfile() {
                     <FeedSkeleton />
                   ) : allPublications.length === 0 ? (
                     <div className={`${card} border-dashed px-5 py-14 text-center`}>
-                      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-50 text-slate-400 dark:bg-white/5"><Search size={23} /></span>
-                      <h4 className="mt-4 text-base font-semibold text-slate-700 dark:text-white">Aucune publication trouvée</h4>
+                      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-slate-50 text-slate-400 dark:bg-white/5"><Search size={23} /></span>
+                      <h4 className="mt-4 text-base font-bold text-[#0B2235] dark:text-white">Aucune publication trouvée</h4>
                       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">Essayez de modifier votre recherche ou actualisez le fil pour voir les dernières publications.</p>
                       <button onClick={() => { setSearchQuery(""); setNewsFilter("all"); loadActualite(); }} className="ts-company-btn ts-company-primary mt-5"><RefreshCw size={14} /> Réinitialiser</button>
                     </div>
@@ -1519,10 +1700,10 @@ export default function CompanyProfile() {
                 <aside className="hidden space-y-5 lg:block">
                   <div className="sticky top-2 space-y-5">
                     <section className={`${card} overflow-hidden`}>
-                      <div className="h-16 bg-slate-50 dark:bg-white/5" />
+                      <div className="h-16 bg-gradient-to-br from-[#0B2235] to-[#163650]" />
 
                       <div className="px-5 pb-5 text-center">
-                        <div className="mx-auto -mt-10 flex h-[80px] w-[80px] items-center justify-center overflow-hidden rounded-xl border-4 border-white bg-white shadow-sm dark:border-[#131E47]">
+                        <div className="mx-auto -mt-10 flex h-[80px] w-[80px] items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm dark:border-[#131E47]">
                           {company.logo_url || company.logo_path ? (
                             <img
                               src={buildImageUrl(company.logo_url || company.logo_path)}
@@ -1531,14 +1712,14 @@ export default function CompanyProfile() {
                               onError={(e) => { e.currentTarget.style.display = "none"; }}
                             />
                           ) : (
-                            <span className="text-2xl font-semibold text-teal-600">{company.name?.charAt(0)?.toUpperCase()}</span>
+                            <span className="text-2xl font-bold text-[#0F9691]">{company.name?.charAt(0)?.toUpperCase()}</span>
                           )}
                         </div>
 
-                        <p className="mt-2 truncate text-base font-semibold text-slate-800 dark:text-white">{company.name}</p>
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-teal-600 dark:text-teal-400">Entreprise</p>
+                        <p className="mt-2 truncate text-base font-bold text-[#0B2235] dark:text-white">{company.name}</p>
+                        <p className="text-[11px] font-semibold text-[#0F9691] dark:text-[#16B8B1]">Entreprise</p>
 
-                        <div className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-lg bg-slate-50 py-3 dark:divide-white/10 dark:bg-white/5">
+                        <div className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-3 dark:divide-white/10 dark:bg-white/5">
                           <MiniStat value={myOffers.length} label="Offres" />
                           <MiniStat value={members.length} label="Membres" />
                           <MiniStat value={employees.length} label="Salariés" />
@@ -1547,27 +1728,27 @@ export default function CompanyProfile() {
                     </section>
 
                     <section className={`${card} p-4`}>
-                      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-white"><Flame size={15} className="text-amber-500" /> Activité récente</h3>
+                      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#0B2235] dark:text-white"><Flame size={15} className="text-amber-500" /> Activité récente</h3>
                       {activities.slice(0, 4).length === 0 ? (
                         <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">Rien pour l'instant.</p>
                       ) : (
                         <ul className="space-y-1">
                           {activities.slice(0, 4).map((a) => (
                             <li key={a.id}>
-                              <button onClick={() => openActivity(a)} className="group flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-500/20 dark:text-teal-400">
-                                  {a.type === "mission" ? <Zap size={14} /> : <Briefcase size={14} />}
+                              <button onClick={() => openActivity(a)} className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]">
+                                  {a.type === "mission" ? <Zap size={14} /> : <FileText size={14} />}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-xs font-medium text-slate-700 group-hover:text-teal-600 dark:text-slate-200 dark:group-hover:text-teal-400">{a.title}</span>
-                                  <span className="block text-[10px] text-slate-400">{a.status} · {timeAgo(a.date)}</span>
+                                  <span className="block truncate text-xs font-semibold text-slate-700 group-hover:text-[#0F9691] dark:text-slate-200 dark:group-hover:text-[#16B8B1]">{a.title}</span>
+                                  <span className="block text-[10px] font-medium text-slate-400">{a.status} · {timeAgo(a.date)}</span>
                                 </span>
                               </button>
                             </li>
                           ))}
                         </ul>
                       )}
-                      <button onClick={() => goTab("profile")} className="mt-2 w-full rounded-lg py-2 text-xs font-medium text-teal-600 transition hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-500/10">Tout voir →</button>
+                      <button onClick={() => goTab("profile")} className="mt-2 w-full rounded-xl py-2 text-xs font-semibold text-[#0F9691] transition hover:bg-[#16B8B1]/10 dark:text-[#16B8B1]">Tout voir</button>
                     </section>
                   </div>
                 </aside>
@@ -1577,7 +1758,7 @@ export default function CompanyProfile() {
         </div>
       </div>
 
-      <button onClick={() => openCreate()} aria-label="Publier une offre" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-teal-500 text-white shadow-lg transition hover:rotate-90 hover:scale-110 active:scale-95 lg:hidden">
+      <button onClick={() => openCreate()} aria-label="Publier une offre" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B2235] shadow-lg transition hover:rotate-90 hover:scale-110 active:scale-95 lg:hidden">
         <Plus size={26} />
       </button>
 
@@ -1591,14 +1772,13 @@ export default function CompanyProfile() {
         />
       )}
 
-           {/* ✅ MODALE ALLPEOPLE MISE À JOUR POUR GÉRER LES EMPRUNTÉS */}
       {employeesGroup && (() => {
         const list = peopleOfGroup(employees, borrowed, employeesGroup);
         return (
           <AllPeopleModal
             title={groupModalTitle}
             subtitle={`${list.length} personne${list.length > 1 ? "s" : ""}`}
-            icon={employeesGroup === "all" ? Users : employeesGroup === "borrowed" ? Repeat : CONTRACT_GROUPS.find((g) => g.id === employeesGroup)?.icon || Briefcase}
+            icon={employeesGroup === "all" ? Users : employeesGroup === "borrowed" ? Repeat : CONTRACT_GROUPS.find((g) => g.id === employeesGroup)?.icon || Users}
             people={list} type="employee"
             onClose={() => setEmployeesGroup(null)}
             onRemove={handleRemoveEmployee}
@@ -1619,24 +1799,24 @@ export default function CompanyProfile() {
         />
       )}
       {showAddMember && <AddMemberModal companyId={company.id} onClose={() => setShowAddMember(false)} onSuccess={() => { setShowAddMember(false); loadCompany(); }} />}
-     {showAddEmployee && (
-  <AddEmployeeModal 
-    companyId={company.id} 
-    onClose={() => setShowAddEmployee(false)} 
-    onSuccess={() => { 
-      setShowAddEmployee(false); 
-      loadCompany(); 
-      setShowEmployeeSuccess(true); 
-      
-      // ✅ AJOUT : Ferme l'écran de succès après 3 secondes
-      setTimeout(() => {
-        setShowEmployeeSuccess(false);
-      }, 3000); 
-    }} 
-  />
-)}
+      {showAddEmployee && (
+        <AddEmployeeModal
+          companyId={company.id}
+          onClose={() => setShowAddEmployee(false)}
+          onSuccess={() => {
+            setShowAddEmployee(false);
+            loadCompany();
+            setShowEmployeeSuccess(true);
+
+            // Ferme l'écran de succès après 3 secondes
+            setTimeout(() => {
+              setShowEmployeeSuccess(false);
+            }, 3000);
+          }}
+        />
+      )}
       {selectedEmployee && <EmployeeDetailModal employee={selectedEmployee} onClose={() => setSelectedEmployee(null)} />}
-      {selectedBorrowed && <BorrowedDetailModal item={selectedBorrowed} onClose={() => setSelectedBorrowed(null)} />} {/* ✅ AJOUT MODALE DÉTAIL EMPRUNTÉ */}
+      {selectedBorrowed && <BorrowedDetailModal item={selectedBorrowed} onClose={() => setSelectedBorrowed(null)} />}
       {selectedMember && (
         <MemberDetailModal
           member={selectedMember} companyId={company.id} onClose={() => setSelectedMember(null)} companyLogo={company.logo_url || company.logo_path}
@@ -1648,80 +1828,43 @@ export default function CompanyProfile() {
           company={company}
           presetType={createPreset}
           onClose={() => setShowCreateOffer(false)}
-          onSuccess={() => { 
-            setShowCreateOffer(false); 
-            setOfferSuccess(true); 
-            
+          onSuccess={() => {
+            setShowCreateOffer(false);
+            setOfferSuccess(true);
+
             setTimeout(() => {
               setOfferSuccess(false);
-              navigate("/my-publications"); 
-            }, 2500); 
+              navigate("/my-publications");
+            }, 2500);
           }}
         />
       )}
 
-      {/* ✅ ÉCRAN DE SUCCÈS PLEIN ÉCRAN APRÈS CRÉATION DE L'ENTREPRISE */}
       {showCreationSuccess && (
-        <div className="ts-fade fixed inset-0 z-[10000] flex flex-col items-center justify-center bg-slate-900/90 p-6 backdrop-blur-md font-['Plus_Jakarta_Sans',sans-serif]">
-          <div className="relative flex w-full max-w-md flex-col items-center text-center animate-in zoom-in duration-500">
-            <div className="flex h-28 w-28 items-center justify-center rounded-full bg-[#16B8B1]/20 shadow-[0_0_50px_rgba(22,184,177,0.3)]">
-              <CheckCircle size={64} className="text-[#16B8B1] animate-bounce" />
-            </div>
-            <h2 className="mt-8 text-3xl font-extrabold text-white">
-              Félicitations ! 🎉
-            </h2>
-            <p className="mt-4 text-base leading-7 text-slate-300">
-              Votre entreprise <strong className="text-white">{company?.name}</strong> a été créée avec succès.
-              <br />
-              Votre espace professionnel est maintenant prêt.
-            </p>
-            <button 
-              onClick={() => setShowCreationSuccess(false)} 
-              className="group mt-10 flex w-full items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-6 py-4 text-sm font-bold text-[#0B1F33] shadow-lg transition hover:-translate-y-1 hover:bg-[#0F9691] active:scale-95"
-            >
-              Accéder à mon espace
-              <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
-            </button>
-          </div>
-        </div>
+        <SuccessOverlay
+          title="Entreprise créée"
+          text={`Votre entreprise ${company?.name || ""} a été créée avec succès. Votre espace professionnel est maintenant prêt.`}
+          actionLabel="Accéder à mon espace"
+          onClose={() => setShowCreationSuccess(false)}
+        />
       )}
 
-      {/* ✅ ÉCRAN DE SUCCÈS PLEIN ÉCRAN APRÈS AJOUT D'UN SALARIÉ (NOUVEAU) */}
       {showEmployeeSuccess && (
-        <div className="ts-fade fixed inset-0 z-[10000] flex flex-col items-center justify-center bg-slate-900/90 p-6 backdrop-blur-md font-['Plus_Jakarta_Sans',sans-serif]">
-          <div className="relative flex w-full max-w-md flex-col items-center text-center animate-in zoom-in duration-300">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-teal-50 shadow-sm dark:bg-teal-500/20">
-              <UserPlus size={48} className="text-teal-500 animate-bounce" />
-            </div>
-            <h2 className="mt-8 text-2xl font-bold text-white">Salarié ajouté !</h2>
-            <p className="mt-3 text-sm font-medium leading-6 text-slate-300">
-              Le collaborateur a bien été ajouté à votre équipe. Vous pouvez maintenant lui proposer des missions ou gérer son profil.
-            </p>
-            <div className="mt-8 flex items-center gap-2 text-sm text-teal-400">
-              <Loader2 size={16} className="animate-spin" />
-              Mise à jour de votre équipe...
-            </div>
-          </div>
-        </div>
+        <SuccessOverlay
+          title="Salarié ajouté"
+          text="Le collaborateur a bien été ajouté à votre équipe. Vous pouvez maintenant lui proposer des missions ou gérer son profil."
+          busyLabel="Mise à jour de votre équipe…"
+        />
       )}
 
-          {offerSuccess && (
-        <div className="ts-fade fixed inset-0 z-[10000] flex flex-col items-center justify-center bg-slate-900/80 p-6 backdrop-blur-md">
-          <div className="relative flex w-full max-w-md flex-col items-center text-center animate-in zoom-in duration-300">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-teal-50 shadow-sm dark:bg-teal-500/20">
-              <CheckCircle size={48} className="text-teal-500 animate-bounce" />
-            </div>
-            <h2 className="mt-8 text-2xl font-bold text-white">Offre publiée !</h2>
-            <p className="mt-3 text-sm font-medium leading-6 text-slate-300">
-              Votre offre a bien été publiée. Elle est maintenant visible par tous les talents du réseau.
-            </p>
-            <div className="mt-8 flex items-center gap-2 text-sm text-teal-400">
-              <Loader2 size={16} className="animate-spin" />
-              Redirection vers votre espace...
-            </div>
-          </div>
-        </div>
+      {offerSuccess && (
+        <SuccessOverlay
+          title="Offre publiée"
+          text="Votre offre a bien été publiée. Elle est maintenant visible par tous les talents du réseau."
+          busyLabel="Redirection vers votre espace…"
+        />
       )}
+
       {applyOffer && (
         <ApplyOfferModal
           offer={applyOffer}
@@ -1737,7 +1880,7 @@ export default function CompanyProfile() {
           onClose={() => setRecruiterProposal(null)}
           onSuccess={() => {
             setRecruiterProposal(null);
-            showToast("Proposition envoyée avec succès !", "success");
+            showToast("Proposition envoyée avec succès", "success");
           }}
         />
       )}
@@ -1763,7 +1906,6 @@ export default function CompanyProfile() {
 /* -------------------------------------------------------------------------- */
 
 function useEngagement({ basePath, item, shareUrl }) {
-  const { showToast } = useToast();
   const [liked, setLiked] = useState(item.is_liked || false);
   const [likesCount, setLikesCount] = useState(item.likes_count || 0);
   const [liking, setLiking] = useState(false);
@@ -1848,7 +1990,7 @@ function useEngagement({ basePath, item, shareUrl }) {
 }
 
 function EngagementBar({ eng, currentUser, children }) {
-  const btn = "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-[13px] font-medium text-slate-500 transition hover:bg-slate-50 active:scale-95 dark:text-slate-400 dark:hover:bg-white/5";
+  const btn = "flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:bg-slate-50 active:scale-95 dark:text-slate-400 dark:hover:bg-white/5";
   return (
     <>
       {eng.likesCount > 0 && (
@@ -1880,7 +2022,7 @@ function EngagementBar({ eng, currentUser, children }) {
       </div>
 
       {eng.showComments && (
-        <div className="ts-pop mt-3 space-y-3 rounded-lg bg-slate-50/70 p-4 dark:bg-white/5">
+        <div className="ts-pop mt-3 space-y-3 rounded-xl bg-slate-50/70 p-4 dark:bg-white/5">
           <form onSubmit={eng.submitComment} className="flex items-center gap-2">
             <Avatar path={currentUser?.avatar_path} name={currentUser?.name || "?"} size="xs" />
             <input
@@ -1888,12 +2030,12 @@ function EngagementBar({ eng, currentUser, children }) {
               value={eng.commentText}
               onChange={(e) => eng.setCommentText(e.target.value)}
               placeholder="Écrivez un commentaire..."
-              className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:ring-2 focus:ring-teal-100 dark:border-white/10 dark:bg-[#0A1230] dark:text-white"
+              className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:ring-2 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:text-white"
             />
             <button
               type="submit"
               disabled={eng.postingComment || !eng.commentText.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 text-teal-600 transition hover:scale-110 disabled:opacity-40 dark:bg-teal-500/20 dark:text-teal-400"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B2235] transition hover:scale-110 disabled:opacity-40"
             >
               {eng.postingComment ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             </button>
@@ -1901,7 +2043,7 @@ function EngagementBar({ eng, currentUser, children }) {
 
           <div className="space-y-2">
             {eng.loadingComments ? (
-              <div className="flex justify-center py-3"><Loader2 size={16} className="animate-spin text-teal-500" /></div>
+              <div className="flex justify-center py-3"><Loader2 size={16} className="animate-spin text-[#16B8B1]" /></div>
             ) : eng.comments.length === 0 ? (
               <p className="py-2 text-center text-xs font-medium text-slate-400">Aucun commentaire pour le moment</p>
             ) : (
@@ -1909,7 +2051,7 @@ function EngagementBar({ eng, currentUser, children }) {
                 <div key={c.id} className="flex gap-2">
                   <Avatar path={c.user?.avatar_path} name={c.user?.name || "?"} size="xs" />
                   <div className="flex-1 rounded-xl rounded-tl-md bg-white px-3.5 py-2 shadow-sm ring-1 ring-slate-100 dark:bg-[#0A1230] dark:ring-white/5">
-                    <p className="text-xs font-medium text-slate-800 dark:text-white">{c.user?.name || "Utilisateur"}</p>
+                    <p className="text-xs font-semibold text-[#0B2235] dark:text-white">{c.user?.name || "Utilisateur"}</p>
                     <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">{c.content}</p>
                     <p className="mt-1 text-[10px] font-medium text-slate-400">{timeAgo(c.created_at)}</p>
                   </div>
@@ -1943,11 +2085,11 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
   const hasBudget = request.budget_min && request.budget_max;
   const hasSkills = request.skills?.length > 0;
 
-  const badge = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium";
+  const badge = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold";
 
   return (
-    <article id={`request-${request.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-md`}>
-      <span className="absolute inset-y-0 left-0 w-1 bg-teal-400" />
+    <article id={`request-${request.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-16px_rgba(11,34,53,0.25)]`}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-[#16B8B1]" />
 
       <div className="p-5 pl-6">
         <div className="flex items-start gap-3">
@@ -1962,12 +2104,12 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
           )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-medium text-slate-800 dark:text-white">
+              <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">
                 {isTalent ? author?.name || "Talent" : company?.name || "Entreprise"}
               </p>
-              <span className={`${badge} border-teal-100 bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400`}>Demande</span>
-              {isUrgent && <span className={`${badge} border-rose-200 bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400`}><Zap size={9} /> Urgent</span>}
-              {isOwner && <span className={`${badge} border-slate-200 bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300`}>Ma publication</span>}
+              <span className={`${badge} border-teal-100 bg-teal-50 text-teal-700 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]`}>Demande</span>
+              {isUrgent && <span className={`${badge} border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400`}><Zap size={9} /> Urgent</span>}
+              {isOwner && <span className={`${badge} border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300`}>Ma publication</span>}
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
               <Clock size={11} /> {timeAgo(request.created_at)}
@@ -1977,10 +2119,10 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
         </div>
 
         <div className="mt-4">
-          <h3 className="text-lg font-semibold leading-snug text-slate-800 transition group-hover:text-teal-600 dark:text-white">{request.title}</h3>
+          <h3 className="text-lg font-bold leading-snug text-[#0B2235] transition group-hover:text-[#0F9691] dark:text-white">{request.title}</h3>
           {request.description && (
             <div className="mt-1.5">
-              <p className={`text-[15px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-3"}`}>
+              <p className={`text-[14px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-3"}`}>
                 {request.description}
               </p>
 
@@ -1990,7 +2132,7 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
                   e.stopPropagation();
                   setIsExpanded(!isExpanded);
                 }}
-                className="mt-1 text-sm font-medium text-teal-600 hover:underline dark:text-teal-400"
+                className="mt-1 text-sm font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]"
               >
                 {isExpanded ? "Voir moins" : "Voir plus"}
               </button>
@@ -2000,7 +2142,7 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
 
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium">
           {hasBudget && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
               <Euro size={11} /> {request.budget_min}–{request.budget_max} €/j
             </span>
           )}
@@ -2018,7 +2160,7 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
         {hasSkills && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {request.skills.slice(0, 5).map((s) => (
-              <span key={s.id} className="rounded-md border border-slate-100 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+              <span key={s.id} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-[#16B8B1]/40 hover:bg-teal-50 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
                 {s.name}
               </span>
             ))}
@@ -2028,14 +2170,14 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
 
         <EngagementBar eng={eng} currentUser={currentUser}>
           {!isOwner && (currentUser?.role === "employee" || currentUser?.role === "student") && (
-            <Link to={`/resource-requests/${request.id}`} className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-4 py-2.5 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100 dark:bg-white/10 dark:text-white">
-              <ArrowRight size={15} /> Proposer
+            <Link to={`/resource-requests/${request.id}`} className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:bg-white/10 dark:text-white">
+              Proposer
             </Link>
           )}
           {!isOwner && currentUser?.role === "company" && (
             <button
               onClick={() => onPropose?.(request)}
-              className="group inline-flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2.5 text-[13px] font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-400 dark:hover:bg-teal-500/20"
+              className="group inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95"
             >
               <UserPlus size={15} /> Proposer un salarié
             </button>
@@ -2047,7 +2189,6 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
 }
 
 function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onApply }) {
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -2065,7 +2206,8 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
     : offer.duration_text || null;
 
   const handleDelete = async () => {
-    if (!confirm("Supprimer cette offre ?")) return;
+    const ok = await askConfirm({ title: "Supprimer cette offre ?", text: "L'offre ne sera plus visible par les talents.", confirmLabel: "Supprimer" });
+    if (!ok) return;
     setDeleting(true);
     try {
       await api.delete(`/job-offers/${offer.id}`);
@@ -2079,26 +2221,26 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
   };
 
   return (
-    <article id={`offer-${offer.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-md`}>
-      <span className="absolute inset-y-0 left-0 w-1 bg-slate-400" />
+    <article id={`offer-${offer.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-16px_rgba(11,34,53,0.25)]`}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-[#3478E8]" />
 
       <div className="p-5 pl-6">
         <div className="flex items-start gap-3">
           <Avatar path={company?.logo_url || company?.logo_path} name={company?.name || "Entreprise"} size="md" rounded="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-medium text-slate-800 dark:text-white">{company?.name || "Entreprise"}</p>
-              {company?.is_verified && <BadgeCheck size={14} className="text-teal-500" />}
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">Recrutement</span>
+              <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">{company?.name || "Entreprise"}</p>
+              {company?.is_verified && <BadgeCheck size={14} className="text-[#16B8B1]" />}
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#3478E8] dark:border-[#3478E8]/20 dark:bg-[#3478E8]/10 dark:text-blue-300">Recrutement</span>
               {isMyOffer && (
-                <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">Ma publication</span>
+                <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">Ma publication</span>
               )}
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
               <Clock size={11} /> {timeAgo(offer.created_at)}
               {offer.city && (<><span>·</span><MapPin size={11} /> {offer.city}</>)}
               {offer.remote && (
-                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-medium text-teal-600 dark:bg-teal-500/10 dark:text-teal-400">Télétravail</span>
+                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">Télétravail</span>
               )}
             </p>
           </div>
@@ -2112,19 +2254,19 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
 
         <div className="mt-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
               {typeLabel}
             </span>
             {durationLabel && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-[11px] font-medium text-teal-600 dark:bg-teal-500/10 dark:text-teal-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-[11px] font-semibold text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
                 <Clock size={11} /> {durationLabel}
               </span>
             )}
           </div>
-          <h3 className="mt-2 text-lg font-semibold text-slate-800 transition group-hover:text-teal-600 dark:text-white">{offer.title}</h3>
+          <h3 className="mt-2 text-lg font-bold text-[#0B2235] transition group-hover:text-[#0F9691] dark:text-white">{offer.title}</h3>
           {offer.description && (
             <div className="mt-1.5">
-              <p className={`text-[15px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-4"}`}>
+              <p className={`text-[14px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-4"}`}>
                 {offer.description}
               </p>
 
@@ -2135,7 +2277,7 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
                     e.stopPropagation();
                     setIsExpanded(!isExpanded);
                   }}
-                  className="mt-1 text-sm font-medium text-teal-600 hover:underline dark:text-teal-400"
+                  className="mt-1 text-sm font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]"
                 >
                   {isExpanded ? "Voir moins" : "Voir plus"}
                 </button>
@@ -2146,8 +2288,8 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
 
         <EngagementBar eng={eng} currentUser={currentUser}>
           {!isMyOffer && (currentUser?.role === "employee" || currentUser?.role === "student") && (
-            <button onClick={() => onApply?.(offer)} className="inline-flex items-center gap-2 rounded-lg bg-teal-50 px-4 py-2.5 text-[13px] font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-400 dark:hover:bg-teal-500/20">
-              <Briefcase size={15} /> Postuler
+            <button onClick={() => onApply?.(offer)} className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95">
+              Postuler
             </button>
           )}
           {!isMyOffer && currentUser?.role === "company" && (
@@ -2156,7 +2298,7 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
                 const ownerId = offer.company?.owner_user_id;
                 if (ownerId) navigate(`/messages?to=${ownerId}`);
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2.5 text-[13px] font-medium text-slate-600 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
             >
               <MessageCircle size={15} /> Contacter
             </button>
@@ -2167,8 +2309,11 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/*                                  MODALES                                   */
+/* -------------------------------------------------------------------------- */
+
 function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
-  const { showToast } = useToast();
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [message, setMessage] = useState("");
@@ -2231,21 +2376,21 @@ function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
       size="max-w-xl"
       footer={<ModalFooter onClose={onClose} formId="recruiter-proposal-form" saving={saving} icon={Send} label={saving ? "Envoi..." : "Envoyer la proposition"} />}
     >
-      <form id="recruiter-proposal-form" onSubmit={submit} className="flex flex-col h-full space-y-5">
+      <form id="recruiter-proposal-form" onSubmit={submit} className="flex h-full flex-col space-y-5">
         <ErrorBox>{error}</ErrorBox>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-4 shrink-0 dark:border-white/10 dark:bg-white/5">
-          <p className="text-sm font-medium text-slate-800 dark:text-white">{request.title}</p>
+        <div className="shrink-0 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-white/5">
+          <p className="text-sm font-semibold text-[#0B2235] dark:text-white">{request.title}</p>
           <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-600 dark:text-slate-400">{request.description}</p>
           {request.start_at && request.end_at && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-teal-600 dark:text-teal-400">
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-[#16B8B1]">
               <Calendar size={12} />
               Du {new Date(request.start_at).toLocaleDateString("fr-FR")} au {new Date(request.end_at).toLocaleDateString("fr-FR")}
             </p>
           )}
         </div>
 
-        <div className="space-y-5 min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
 
           <Field icon={Users} label="Quel salarié souhaitez-vous proposer ? *">
             {loadingEmployees ? (
@@ -2253,7 +2398,7 @@ function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
                 <Loader2 size={14} className="animate-spin" /> Chargement de vos salariés...
               </div>
             ) : employees.length === 0 ? (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-white/10 dark:bg-white/5">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-white/10 dark:bg-white/5">
                 Vous n'avez pas encore de salarié enregistré.
               </div>
             ) : (
@@ -2327,20 +2472,20 @@ function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
     </ModalShell>
   );
 }
+
 function EmployeeDetailModal({ employee, onClose }) {
   const name = employee.user?.name || `${employee.first_name || ""} ${employee.last_name || ""}`.trim() || "Salarié";
   const email = employee.user?.email || employee.email;
   const phone = employee.user?.phone || employee.phone;
-  
-// ✅ On donne la priorité absolue au champ 'position' de la table employees
-const rawPosition = 
-  employee.position || 
-  employee.headline || 
-  employee.user?.professional_profile?.headline || 
-  employee.user?.professionalProfile?.headline;
 
-// On affiche le poste s'il existe, peu importe s'il est égal au nom
-const position = rawPosition || "Poste non spécifié";
+  // Priorité absolue au champ 'position' de la table employees
+  const rawPosition =
+    employee.position ||
+    employee.headline ||
+    employee.user?.professional_profile?.headline ||
+    employee.user?.professionalProfile?.headline;
+
+  const position = rawPosition || "Poste non spécifié";
 
   const profile = employee.user?.professional_profile || employee.user?.professionalProfile;
   const bio = profile?.bio;
@@ -2352,7 +2497,7 @@ const position = rawPosition || "Poste non spécifié";
   const hasEnded = employee.status === "ended";
 
   const group = CONTRACT_GROUPS.find((g) => g.types.includes(contractType));
-  const HeaderIcon = group?.icon || Briefcase;
+  const HeaderIcon = group?.icon || Users;
 
   return (
     <ModalShell
@@ -2364,32 +2509,31 @@ const position = rawPosition || "Poste non spécifié";
     >
       <div className="flex flex-col items-center text-center">
         <Avatar path={avatar} name={name} size="xl" />
-        
-        <h3 className="mt-3 text-base font-semibold text-slate-800 dark:text-white">{name}</h3>
-        
+
+        <h3 className="mt-3 text-base font-bold text-[#0B2235] dark:text-white">{name}</h3>
+
         {position && (
-          <p className="text-sm font-medium text-teal-600 mt-1">{position}</p>
+          <p className="mt-1 text-sm font-semibold text-teal-600 dark:text-[#16B8B1]">{position}</p>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
-            {employee.is_borrowed ? "Salarié temporaire" : contract?.short || "Salarié"} {/* ✅ MODIFICATION */}
+          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            {employee.is_borrowed ? "Salarié temporaire" : contract?.short || "Salarié"}
           </span>
           {isTrialEmployee && (
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-600 dark:bg-violet-500/10 dark:text-violet-400">Période d'essai</span>
+            <span className="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-600 dark:bg-violet-500/10 dark:text-violet-400">Période d'essai</span>
           )}
           {hasEnded && (
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 dark:bg-white/10 dark:text-slate-400">Contrat terminé</span>
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">Contrat terminé</span>
           )}
           {employee.has_account ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-600 dark:bg-teal-500/10 dark:text-teal-400"><CheckCircle size={12} /> Compte actif</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]"><CheckCircle size={12} /> Compte actif</span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 dark:bg-white/10 dark:text-slate-400"><AlertCircle size={12} /> Sans compte</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400"><AlertCircle size={12} /> Sans compte</span>
           )}
 
-          {/* ✅ NOUVEAU : BADGE SI PRÊTÉ */}
           {employee.on_loan_to && (
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
               Prêté à {employee.on_loan_to}
             </span>
           )}
@@ -2397,7 +2541,7 @@ const position = rawPosition || "Poste non spécifié";
       </div>
 
       {bio && (
-        <div className="mt-5 rounded-lg border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
+        <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
           <p className="text-xs font-medium text-slate-400">À propos</p>
           <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{bio}</p>
         </div>
@@ -2406,14 +2550,13 @@ const position = rawPosition || "Poste non spécifié";
       <div className="mt-4 space-y-2.5">
         {email && <DetailRow icon={Mail} label="Email" value={email} />}
         {phone && <DetailRow icon={Phone} label="Téléphone" value={phone} />}
-        
+
         {position && (
           <DetailRow icon={Badge} label="Poste" value={position} />
         )}
-        
-        {/* ✅ MODIFICATION : EMPRUNTEUR */}
+
         <DetailRow icon={FileText} label="Contrat" value={employee.is_borrowed ? `Prêté par ${employee.lender}` : (contract?.label || "CDI")} />
-        
+
         {employee.start_date && <DetailRow icon={Calendar} label="Début" value={formatDate(employee.start_date)} />}
         <DetailRow
           icon={Calendar}
@@ -2424,8 +2567,8 @@ const position = rawPosition || "Poste non spécifié";
     </ModalShell>
   );
 }
+
 function MemberDetailModal({ member, companyId, companyLogo, onClose, onPhotoUpdated }) {
-  const { showToast } = useToast();
   const [uploading, setUploading] = useState(false);
   const photoInputRef = useRef(null);
 
@@ -2434,7 +2577,7 @@ function MemberDetailModal({ member, companyId, companyLogo, onClose, onPhotoUpd
   const role = member.role;
   const profile = member.user?.professional_profile || member.user?.professionalProfile;
   const headline = profile?.headline;
-  
+
   const avatar = profile?.avatar_path || member.user?.avatar_path || (role === "owner" ? companyLogo : null) || member.photo_path || null;
 
   const handlePhotoUpload = async (e) => {
@@ -2467,14 +2610,14 @@ function MemberDetailModal({ member, companyId, companyLogo, onClose, onPhotoUpd
       <div className="flex flex-col items-center text-center">
         <div className="group relative cursor-pointer" onClick={() => photoInputRef.current?.click()}>
           <Avatar path={avatar} name={name} size="xl" />
-          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/50 opacity-0 transition group-hover:opacity-100">
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0B2235]/55 opacity-0 transition group-hover:opacity-100">
             {uploading ? <Loader2 size={20} className="animate-spin text-white" /> : <Camera size={20} className="text-white" />}
           </div>
           <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
         </div>
-        <h3 className="mt-3 text-base font-semibold text-slate-800 dark:text-white">{name}</h3>
+        <h3 className="mt-3 text-base font-bold text-[#0B2235] dark:text-white">{name}</h3>
         {headline && <p className="mt-1 text-xs text-slate-500">{headline}</p>}
-        <span className={`mt-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${role === "owner" || role === "admin" ? "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400" : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"}`}>
+        <span className={`mt-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${role === "owner" || role === "admin" ? "bg-teal-50 text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]" : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"}`}>
           {role}
         </span>
       </div>
@@ -2504,29 +2647,29 @@ function AllPeopleModal({ title, subtitle, icon, people, type, onClose, onAdd, o
       size="max-w-4xl"
       footer={
         <>
-          <p className="mr-auto text-xs text-slate-500">{filtered.length} sur {people.length}</p>
+          <p className="mr-auto text-xs font-medium text-slate-500">{filtered.length} sur {people.length}</p>
           <ModalFooter onClose={onClose} cancelLabel="Fermer" />
-          <button onClick={onAdd} className="inline-flex items-center gap-2 rounded-lg bg-teal-50 px-5 py-2 text-xs font-medium text-teal-700 transition hover:bg-teal-100 dark:bg-teal-500/20 dark:text-teal-400">
+          <button onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2 text-xs font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95">
             <Plus size={15} /> Ajouter
           </button>
         </>
       }
     >
-      <div className="mb-5 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition focus-within:border-teal-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 dark:border-white/10 dark:bg-[#0A1230] dark:focus-within:bg-[#0A1230]">
+      <div className="mb-5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition focus-within:border-[#16B8B1] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:focus-within:bg-[#0A1230]">
         <Search size={15} className="shrink-0 text-slate-400" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher par nom ou email..."
-          className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-white"
+          className="w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-white"
         />
       </div>
 
       {filtered.length === 0 ? (
         <div className="py-12 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-slate-50 text-slate-400 dark:bg-white/5"><Search size={20} /></span>
-          <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Aucun résultat</p>
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 text-slate-400 dark:bg-white/5"><Search size={20} /></span>
+          <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Aucun résultat</p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2534,37 +2677,37 @@ function AllPeopleModal({ title, subtitle, icon, people, type, onClose, onAdd, o
             const isMember = type === "member";
             const name = p.user?.name || `${p.first_name || ""} ${p.last_name || ""}`.trim() || "Utilisateur";
             const email = p.user?.email || p.email;
-            
+
             const isOwner = isMember && p.role === "owner";
 
-            const avatar = 
+            const avatar =
                 p.user?.avatar_path ||
                 p.photo_path ||
-                p.user?.professional_profile?.avatar_path || 
-                p.user?.professionalProfile?.avatar_path || 
+                p.user?.professional_profile?.avatar_path ||
+                p.user?.professionalProfile?.avatar_path ||
                 (isOwner ? companyLogo : null);
 
             const contractType = employeeContract(p);
-           // ✅ Recherche approfondie du poste (y compris le headline injecté par le backend)
-const realPosition = 
-  p.position || 
-  p.headline || 
-  p.user?.employee?.position || 
-  p.user?.professional_profile?.headline || 
-  p.user?.professionalProfile?.headline;
+            // Recherche approfondie du poste (y compris le headline injecté par le backend)
+            const realPosition =
+              p.position ||
+              p.headline ||
+              p.user?.employee?.position ||
+              p.user?.professional_profile?.headline ||
+              p.user?.professionalProfile?.headline;
 
-const cleanPosition = realPosition; 
-const sub = isMember
-  ? p.role
-  : [cleanPosition, CONTRACTS[contractType]?.short].filter(Boolean).join(" · ");
-            
-                      return (
+            const cleanPosition = realPosition;
+            const sub = isMember
+              ? p.role
+              : [cleanPosition, CONTRACTS[contractType]?.short].filter(Boolean).join(" · ");
+
+            return (
               <div
                 key={p.id}
                 onClick={() => onClick?.(p)}
-                className={`group relative rounded-lg border border-slate-100 bg-slate-50/50 p-4 transition dark:border-white/10 dark:bg-white/5 ${onClick ? "cursor-pointer hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-sm dark:hover:bg-white/10" : ""}`}
+                className={`group relative rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition dark:border-white/10 dark:bg-white/5 ${onClick ? "cursor-pointer hover:-translate-y-0.5 hover:border-[#16B8B1]/40 hover:bg-white hover:shadow-sm dark:hover:bg-white/10" : ""}`}
               >
-                {/* ✅ On empêche la suppression d'un emprunté ou du propriétaire */}
+                {/* On empêche la suppression d'un emprunté ou du propriétaire */}
                 {onRemove && !isOwner && !p.is_borrowed && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onRemove(p.id); }}
@@ -2577,17 +2720,15 @@ const sub = isMember
 
                 <div className="flex flex-col items-center text-center">
                   <Avatar path={avatar} name={name} size="lg" />
-                  <p className="mt-3 line-clamp-1 text-sm font-medium text-slate-800 dark:text-white">{name}</p>
-                  {sub && <p className="mt-0.5 line-clamp-1 text-xs font-medium text-teal-600 dark:text-teal-400">{sub}</p>}
+                  <p className="mt-3 line-clamp-1 text-sm font-semibold text-[#0B2235] dark:text-white">{name}</p>
+                  {sub && <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-teal-600 dark:text-[#16B8B1]">{sub}</p>}
                   {email && <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">{email}</p>}
 
-                  {/* ✅ BADGE PRÊTÉ À */}
                   {p.on_loan_to && (
                     <span className="mt-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
                       Prêté à {p.on_loan_to}{p.on_loan_until ? ` · jusqu'au ${formatDate(p.on_loan_until)}` : ""}
                     </span>
                   )}
-                  {/* ✅ BADGE SALARIÉ TEMPORAIRE */}
                   {p.is_borrowed && (
                     <span className="mt-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
                       Salarié temporaire · prêté par {p.lender}
@@ -2608,8 +2749,8 @@ const sub = isMember
     </ModalShell>
   );
 }
+
 function CompanyFormModal({ company, onClose, onSuccess }) {
-  const { showToast } = useToast();
   const isEditing = !!company;
   const [form, setForm] = useState(
     company ? {
@@ -2660,7 +2801,7 @@ function CompanyFormModal({ company, onClose, onSuccess }) {
           <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={inputCls} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field icon={Briefcase} label="Secteur">
+          <Field icon={Layers} label="Secteur">
             <input type="text" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className={inputCls} />
           </Field>
           <Field icon={Users} label="Taille">
@@ -2698,7 +2839,6 @@ function CompanyFormModal({ company, onClose, onSuccess }) {
 }
 
 function AddMemberModal({ companyId, onClose, onSuccess }) {
-  const { showToast } = useToast();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
   const [saving, setSaving] = useState(false);
@@ -2773,7 +2913,7 @@ function AddMemberModal({ companyId, onClose, onSuccess }) {
         <Field icon={Mail} label="Email *">
           <div className="relative">
             <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@exemple.com" className={inputCls} />
-            {searching && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-teal-500" />}
+            {searching && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[#16B8B1]" />}
           </div>
           <AccountFound user={suggestedUser} />
         </Field>
@@ -2791,7 +2931,6 @@ function AddMemberModal({ companyId, onClose, onSuccess }) {
 }
 
 function AddEmployeeModal({ companyId, onClose, onSuccess }) {
-  const { showToast } = useToast();
   const [form, setForm] = useState({
     email: "", first_name: "", last_name: "", position: "", phone: "",
     contract_type: "permanent", start_date: "", end_date: "",
@@ -2813,15 +2952,15 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
   const formatPhoneNumber = (value) => {
     if (!value) return value;
     const phoneNumber = value.replace(/[^\d]/g, "");
-    
+
     if (phoneNumber.length <= 3) return phoneNumber;
     if (phoneNumber.length <= 5) return `${phoneNumber.slice(0, 3)} ${phoneNumber.slice(3)}`;
     if (phoneNumber.length <= 8) return `${phoneNumber.slice(0, 3)} ${phoneNumber.slice(3, 5)} ${phoneNumber.slice(5)}`;
-    
+
     return `${phoneNumber.slice(0, 3)} ${phoneNumber.slice(3, 5)} ${phoneNumber.slice(5, 8)} ${phoneNumber.slice(8, 10)}`;
   };
 
-   useEffect(() => {
+  useEffect(() => {
     const email = form.email.trim();
     if (!email || !email.includes("@") || email.length < 5) { setSuggestedUser(null); return; }
     setSearching(true);
@@ -2835,7 +2974,7 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
             first_name: prev.first_name || u.first_name || "",
             last_name: prev.last_name || u.last_name || "",
             phone: prev.phone || (u.phone ? formatPhoneNumber(u.phone) : ""),
-           position: prev.position || "",
+            position: prev.position || "",
           }));
           if (u.avatar_path) setAvatarPreview(`/storage/${u.avatar_path}`);
         })
@@ -2844,6 +2983,7 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
     }, 500);
     return () => clearTimeout(timeout);
   }, [form.email]);
+
   const handlePhotoSelect = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -2854,7 +2994,7 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    
+
     if (!form.email.endsWith("@gmail.com")) {
       showToast("L'adresse email doit se terminer par @gmail.com", "error");
       return;
@@ -2882,11 +3022,11 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
         }
       }
 
-      showToast("Salarié ajouté", "success");
+      // Le succès est affiché en plein écran par la page (écran « Salarié ajouté »)
       onSuccess();
-      } catch (err) {
+    } catch (err) {
       const msg = err.response?.data?.message || "";
-      if (err.response?.status === 409 || err.response?.status === 500 || msg.includes('existe déjà') || msg.includes('dupliquée')) {
+      if (err.response?.status === 409 || err.response?.status === 500 || msg.includes("existe déjà") || msg.includes("dupliquée")) {
         showToast("Cette personne est déjà enregistrée dans l'entreprise.", "error");
       } else {
         showToast(msg || "Erreur", "error");
@@ -2909,17 +3049,17 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
 
         <Field icon={Mail} label="Email ">
           <div className="relative">
-            <input 
-              type="email" 
-              required 
-            pattern="^[a-zA-Z0-9._%+\-]+@gmail\.com$"
+            <input
+              type="email"
+              required
+              pattern="^[a-zA-Z0-9._%+\-]+@gmail\.com$"
               title="L'adresse doit être une adresse @gmail.com"
-              value={form.email} 
-              onChange={(e) => setForm({ ...form, email: e.target.value })} 
-              placeholder="exemple@gmail.com" 
-              className={inputCls} 
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="exemple@gmail.com"
+              className={inputCls}
             />
-            {searching && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-teal-500" />}
+            {searching && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-[#16B8B1]" />}
           </div>
           <AccountFound user={suggestedUser} />
         </Field>
@@ -2964,13 +3104,13 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
         )}
 
         <Field icon={Phone} label="Téléphone">
-          <input 
-            type="text" 
-            value={form.phone} 
-            onChange={(e) => setForm({ ...form, phone: formatPhoneNumber(e.target.value) })} 
-            placeholder="034 56 789 99" 
+          <input
+            type="text"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: formatPhoneNumber(e.target.value) })}
+            placeholder="034 56 789 99"
             maxLength={14}
-            className={inputCls} 
+            className={inputCls}
           />
         </Field>
       </form>
@@ -3028,13 +3168,13 @@ function ApplyOfferModal({ offer, onClose, onSuccess }) {
       footer={<ModalFooter onClose={onClose} formId="apply-form" saving={saving} disabled={loading || !profile} icon={Send} label={saving ? "Envoi..." : "Envoyer ma candidature"} />}
     >
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-teal-500" size={24} /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-[#16B8B1]" size={24} /></div>
       ) : (
         <form id="apply-form" onSubmit={submit} className="space-y-4">
           <ErrorBox>{error}</ErrorBox>
 
           {!profile && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400">
               <AlertCircle size={14} className="mt-0.5 shrink-0" />
               <div>
                 Vous n'avez pas encore de profil professionnel.{" "}
@@ -3048,12 +3188,12 @@ function ApplyOfferModal({ offer, onClose, onSuccess }) {
           </Field>
 
           {portfolio && (
-            <div className="flex items-center gap-2 rounded-lg border border-teal-200/50 bg-teal-50/50 p-3 text-xs font-medium text-teal-600 dark:bg-teal-500/10 dark:text-teal-400">
+            <div className="flex items-center gap-2 rounded-xl border border-teal-200/60 bg-teal-50/60 p-3 text-xs font-semibold text-teal-700 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
               <CheckCircle size={14} /> Votre portfolio sera joint automatiquement
             </div>
           )}
           {profile?.cv_path && (
-            <div className="flex items-center gap-2 rounded-lg border border-teal-200/50 bg-teal-50/50 p-3 text-xs font-medium text-teal-600 dark:bg-teal-500/10 dark:text-teal-400">
+            <div className="flex items-center gap-2 rounded-xl border border-teal-200/60 bg-teal-50/60 p-3 text-xs font-semibold text-teal-700 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
               <CheckCircle size={14} /> Votre CV sera joint automatiquement
             </div>
           )}

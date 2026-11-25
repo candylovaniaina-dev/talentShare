@@ -24,7 +24,7 @@ function Recenter({ center }) {
 
 export function LocationMap({ pos, onPick, height = 320 }) {
   return (
-    <div style={{ height }} className="overflow-hidden rounded-2xl ring-1 ring-[#E4EBF1] dark:ring-white/10">
+    <div style={{ height }} className="overflow-hidden rounded-3xl shadow-inner ring-1 ring-[#E4EBF1] dark:ring-white/10">
       <MapContainer center={pos || DEFAULT_CENTER} zoom={pos ? 15 : 6} scrollWheelZoom={!!onPick} className="h-full w-full">
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {onPick && <ClickToPlace onPick={onPick} />}
@@ -78,15 +78,15 @@ const PHONE_REGEX = /^(?:\+261|0)\s?(?:3[23478]|20)\s?\d{2}\s?\d{3}\s?\d{2}$/;
 
 function Section({ icon: Icon, title, hint, children }) {
   return (
-    <Card className="p-5 sm:p-6">
-      <div className="mb-4 flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#16B8B1]"><Icon size={17} /></span>
-        <div>
-          <h3 className="text-[14.5px] font-bold text-[#0B1F33] dark:text-white">{title}</h3>
-          {hint && <p className="text-[12px] text-slate-400">{hint}</p>}
+    <Card className="overflow-hidden p-0">
+      <div className="flex items-center gap-3.5 border-b border-[#E4EBF1] bg-gradient-to-r from-[#16B8B1]/[0.07] to-transparent px-5 py-4 sm:px-6 dark:border-white/10">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]"><Icon size={18} /></span>
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white">{title}</h3>
+          {hint && <p className="text-[12px] leading-snug text-slate-400">{hint}</p>}
         </div>
       </div>
-      {children}
+      <div className="p-5 sm:p-6">{children}</div>
     </Card>
   );
 }
@@ -99,9 +99,9 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
   const [errors, setErrors] = useState({});
   const [toast, notify] = useToast();
   const fileRef = useRef();
-  
+
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
-  
+
   // Quand on change la région, on vide la ville
   const handleRegionChange = (e) => {
     const selectedRegion = e.target.value;
@@ -153,20 +153,20 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
     if (!f.name.trim()) e.name = "La raison sociale est obligatoire.";
     if (!f.city.trim()) e.city = "La ville est obligatoire.";
     if (!f.region.trim()) e.region = "La région est obligatoire.";
-    
+
     // Validation stricte de l'email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (f.contact_email && !emailRegex.test(f.contact_email)) {
       e.contact_email = "Adresse e-mail invalide (ex: contact@domaine.mg).";
     }
-    
+
     // Validation du téléphone
     if (f.phone && !PHONE_REGEX.test(f.phone.trim())) {
       e.phone = "Format attendu : 034 56 789 00 ou +261 34 56 789 00.";
     }
 
     if (f.website && !/^https?:\/\/\S+\.\S+/.test(f.website)) e.website = "Le site doit commencer par http:// ou https://";
-    
+
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -178,7 +178,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
     onSubmit(body, logo);
   };
 
-  const err = (k) => errors[k] && <span className="mt-1 block text-[11px] font-medium text-rose-600">{errors[k]}</span>;
+  const err = (k) => errors[k] && <span className="mt-1.5 block text-[11.5px] font-semibold text-rose-600">{errors[k]}</span>;
   const logoSrc = logoPreview || fileUrl(initial?.logo_path);
 
   // Récupérer la liste des villes pour la région sélectionnée
@@ -186,19 +186,19 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
 
   return (
     <div className="font-['Plus_Jakarta_Sans',sans-serif]">
-      <div className={cx("grid gap-4", !compact && "xl:grid-cols-[1fr_420px]")}>
+      <div className={cx("grid gap-4", !compact && "xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]")}>
         <div className="space-y-4">
           <Section icon={Building2} title="Identité de l'établissement" hint="Ces informations sont visibles par les entreprises et les étudiants.">
-            <div className="mb-5 flex items-center gap-4">
+            <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-[#F3F6FC] p-4 dark:bg-white/5">
               <button type="button" onClick={() => fileRef.current?.click()} aria-label="Choisir un logo"
-                className="group relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-[#F3F6FC] ring-1 ring-dashed ring-[#16B8B1]/50 transition hover:bg-[#16B8B1]/10 dark:bg-white/5">
-                {logoSrc ? <img src={logoSrc} alt="Logo" className="h-full w-full object-cover" /> : <ImagePlus size={24} className="text-[#16B8B1]" />}
+                className="group relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[28px] bg-white ring-2 ring-dashed ring-[#16B8B1]/50 transition hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1] dark:bg-white/5">
+                {logoSrc ? <img src={logoSrc} alt="Logo" className="h-full w-full object-cover" /> : <ImagePlus size={26} className="text-[#16B8B1]" />}
               </button>
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickLogo} />
               <div>
-                <p className="text-[13px] font-semibold text-[#0B1F33] dark:text-white">Logo</p>
+                <p className="text-[14px] font-bold tracking-tight text-[#0B1F33] dark:text-white">Logo</p>
                 <p className="text-[12px] text-slate-400">PNG, JPG ou SVG — 3 Mo maximum.</p>
-                <Btn type="button" variant="soft" size="sm" className="mt-2" onClick={() => fileRef.current?.click()}>{logoSrc ? "Changer le logo" : "Ajouter un logo"}</Btn>
+                <Btn type="button" variant="soft" size="sm" className="mt-2.5" onClick={() => fileRef.current?.click()}>{logoSrc ? "Changer le logo" : "Ajouter un logo"}</Btn>
               </div>
             </div>
 
@@ -233,7 +233,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
           <Section icon={MapPin} title="Adresse et géolocalisation" hint="Cliquez sur la carte ou faites glisser le repère pour un emplacement précis.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Campus / Faculté" className="sm:col-span-2"><Input value={f.campus} onChange={set("campus")} placeholder="Ex. Campus d'Ankatso, Faculté des Sciences" /></Field>
-              
+
               <Field label="Région *">
                 <Select value={f.region} onChange={handleRegionChange}>
                   <option value="">Sélectionnez une région</option>
@@ -253,7 +253,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
               <Field label="Adresse (quartier, rue)" className="sm:col-span-2"><Input value={f.address} onChange={set("address")} placeholder="Ex. Tanambao, Rue du 26 Juin" /></Field>
               <Field label="Pays" className="sm:col-span-2"><Input value={f.country} onChange={set("country")} readOnly className="bg-slate-50 dark:bg-white/5 cursor-not-allowed" /></Field>
             </div>
-            <div className="mt-4"><LocationMap pos={pos} onPick={setPos} height={280} /></div>
+            <div className="mt-5"><LocationMap pos={pos} onPick={setPos} height={280} /></div>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Field label="Latitude"><Input inputMode="decimal" value={f.latitude ?? ""} onChange={(e) => setF((s) => ({ ...s, latitude: e.target.value === "" ? null : e.target.value }))} placeholder="-18.8792" /></Field>
               <Field label="Longitude"><Input inputMode="decimal" value={f.longitude ?? ""} onChange={(e) => setF((s) => ({ ...s, longitude: e.target.value === "" ? null : e.target.value }))} placeholder="47.5079" /></Field>
@@ -262,10 +262,11 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
           </Section>
 
           {!compact && (
-            <Card className="flex items-center gap-4 bg-gradient-to-br from-[#0B1F33] to-[#0F3B4A] p-5 text-white ring-0">
-              <Avatar name={f.name || "?"} src={logoPreview ? undefined : initial?.logo_path} size={52} round="rounded-2xl" />
-              <div className="min-w-0">
-                <p className="truncate text-[14px] font-bold">{f.name || "Votre établissement"}</p>
+            <Card className="relative flex items-center gap-4 overflow-hidden bg-gradient-to-br from-[#0B1F33] to-[#0F3B4A] p-5 text-white ring-0">
+              <span className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#16B8B1]/20 blur-2xl" />
+              <Avatar name={f.name || "?"} src={logoPreview ? undefined : initial?.logo_path} size={56} round="rounded-2xl" />
+              <div className="relative min-w-0">
+                <p className="truncate text-[15px] font-extrabold tracking-tight">{f.name || "Votre établissement"}</p>
                 <p className="truncate text-[12px] text-white/60">{[f.type && LABELS.uniType[f.type], f.city].filter(Boolean).join(" · ") || "Aperçu de votre fiche"}</p>
               </div>
             </Card>
@@ -273,7 +274,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
         </div>
       </div>
 
-      <div className={cx("mt-5 flex flex-wrap justify-end gap-2", compact && "sticky bottom-0 -mx-1 bg-white/90 px-1 py-3 backdrop-blur dark:bg-[#131E47]/90")}>
+      <div className={cx("mt-6 flex flex-wrap justify-end gap-2.5", compact && "sticky bottom-0 -mx-1 bg-white/90 px-1 py-3 backdrop-blur dark:bg-[#131E47]/90")}>
         {onCancel && <Btn variant="ghost" onClick={onCancel}>Annuler</Btn>}
         <Btn onClick={submit} loading={submitting} className="min-w-[200px]">{submitLabel}</Btn>
       </div>

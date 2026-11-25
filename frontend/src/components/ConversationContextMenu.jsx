@@ -1,11 +1,15 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import React, { useEffect, useRef } from "react";
-import {
-  MailOpen,
-  MessageSquare,
-  Archive,
-  Trash2,
-} from "lucide-react";
+function useJakartaFont() {
+  useEffect(() => {
+    if (document.getElementById("jakarta-font")) return;
+    const l = document.createElement("link");
+    l.id = "jakarta-font";
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l);
+  }, []);
+}
 
 export default function ConversationContextMenu({
   x,
@@ -14,7 +18,22 @@ export default function ConversationContextMenu({
   onClose,
   onAction,
 }) {
+  useJakartaFont();
+
   const ref = useRef(null);
+  const [pos, setPos] = useState({ x, y });
+
+  // Repositionnement automatique pour ne jamais sortir de l'écran
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    let nx = x;
+    let ny = y;
+    if (x + r.width > window.innerWidth - 8) nx = window.innerWidth - r.width - 8;
+    if (y + r.height > window.innerHeight - 8) ny = window.innerHeight - r.height - 8;
+    setPos({ x: Math.max(8, nx), y: Math.max(8, ny) });
+  }, [x, y]);
 
   useEffect(() => {
     const onClickOutside = (e) => {
@@ -38,22 +57,18 @@ export default function ConversationContextMenu({
 
   const items = [
     {
-      icon: MailOpen,
       label: "Marquer comme non lu",
       action: () => onAction("mark-unread", conversation),
     },
     {
-      icon: MessageSquare,
       label: "Ouvrir la messagerie",
       action: () => onAction("open", conversation),
     },
     {
-      icon: Archive,
       label: "Archiver la discussion",
       action: () => onAction("archive", conversation),
     },
     {
-      icon: Trash2,
       label: "Supprimer la discussion",
       danger: true,
       action: () => onAction("delete", conversation),
@@ -65,40 +80,29 @@ export default function ConversationContextMenu({
       ref={ref}
       role="menu"
       aria-label="Actions de la conversation"
-      style={{ position: "fixed", top: y, left: x }}
-      className="z-[100] w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_50px_rgba(15,30,69,0.18)]"
+      style={{ position: "fixed", top: pos.y, left: pos.x }}
+      className="z-[100] w-60 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 font-['Plus_Jakarta_Sans',sans-serif] shadow-[0_20px_60px_-20px_rgba(11,34,53,0.35)] dark:border-white/10 dark:bg-[#0F2A40]"
     >
-      {items.map((item, idx) => {
-        const Icon = item.icon;
-
-        return (
+      {items.map((item) => (
+        <React.Fragment key={item.label}>
+          {item.danger && <div className="mx-2 my-1.5 h-px bg-slate-100 dark:bg-white/10" />}
           <button
-            key={idx}
             type="button"
             role="menuitem"
             onClick={() => {
               item.action();
               onClose();
             }}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${
+            className={`flex w-full items-center rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium transition ${
               item.danger
-                ? "mt-1 border-t border-slate-100 pt-3 text-rose-600 hover:bg-rose-50"
-                : "text-slate-600 hover:bg-[#F0FCF8] hover:text-[#12364D]"
+                ? "text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                : "text-slate-700 hover:bg-[#16B8B1]/10 hover:text-[#0F9691] dark:text-slate-200 dark:hover:text-[#5fd6d0]"
             }`}
           >
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                item.danger
-                  ? "bg-rose-50 text-rose-600"
-                  : "bg-slate-50 text-[#087F70]"
-              }`}
-            >
-              <Icon size={16} />
-            </span>
-            <span className="font-medium">{item.label}</span>
+            {item.label}
           </button>
-        );
-      })}
+        </React.Fragment>
+      ))}
     </div>
   );
 }

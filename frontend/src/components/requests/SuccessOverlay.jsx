@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 
 export default function SuccessOverlay({
   title = "Succès !",
@@ -10,66 +10,76 @@ export default function SuccessOverlay({
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
+  // Évite de relancer les timers quand le parent recrée onComplete à chaque rendu
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
   useEffect(() => {
     const showTimer = setTimeout(() => setVisible(true), 50);
     const leaveTimer = setTimeout(() => setLeaving(true), duration);
-    const endTimer = setTimeout(() => {
-      onComplete?.();
-    }, duration + 400);
+    const endTimer = setTimeout(() => onCompleteRef.current?.(), duration + 400);
 
     return () => {
       clearTimeout(showTimer);
       clearTimeout(leaveTimer);
       clearTimeout(endTimer);
     };
-  }, [duration, onComplete]);
+  }, [duration]);
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#0B1F33]/80 backdrop-blur-md transition-opacity duration-400 dark:bg-[#0A1230]/90 ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#071522]/75 p-4 font-['Plus_Jakarta_Sans',sans-serif] backdrop-blur-md transition-opacity duration-300 ${
         leaving ? "opacity-0" : "opacity-100"
       }`}
       role="alert"
       aria-live="polite"
     >
       <div
-        className={`relative flex flex-col items-center gap-6 transition-all duration-500 ${
-          visible && !leaving ? "scale-100 opacity-100" : "scale-90 opacity-0"
+        className={`relative w-full max-w-sm overflow-hidden rounded-[28px] border border-white/10 bg-white text-center shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] transition-all duration-500 dark:bg-[#0F2536] ${
+          visible && !leaving ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-95 opacity-0"
         }`}
       >
-        {/* CERCLE PRINCIPAL */}
-        <div className="relative">
-          {/* Halo pulsé */}
-          <div className="absolute inset-0 -m-6 animate-ping rounded-full bg-[#16B8B1]/30 dark:bg-[#16B8B1]/20" />
+        {/* Bandeau dégradé */}
+        <div className="relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88]">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.14]"
+            style={{
+              backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
+              backgroundSize: "16px 16px",
+            }}
+          />
+          <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-[#16B8B1]/30 blur-3xl" />
 
-          {/* Cercle avec dégradé Turquoise/Bleu Marine */}
-          <div className="relative flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-[#16B8B1] to-[#0F9691] shadow-[0_20px_60px_-15px_rgba(22,184,177,0.5)] dark:shadow-[0_20px_60px_-15px_rgba(22,184,177,0.3)] sm:h-40 sm:w-40">
-            {/* Coche bleu marine foncé */}
+          <span className="absolute h-20 w-20 animate-ping rounded-full bg-[#16B8B1]/30" />
+          <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-[#16B8B1] shadow-[0_12px_30px_-8px_rgba(22,184,177,0.7)]">
             <Check
-              size={72}
+              size={38}
               strokeWidth={3.5}
-              className="text-[#0B1F33] drop-shadow-lg animate-[checkPop_0.6s_ease-out] sm:h-24 sm:w-24"
+              className="text-[#0B1F33] animate-[checkPop_0.6s_ease-out]"
             />
-
-            {/* Petite étincelle */}
-            <Sparkles
-              size={22}
-              className="absolute -right-2 -top-2 text-white animate-[sparkle_1.5s_ease-in-out_infinite]"
-            />
-          </div>
+          </span>
         </div>
 
-        {/* TEXTE */}
-        <div className="text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-lg sm:text-4xl md:text-5xl">
+        {/* Texte */}
+        <div className="px-6 pb-6 pt-6">
+          <h1 className="text-xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
             {title}
           </h1>
-
           {subtitle && (
-            <p className="mx-auto mt-3 max-w-md px-4 text-sm font-medium text-[#16B8B1] sm:text-base dark:text-[#16B8B1]">
+            <p className="mx-auto mt-2 max-w-xs text-[13px] font-medium leading-6 text-slate-500 dark:text-slate-400">
               {subtitle}
             </p>
           )}
+        </div>
+
+        {/* Barre de progression */}
+        <div className="h-1 w-full bg-slate-100 dark:bg-white/10">
+          <div
+            className="h-full origin-left bg-[#16B8B1]"
+            style={{ animation: `successProgress ${duration}ms linear forwards` }}
+          />
         </div>
       </div>
 
@@ -79,9 +89,12 @@ export default function SuccessOverlay({
           60% { transform: scale(1.2) rotate(0); opacity: 1; }
           100% { transform: scale(1) rotate(0); opacity: 1; }
         }
-        @keyframes sparkle {
-          0%, 100% { transform: scale(1) rotate(0); opacity: 0.8; }
-          50% { transform: scale(1.3) rotate(20deg); opacity: 1; }
+        @keyframes successProgress {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .animate-ping { animation: none; }
         }
       `}</style>
     </div>

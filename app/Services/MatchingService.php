@@ -6,18 +6,14 @@ use App\Models\ProfessionalProfile;
 use App\Models\ResourceRequest;
 use App\Models\MatchWeight;
 use App\Models\MatchInteraction;
-use App\Models\JobOffer; // ✅ Ajouté
+use App\Models\JobOffer; 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str; // ✅ Ajouté pour utiliser Str::slug au lieu de \Str
+use Illuminate\Support\Str; 
 
 class MatchingService
 {
     private const LEVEL_ORDER = ['beginner' => 1, 'intermediate' => 2, 'advanced' => 3, 'expert' => 4];
-
-    // ============================================
-    // 1️⃣ MÉTHODES POUR ResourceRequest
-    // ============================================
 
     public function score(ResourceRequest $request, ProfessionalProfile $profile): array
     {

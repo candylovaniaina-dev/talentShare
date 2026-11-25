@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { 
-  ArrowLeft, Loader2, AlertCircle, Check, X, FileText, 
-  CheckCircle2, XCircle, RefreshCw, Calendar, MessageSquare, 
-  Briefcase, User, Eye, ChevronDown, ChevronUp, Send
+import {
+  ArrowLeft, Loader2, AlertCircle, Check, X, FileText,
+  CheckCircle2, XCircle, RefreshCw, Calendar, MessageSquare,
+  User, ChevronDown, ChevronUp, Video, Upload
 } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
 import api from "../services/api";
@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import Toast from "../components/ui/Toast";
 import { useToast } from "../hooks/useToast";
 import SuccessOverlay from "../components/requests/SuccessOverlay";
+import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
 
 /* ============================================================
    CONSTANTES
@@ -26,10 +27,10 @@ const STATUS_CFG = {
 };
 
 const INTERVIEW_CFG = {
-  pending:   { label: "À planifier",        tone: "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" },
-  scheduled: { label: "Entretien planifié", tone: "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300" },
-  validated: { label: "Entretien validé",   tone: "bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300" },
-  failed:    { label: "Non concluant",      tone: "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300" },
+  pending:   { label: "À planifier",        tone: "bg-amber-100 text-amber-700" },
+  scheduled: { label: "Entretien planifié", tone: "bg-blue-100 text-blue-700" },
+  validated: { label: "Entretien validé",   tone: "bg-teal-100 text-teal-700" },
+  failed:    { label: "Non concluant",      tone: "bg-rose-100 text-rose-700" },
 };
 
 const DOC_TYPES = { contract: "Contrat", agreement: "Accord", attachment: "Pièce jointe", other: "Autre" };
@@ -87,21 +88,19 @@ const safeParseArray = (value) => {
 
 const tagLabel = (t) => (typeof t === "string" ? t : t?.name || t?.label || "");
 
-const cardCls = "rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900";
-const labelCls = "text-xs font-medium text-slate-500 dark:text-slate-400";
+const cardCls = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70";
+const labelCls = "text-xs font-semibold text-slate-400";
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
+  "w-full rounded-2xl border border-slate-200 bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-800 outline-none transition focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/10";
 
 /* ============================================================
    PETITS COMPOSANTS
 ============================================================ */
 const BTN_VARIANTS = {
-  primary: "bg-[#16B8B1] text-[#0B1F33] hover:bg-[#0F9691] hover:text-white shadow-[0_4px_14px_rgba(22,184,177,0.25)]",
-  dark: "bg-[#0B1F33] text-white hover:bg-[#16354E] shadow-md dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#0F9691]",
-  outline:
-    "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800",
-  danger:
-    "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:border-rose-300 dark:border-rose-900 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-950/30",
+  primary: "bg-[#16B8B1] text-[#0B1F33] hover:bg-[#0F9691] hover:text-white shadow-[0_8px_20px_rgba(22,184,177,0.25)] hover:-translate-y-0.5",
+  dark: "bg-[#0B1F33] text-white hover:bg-[#0F9691] shadow-md hover:-translate-y-0.5",
+  outline: "border border-slate-200 bg-white text-slate-700 hover:border-[#16B8B1] hover:text-[#0F9691]",
+  danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:border-rose-300",
   dangerSolid: "bg-rose-600 text-white hover:bg-rose-700 shadow-md",
 };
 
@@ -111,7 +110,7 @@ function Btn({ variant = "dark", className = "", as: As = "button", children, ..
     <As
       {...extra}
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${BTN_VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[13px] font-extrabold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 active:scale-95 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 ${BTN_VARIANTS[variant]} ${className}`}
     >
       {children}
     </As>
@@ -120,11 +119,11 @@ function Btn({ variant = "dark", className = "", as: As = "button", children, ..
 
 function Section({ title, subtitle, right, children }) {
   return (
-    <section className={`${cardCls} overflow-hidden shadow-sm`}>
-      <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5">
+    <section className={`${cardCls} overflow-hidden`}>
+      <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
+          <h2 className="text-base font-extrabold tracking-tight text-[#0B1F33]">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-[13px] font-medium text-slate-500">{subtitle}</p>}
         </div>
         {right}
       </div>
@@ -135,9 +134,9 @@ function Section({ title, subtitle, right, children }) {
 
 function Row({ label, children }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-slate-100 py-2.5 last:border-0 dark:border-slate-800">
-      <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</dt>
-      <dd className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">{children}</dd>
+    <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-3 last:border-0">
+      <dt className="shrink-0 text-[13px] font-medium text-slate-400">{label}</dt>
+      <dd className="break-words text-right text-[13px] font-extrabold text-[#0B1F33]">{children}</dd>
     </div>
   );
 }
@@ -151,35 +150,35 @@ function LogoBox({ src, name }) {
         src={url}
         alt={name}
         onError={() => setFailed(true)}
-        className="h-16 w-16 shrink-0 rounded-2xl border border-slate-100 object-cover shadow-sm dark:border-slate-700"
+        className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-slate-200"
       />
     );
   }
   return (
-    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-xl font-bold text-teal-700 dark:bg-teal-950/50 dark:text-teal-400">
+    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-xl font-extrabold text-[#0F9691]">
       {(name || "?").charAt(0).toUpperCase()}
     </div>
   );
 }
 
-// ✅ NOUVEAU COMPOSANT : Texte avec "Voir plus / Voir moins"
+// Texte avec "Voir plus / Voir moins"
 function CollapsibleText({ text, limit = 250, className = "" }) {
   const [isExpanded, setIsExpanded] = useState(false);
   if (!text) return null;
-  
+
   const isLong = text.length > limit;
   const displayedText = isExpanded ? text : `${text.slice(0, limit)}${isLong ? "..." : ""}`;
 
   return (
     <div className={className}>
-      <p className="whitespace-pre-line break-words text-sm leading-7 text-slate-700 dark:text-slate-300">
+      <p className="whitespace-pre-line break-words text-sm font-medium leading-7 text-slate-600">
         {displayedText}
       </p>
       {isLong && (
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#16B8B1] hover:text-[#0F9691] transition-colors"
+          className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0F9691] transition-colors hover:text-[#16B8B1]"
         >
           {isExpanded ? (
             <>Voir moins <ChevronUp size={14} /></>
@@ -195,18 +194,18 @@ function CollapsibleText({ text, limit = 250, className = "" }) {
 function ConfirmModal({ config, onClose }) {
   if (!config) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className={`${JAKARTA} fixed inset-0 z-[100] flex items-center justify-center bg-[#0B1F33]/60 p-4 backdrop-blur-sm`} onClick={onClose}>
       <div
-        className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
+        className="w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-[0_30px_90px_rgba(6,20,31,0.35)]"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-6">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">{config.title}</h3>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{config.message}</p>
+        <div className="p-7">
+          <h3 className="text-lg font-extrabold tracking-tight text-[#0B1F33]">{config.title}</h3>
+          <p className="mt-3 text-sm font-medium leading-relaxed text-slate-600">{config.message}</p>
         </div>
-        <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-950/50">
+        <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-[#F3F6FC] px-6 py-4">
           <Btn variant="outline" onClick={onClose}>Annuler</Btn>
           <Btn variant={config.tone || "primary"} onClick={config.onConfirm}>{config.confirmText || "Confirmer"}</Btn>
         </div>
@@ -456,8 +455,9 @@ export default function ProposalDetail() {
   if (loading) {
     return (
       <AppShell>
-        <main className="flex min-h-[65vh] items-center justify-center bg-[#F5F8FA] dark:bg-[#071521]">
-          <div className="flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+        <JakartaStyle />
+        <main className={`${JAKARTA} flex min-h-[65vh] items-center justify-center bg-[#F3F6FC]`}>
+          <div className="flex items-center gap-3 text-sm font-bold text-slate-500">
             <Loader2 className="animate-spin text-[#16B8B1]" size={22} /> Chargement de la proposition
           </div>
         </main>
@@ -468,15 +468,16 @@ export default function ProposalDetail() {
   if (error || !proposal) {
     return (
       <AppShell>
-        <main className="flex min-h-[70vh] items-center justify-center bg-[#F5F8FA] px-4 dark:bg-[#071521]">
-          <div className={`${cardCls} w-full max-w-lg p-8 text-center`}>
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-rose-50 text-rose-500 dark:bg-rose-950/50">
+        <JakartaStyle />
+        <main className={`${JAKARTA} flex min-h-[70vh] items-center justify-center bg-[#F3F6FC] px-4`}>
+          <div className={`${cardCls} w-full max-w-lg p-9 text-center`}>
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
               <AlertCircle size={26} />
             </span>
-            <h1 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">
+            <h1 className="mt-5 text-xl font-extrabold text-[#0B1F33]">
               {error === "forbidden" ? "Accès refusé" : "Proposition introuvable"}
             </h1>
-            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-sm font-medium leading-6 text-slate-500">
               {error === "forbidden"
                 ? "Vous n'avez pas les autorisations nécessaires pour voir cette proposition."
                 : "Cette proposition n'existe pas ou n'est plus accessible."}
@@ -626,7 +627,7 @@ export default function ProposalDetail() {
         logo: proposal.profile?.avatar_path,
         line: proposal.profile?.headline,
         desc: null,
-     messageTo: proposal.profile?.user_id || proposal.profile?.user?.id || proposal.user_id,
+        messageTo: proposal.profile?.user_id || proposal.profile?.user?.id || proposal.user_id,
       };
 
   const steps = [
@@ -646,9 +647,9 @@ export default function ProposalDetail() {
 
   const stepCls = {
     done: "bg-[#16B8B1] text-[#0B1F33]",
-    current: "bg-[#0B1F33] text-white ring-4 ring-[#16B8B1]/25 dark:bg-[#16B8B1] dark:text-[#0B1F33]",
+    current: "bg-[#0B1F33] text-white ring-4 ring-[#16B8B1]/25",
     failed: "bg-rose-500 text-white",
-    todo: "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300",
+    todo: "bg-slate-200 text-slate-500",
   };
 
   const nextStep = (() => {
@@ -760,39 +761,51 @@ export default function ProposalDetail() {
 
   const hasActions = canAnswer || canCancel || joinUrl || mission;
 
+  const infoBox = (tone, text) => {
+    const tones = {
+      teal: "bg-[#16B8B1]/10 text-[#0F9691]",
+      rose: "bg-rose-50 text-rose-700",
+      slate: "bg-[#F3F6FC] text-slate-700",
+    };
+    return <p className={`rounded-2xl p-4 text-sm font-medium leading-6 ${tones[tone]}`}>{text}</p>;
+  };
+
   /* ============================================================
      RENDU
   ============================================================ */
   return (
     <AppShell>
-      <main className="min-h-screen bg-[#F5F8FA] px-4 py-6 dark:bg-[#071521] sm:px-6 sm:py-8 lg:px-8">
+      <JakartaStyle />
+      <main className={`${JAKARTA} min-h-screen bg-[#F3F6FC] px-4 py-6 sm:px-6 sm:py-8 lg:px-8`}>
         <div className="mx-auto max-w-6xl space-y-5">
           <Link
             to="/collaborations"
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+            className="inline-flex items-center gap-2 text-[13px] font-bold text-slate-500 transition hover:text-[#0F9691]"
           >
             <ArrowLeft size={15} /> Retour aux collaborations
           </Link>
 
           {/* ---------- En-tête ---------- */}
-          <section className="overflow-hidden rounded-2xl bg-[#0B1F33] text-white shadow-md">
-            <div className="flex flex-col gap-4 px-5 pb-6 pt-6 sm:flex-row sm:items-start sm:justify-between sm:px-7">
+          <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] text-white shadow-[0_20px_50px_-20px_rgba(11,34,54,0.5)]">
+            <span className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#16B8B1]/30 blur-3xl" />
+            <span className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
+            <div className="relative flex flex-col gap-4 px-5 pb-7 pt-7 sm:flex-row sm:items-start sm:justify-between sm:px-8">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#16B8B1]">{eyebrow}</p>
-                <h1 className="mt-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{heading}</h1>
-                <p className="mt-2 text-sm text-white/70">
-                  Pour la demande <span className="font-semibold text-white">{requestTitle}</span>
+                <p className="text-sm font-bold text-[#7FE8E1]">{eyebrow}</p>
+                <h1 className="mt-2 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">{heading}</h1>
+                <p className="mt-2 text-sm font-medium text-white/70">
+                  Pour la demande <span className="font-bold text-white">{requestTitle}</span>
                 </p>
               </div>
-              <span className={`inline-flex w-fit shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cfg.tone}`}>
+              <span className={`inline-flex w-fit shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ${cfg.tone}`}>
                 {cfg.label}
               </span>
             </div>
-            <dl className="grid grid-cols-2 gap-px border-t border-white/10 bg-white/10 lg:grid-cols-4">
+            <dl className="relative grid grid-cols-2 gap-px border-t border-white/10 bg-white/10 lg:grid-cols-4">
               {heroFacts.map((f) => (
-                <div key={f.label} className="min-w-0 bg-[#0B1F33] px-5 py-4 sm:px-7">
-                  <dt className="text-xs text-white/60">{f.label}</dt>
-                  <dd className="mt-1 break-words text-sm font-semibold">{f.value}</dd>
+                <div key={f.label} className="min-w-0 bg-[#0B2235]/60 px-5 py-4 backdrop-blur sm:px-8">
+                  <dt className="text-xs font-semibold text-white/55">{f.label}</dt>
+                  <dd className="mt-1 break-words text-sm font-extrabold">{f.value}</dd>
                 </div>
               ))}
             </dl>
@@ -814,40 +827,40 @@ export default function ProposalDetail() {
                           : "Entretien, puis création de la mission"
                     }
                     right={
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${intCfg.tone}`}>{intCfg.label}</span>
+                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${intCfg.tone}`}>{intCfg.label}</span>
                     }
                   >
-                    <div className="space-y-6 p-5 pt-3">
+                    <div className="space-y-6 p-5 pt-3 sm:p-6 sm:pt-3">
                       <ol className="flex items-start">
                         {steps.map((s, i) => (
                           <li key={s.label} className="relative flex flex-1 flex-col items-center text-center">
                             {i > 0 && (
                               <span
-                                className={`absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2 ${
-                                  steps[i - 1].state === "done" ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-slate-700"
+                                className={`absolute right-1/2 top-[18px] h-0.5 w-full -translate-y-1/2 ${
+                                  steps[i - 1].state === "done" ? "bg-[#16B8B1]" : "bg-slate-200"
                                 }`}
                               />
                             )}
-                            <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${stepCls[s.state]}`}>
-                              {s.state === "done" ? <Check size={14} /> : s.state === "failed" ? <X size={14} /> : i + 1}
+                            <span className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold ${stepCls[s.state]}`}>
+                              {s.state === "done" ? <Check size={15} strokeWidth={3} /> : s.state === "failed" ? <X size={15} /> : i + 1}
                             </span>
-                            <span className="mt-2 text-xs font-semibold leading-tight text-slate-600 dark:text-slate-300">{s.label}</span>
+                            <span className="mt-2 text-xs font-bold leading-tight text-slate-600">{s.label}</span>
                           </li>
                         ))}
                       </ol>
 
                       {proposal.interview_at && interviewStatus !== "pending" && (
-                        <div className="rounded-xl bg-slate-50 p-4 dark:bg-[#0B1F33]">
+                        <div className="rounded-2xl bg-[#F3F6FC] p-5">
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div>
                               <p className={labelCls}>Date et heure</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                              <p className="mt-1 text-sm font-extrabold text-[#0B1F33]">
                                 {fmtDateTime(proposal.interview_at)}
                               </p>
                             </div>
                             <div>
                               <p className={labelCls}>{proposal.interview_mode === "visio" ? "Format" : "Lieu"}</p>
-                              <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                              <p className="mt-1 text-sm font-extrabold text-[#0B1F33]">
                                 {proposal.interview_location || "Non précisé"}
                               </p>
                             </div>
@@ -855,14 +868,14 @@ export default function ProposalDetail() {
                           {proposal.interview_notes && (
                             <div className="mt-4">
                               <p className={labelCls}>Informations complémentaires</p>
-                              <p className="mt-1 whitespace-pre-line text-sm text-slate-700 dark:text-slate-300">
+                              <p className="mt-1 whitespace-pre-line text-sm font-medium text-slate-700">
                                 {proposal.interview_notes}
                               </p>
                             </div>
                           )}
                           {joinUrl && (
                             <Btn as="a" href={joinUrl} target="_blank" rel="noreferrer" variant="dark" className="mt-4">
-                               Rejoindre l'entretien
+                              <Video size={16} /> Rejoindre l'entretien
                             </Btn>
                           )}
                         </div>
@@ -874,9 +887,9 @@ export default function ProposalDetail() {
                           {(interviewStatus === "pending" || showSchedule) && (
                             <form
                               onSubmit={submitInterview}
-                              className="space-y-4 rounded-xl border border-[#16B8B1]/30 bg-teal-50/50 p-4 dark:bg-teal-950/20"
+                              className="space-y-4 rounded-2xl bg-[#16B8B1]/5 p-5 ring-1 ring-[#16B8B1]/30"
                             >
-                              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                              <p className="text-sm font-extrabold text-[#0B1F33]">
                                 {interviewStatus === "pending" ? "Planifier l'entretien" : "Replanifier l'entretien"}
                               </p>
                               <div className="grid gap-4 sm:grid-cols-2">
@@ -955,14 +968,14 @@ export default function ProposalDetail() {
                           )}
 
                           {interviewStatus === "validated" && isJob && trialActive && (
-                            <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900 dark:bg-blue-950/20">
-                              <p className="text-sm font-bold text-blue-900 dark:text-blue-200">
+                            <div className="space-y-3 rounded-2xl bg-blue-50 p-5">
+                              <p className="text-sm font-extrabold text-blue-900">
                                 Période d'essai en cours
                                 {mission?.trial_ends_at && (
-                                  <span className="font-medium"> jusqu'au {fmtDate(mission.trial_ends_at)}</span>
+                                  <span className="font-semibold"> jusqu'au {fmtDate(mission.trial_ends_at)}</span>
                                 )}
                               </p>
-                              <p className="text-sm text-blue-800 dark:text-blue-300">
+                              <p className="text-sm font-medium text-blue-800">
                                 À l'issue de l'essai, confirmez le talent : il passera en CDI sans date de fin et sera ajouté à vos salariés.
                               </p>
                               <div className="flex flex-col gap-2 sm:flex-row">
@@ -976,42 +989,29 @@ export default function ProposalDetail() {
                             </div>
                           )}
 
-                          {interviewStatus === "validated" && isJob && mission?.status === "active" && (
-                            <p className="rounded-xl bg-teal-50 p-4 text-sm text-teal-800 dark:bg-teal-950/30 dark:text-teal-300">
-                              CDI confirmé : {talentName} est désormais salarié de votre entreprise.
-                            </p>
-                          )}
-                          {interviewStatus === "validated" && isJob && missionCancelled && (
-                            <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
-                              Vous n'avez pas confirmé le talent à l'issue de la période d'essai.
-                            </p>
-                          )}
+                          {interviewStatus === "validated" && isJob && mission?.status === "active" &&
+                            infoBox("teal", `CDI confirmé : ${talentName} est désormais salarié de votre entreprise.`)}
+                          {interviewStatus === "validated" && isJob && missionCancelled &&
+                            infoBox("rose", "Vous n'avez pas confirmé le talent à l'issue de la période d'essai.")}
                         </>
                       )}
 
-                      {interviewStatus === "validated" && mission && !isJob && (
-                        <p className="rounded-xl bg-teal-50 p-4 text-sm text-teal-800 dark:bg-teal-950/30 dark:text-teal-300">
-                          {isInterviewManager
-                            ? `La mission de ${talentName} est créée du ${fmtDate(mission.start_at)} au ${fmtDate(mission.end_at)}.${isFixedTerm ? " Il fait désormais partie de vos salariés en CDD." : ""}`
-                            : `Votre mission est créée du ${fmtDate(mission.start_at)} au ${fmtDate(mission.end_at)}.`}
-                        </p>
-                      )}
+                      {interviewStatus === "validated" && mission && !isJob &&
+                        infoBox("teal", isInterviewManager
+                          ? `La mission de ${talentName} est créée du ${fmtDate(mission.start_at)} au ${fmtDate(mission.end_at)}.${isFixedTerm ? " Il fait désormais partie de vos salariés en CDD." : ""}`
+                          : `Votre mission est créée du ${fmtDate(mission.start_at)} au ${fmtDate(mission.end_at)}.`)}
 
-                      {isInterviewTalent && interviewStatus === "validated" && isJob && (
-                        <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700 dark:bg-[#0B1F33] dark:text-slate-300">
-                          {trialActive && "Entretien validé : votre période d'essai est en cours. À son terme, l'entreprise pourra vous confirmer en CDI."}
-                          {mission?.status === "active" && "Période d'essai validée : vous êtes désormais salarié en CDI."}
-                          {missionCancelled && "L'entreprise n'a pas confirmé votre embauche à l'issue de la période d'essai."}
-                        </p>
-                      )}
+                      {isInterviewTalent && interviewStatus === "validated" && isJob &&
+                        infoBox("slate", [
+                          trialActive && "Entretien validé : votre période d'essai est en cours. À son terme, l'entreprise pourra vous confirmer en CDI.",
+                          mission?.status === "active" && "Période d'essai validée : vous êtes désormais salarié en CDI.",
+                          missionCancelled && "L'entreprise n'a pas confirmé votre embauche à l'issue de la période d'essai.",
+                        ].filter(Boolean).join(" "))}
 
-                      {interviewStatus === "failed" && (
-                        <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
-                          {isInterviewManager
-                            ? "Vous avez marqué l'entretien comme non concluant. Le dossier est clôturé."
-                            : "L'entreprise n'a pas donné suite après l'entretien."}
-                        </p>
-                      )}
+                      {interviewStatus === "failed" &&
+                        infoBox("rose", isInterviewManager
+                          ? "Vous avez marqué l'entretien comme non concluant. Le dossier est clôturé."
+                          : "L'entreprise n'a pas donné suite après l'entretien.")}
                     </div>
                   </Section>
                 </div>
@@ -1019,12 +1019,10 @@ export default function ProposalDetail() {
 
               {/* ---------- Détails de la mission ---------- */}
               <Section title="Détails de la mission" subtitle="Les conditions de la demande à laquelle ce dossier répond">
-                <div className="px-5 pb-5">
-                  <div className="grid gap-x-8 gap-y-2 md:grid-cols-2">
-                    
-                    {/* ✅ COLONNE 1 : Informations générales */}
+                <div className="px-5 pb-5 sm:px-6">
+                  <div className="grid gap-x-10 gap-y-2 md:grid-cols-2">
                     <div>
-                      <p className="mb-2 mt-2 text-[11px] font-bold uppercase tracking-wider text-[#16B8B1]">
+                      <p className="mb-1 mt-2 text-xs font-extrabold text-[#0F9691]">
                         Informations générales
                       </p>
                       <dl>
@@ -1036,9 +1034,8 @@ export default function ProposalDetail() {
                       </dl>
                     </div>
 
-                    {/* ✅ COLONNE 2 : Conditions d'exercice */}
                     <div>
-                      <p className="mb-2 mt-2 text-[11px] font-bold uppercase tracking-wider text-[#16B8B1]">
+                      <p className="mb-1 mt-2 text-xs font-extrabold text-[#0F9691]">
                         Conditions d'exercice
                       </p>
                       <dl>
@@ -1049,21 +1046,20 @@ export default function ProposalDetail() {
                         {proposal.expires_at && <Row label="Réponse attendue avant le">{fmtDate(proposal.expires_at)}</Row>}
                       </dl>
                     </div>
-
                   </div>
                 </div>
 
                 {skills.length > 0 && (
-                  <div className="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+                  <div className="border-t border-slate-100 px-5 py-4 sm:px-6">
                     <p className={labelCls}>Compétences requises</p>
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {skills.map((s, i) => (
                         <li
                           key={s.id ?? `${s.name}-${i}`}
-                          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                          className="rounded-full bg-[#16B8B1]/10 px-3 py-1.5 text-xs font-bold text-[#0F9691]"
                         >
                           {s.name}
-                          <span className="text-slate-400"> {LEVEL_LABEL[s.pivot?.min_level] || ""}</span>
+                          <span className="font-medium text-slate-400"> {LEVEL_LABEL[s.pivot?.min_level] || ""}</span>
                         </li>
                       ))}
                     </ul>
@@ -1071,11 +1067,11 @@ export default function ProposalDetail() {
                 )}
 
                 {tags.length > 0 && (
-                  <div className="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+                  <div className="border-t border-slate-100 px-5 py-4 sm:px-6">
                     <p className={labelCls}>Domaines</p>
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {tags.map((t, i) => (
-                        <li key={`${t}-${i}`} className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                        <li key={`${t}-${i}`} className="rounded-full bg-[#F3F6FC] px-3 py-1.5 text-xs font-bold text-slate-600">
                           {t}
                         </li>
                       ))}
@@ -1084,25 +1080,22 @@ export default function ProposalDetail() {
                 )}
               </Section>
 
-              {/* ✅ NOUVELLE SECTION À DEUX COLONNES : Lettre + Description */}
+              {/* ---------- Lettre + Description ---------- */}
               {(proposal.message || req.description || proposal.conditions || proposal.description) && (
                 <div className="grid gap-5 md:grid-cols-2">
-                  
-                  {/* Colonne Gauche : Lettre d'accompagnement */}
                   {proposal.message && (
                     <Section title="Lettre d'accompagnement" subtitle="Le message transmis avec le dossier">
-                      <div className="px-5 pb-5">
-                        <div className="rounded-xl bg-slate-50 p-4 dark:bg-[#0B1F33]">
+                      <div className="px-5 pb-5 sm:px-6">
+                        <div className="rounded-2xl bg-[#F3F6FC] p-4">
                           <CollapsibleText text={proposal.message} limit={200} />
                         </div>
                       </div>
                     </Section>
                   )}
 
-                  {/* Colonne Droite : Description et Conditions */}
                   {(req.description || proposal.conditions || proposal.description) && (
                     <Section title="Description et conditions">
-                      <div className="space-y-4 px-5 pb-5">
+                      <div className="space-y-4 px-5 pb-5 sm:px-6">
                         {req.description && (
                           <div>
                             <p className={labelCls}>Description de la demande</p>
@@ -1124,7 +1117,6 @@ export default function ProposalDetail() {
                       </div>
                     </Section>
                   )}
-
                 </div>
               )}
             </div>
@@ -1132,18 +1124,18 @@ export default function ProposalDetail() {
             {/* ================= COLONNE LATÉRALE ================= */}
             <aside className="space-y-5">
               <Section title={sideCard.title}>
-                <div className="px-5 pb-5">
+                <div className="px-5 pb-5 sm:px-6">
                   <div className="flex items-center gap-4">
                     <LogoBox src={sideCard.logo} name={sideCard.name} />
                     <div className="min-w-0">
-                      <p className="truncate text-base font-bold text-slate-900 dark:text-white">{sideCard.name}</p>
+                      <p className="truncate text-base font-extrabold text-[#0B1F33]">{sideCard.name}</p>
                       {sideCard.line && (
-                        <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-slate-400">{sideCard.line}</p>
+                        <p className="mt-0.5 truncate text-sm font-medium text-slate-500">{sideCard.line}</p>
                       )}
                     </div>
                   </div>
                   {sideCard.desc && (
-                    <p className="mt-4 line-clamp-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <p className="mt-4 line-clamp-3 border-t border-slate-100 pt-3 text-xs font-medium leading-5 text-slate-500">
                       {sideCard.desc}
                     </p>
                   )}
@@ -1153,27 +1145,27 @@ export default function ProposalDetail() {
                         <User size={16} /> Voir le profil
                       </Btn>
                     )}
-                   {sideCard.messageTo && (
- <Btn 
-  as={Link} 
-  to={{
-    pathname: "/messages",
-    search: `?to=${sideCard.messageTo}&name=${encodeURIComponent(sideCard.name)}`
-  }} 
-  variant="outline" 
-  className="flex-1"
->
-  <MessageSquare size={16} /> Envoyer un message
-</Btn>
-)}
+                    {sideCard.messageTo && (
+                      <Btn
+                        as={Link}
+                        to={{
+                          pathname: "/messages",
+                          search: `?to=${sideCard.messageTo}&name=${encodeURIComponent(sideCard.name)}`
+                        }}
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        <MessageSquare size={16} /> Envoyer un message
+                      </Btn>
+                    )}
                   </div>
                 </div>
               </Section>
 
               {nextStep && (
-                <div className="rounded-xl border border-[#16B8B1]/30 bg-teal-50/60 p-5 dark:bg-teal-950/20">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">{nextStep.title}</h3>
-                  <p className="mt-1.5 text-sm leading-6 text-slate-600 dark:text-slate-300">{nextStep.text}</p>
+                <div className="rounded-[22px] bg-[#16B8B1]/10 p-5 ring-1 ring-[#16B8B1]/30">
+                  <h3 className="text-sm font-extrabold text-[#0B1F33]">{nextStep.title}</h3>
+                  <p className="mt-1.5 text-sm font-medium leading-6 text-slate-600">{nextStep.text}</p>
                 </div>
               )}
 
@@ -1181,7 +1173,7 @@ export default function ProposalDetail() {
                 <div className="flex flex-col gap-3">
                   {joinUrl && !showTracker && (
                     <Btn as="a" href={joinUrl} target="_blank" rel="noreferrer" variant="dark">
-                      Rejoindre l'entretien
+                      <Video size={16} /> Rejoindre l'entretien
                     </Btn>
                   )}
 
@@ -1209,7 +1201,7 @@ export default function ProposalDetail() {
 
                   {mission && (
                     <Btn as={Link} to={`/missions/${mission.id}`} variant="dark">
-                     Voir la mission
+                      Voir la mission
                     </Btn>
                   )}
                 </div>
@@ -1220,11 +1212,11 @@ export default function ProposalDetail() {
                   title="Documents"
                   subtitle="Contrat et pièces du dossier"
                 >
-                  <div className="space-y-3 px-5 pb-5">
+                  <div className="space-y-3 px-5 pb-5 sm:px-6">
                     {isCompanySide && (
                       <div className="flex flex-wrap gap-2">
-                        <label className="inline-flex cursor-pointer items-center rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-[#16B8B1] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-                          Ajouter un contrat
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#16B8B1] hover:text-[#0F9691]">
+                          <Upload size={13} /> Ajouter un contrat
                           <input
                             type="file"
                             accept=".pdf,.doc,.docx"
@@ -1233,8 +1225,8 @@ export default function ProposalDetail() {
                             onChange={(e) => uploadDocument(e, "contract")}
                           />
                         </label>
-                        <label className="inline-flex cursor-pointer items-center rounded-xl bg-[#0B1F33] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#16354E] dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#0F9691]">
-                          Ajouter un fichier
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0B1F33] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0F9691]">
+                          <Upload size={13} /> Ajouter un fichier
                           <input
                             type="file"
                             accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
@@ -1247,15 +1239,15 @@ export default function ProposalDetail() {
                     )}
 
                     {uploading && (
-                      <p className="flex items-center gap-2 text-sm text-slate-500">
+                      <p className="flex items-center gap-2 text-sm font-medium text-slate-500">
                         <Loader2 size={14} className="animate-spin" /> Envoi en cours
                       </p>
                     )}
 
                     {documents.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center dark:border-slate-700">
-                        <FileText size={26} className="mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                      <div className="rounded-2xl border border-dashed border-slate-300 bg-[#F3F6FC]/60 p-6 text-center">
+                        <FileText size={26} className="mx-auto mb-2 text-slate-300" />
+                        <p className="text-sm font-medium text-slate-500">
                           {isCompanySide
                             ? "Aucun document. Ajoutez le contrat à faire signer."
                             : "Aucun document pour le moment."}
@@ -1263,21 +1255,21 @@ export default function ProposalDetail() {
                       </div>
                     ) : (
                       documents.map((d) => (
-                        <div key={d.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                          <FileText size={18} className="shrink-0 text-slate-400" />
+                        <div key={d.id} className="flex items-center gap-3 rounded-2xl bg-[#F3F6FC] p-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm"><FileText size={18} /></span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            <p className="truncate text-sm font-extrabold text-[#0B1F33]">
                               {d.original_name || d.file_path?.split("/").pop() || "Document"}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs font-medium text-slate-500">
                               {DOC_TYPES[d.type] || d.type} {d.formatted_size ? `(${d.formatted_size})` : ""}
                             </p>
                           </div>
-                          <div className="flex shrink-0 gap-2">
+                          <div className="flex shrink-0 gap-1.5">
                             <button
                               type="button"
                               onClick={() => downloadDocument(d)}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-[#16B8B1] dark:border-slate-700 dark:text-slate-200"
+                              className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:text-[#0F9691]"
                             >
                               Télécharger
                             </button>
@@ -1285,7 +1277,7 @@ export default function ProposalDetail() {
                               <button
                                 type="button"
                                 onClick={() => deleteDocument(d.id)}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-rose-600 transition hover:border-rose-300 dark:border-slate-700"
+                                className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-rose-600 shadow-sm transition hover:bg-rose-50"
                               >
                                 Supprimer
                               </button>

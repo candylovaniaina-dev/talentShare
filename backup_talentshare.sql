@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict xEUuUA8loR3HRcwPM7uXEAHFkwiq0WQwa1M3ReMgDxJo7byxdpzAu8OKFrU2rZ3
+\restrict nbBlhSC7uS6s1NkMEOKXjuMGHIE3zjfBegJOFR2DrOfrzFrhcEkhnKcHvPRoQ7e
 
 -- Dumped from database version 16.15
--- Dumped by pg_dump version 16.15
+-- Dumped by pg_dump version 16.16 (Debian 16.16-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -550,7 +550,11 @@ CREATE TABLE public.employees (
     last_name character varying(255),
     phone character varying(255),
     has_account boolean DEFAULT false NOT NULL,
-    CONSTRAINT employees_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying])::text[])))
+    photo_path character varying(255),
+    contract_type character varying(20) DEFAULT 'permanent'::character varying NOT NULL,
+    start_date date,
+    end_date date,
+    CONSTRAINT employees_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'pending'::character varying, 'ended'::character varying, 'left'::character varying, 'suspended'::character varying])::text[])))
 );
 
 
@@ -738,6 +742,8 @@ CREATE TABLE public.job_offers (
     status character varying(255) DEFAULT 'draft'::character varying NOT NULL,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone,
+    duration_months smallint,
+    trial_enabled boolean DEFAULT true NOT NULL,
     CONSTRAINT job_offers_offer_type_check CHECK (((offer_type)::text = ANY ((ARRAY['internship'::character varying, 'apprenticeship'::character varying, 'student_project'::character varying, 'junior_mission'::character varying, 'freelance'::character varying, 'fixed_term'::character varying, 'permanent'::character varying, 'first_job'::character varying])::text[]))),
     CONSTRAINT job_offers_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'closed'::character varying, 'expired'::character varying])::text[])))
 );
@@ -848,6 +854,12 @@ ALTER SEQUENCE public.languages_id_seq OWNED BY public.languages.id;
 
 CREATE TABLE public.match_interactions (
     id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    target_type character varying(255) NOT NULL,
+    target_id bigint NOT NULL,
+    action character varying(30) NOT NULL,
+    match_score_at_action integer,
+    search_criteria json,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone
 );
@@ -882,6 +894,14 @@ ALTER SEQUENCE public.match_interactions_id_seq OWNED BY public.match_interactio
 
 CREATE TABLE public.match_weights (
     id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    weight_skills integer DEFAULT 40 NOT NULL,
+    weight_location integer DEFAULT 15 NOT NULL,
+    weight_availability integer DEFAULT 15 NOT NULL,
+    weight_profile_type integer DEFAULT 10 NOT NULL,
+    weight_verified integer DEFAULT 5 NOT NULL,
+    weight_rating integer DEFAULT 10 NOT NULL,
+    weight_rate integer DEFAULT 5 NOT NULL,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone
 );
@@ -993,17 +1013,23 @@ CREATE TABLE public.missions (
     id bigint NOT NULL,
     proposal_id bigint,
     requesting_company_id bigint,
-    supplying_company_id bigint NOT NULL,
+    supplying_company_id bigint,
     professional_profile_id bigint NOT NULL,
     start_at date NOT NULL,
-    end_at date NOT NULL,
+    end_at date,
     workload_percent smallint DEFAULT '100'::smallint NOT NULL,
     remote boolean DEFAULT false NOT NULL,
     status character varying(255) DEFAULT 'pending_employee'::character varying NOT NULL,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone,
     resource_offer_id bigint,
-    CONSTRAINT missions_status_check CHECK (((status)::text = ANY ((ARRAY['pending_employee'::character varying, 'planned'::character varying, 'active'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])))
+    is_trial boolean DEFAULT false NOT NULL,
+    trial_ends_at date,
+    title character varying(255),
+    job_offer_id bigint,
+    contract_type character varying(20),
+    started_at timestamp(0) without time zone,
+    CONSTRAINT missions_status_check CHECK (((status)::text = ANY ((ARRAY['pending_employee'::character varying, 'planned'::character varying, 'active'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'trial'::character varying])::text[])))
 );
 
 
@@ -1070,6 +1096,79 @@ ALTER SEQUENCE public.notifications_id_seq OWNER TO postgres;
 --
 
 ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
+
+
+--
+-- Name: offer_comments; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.offer_comments (
+    id bigint NOT NULL,
+    job_offer_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    content text NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.offer_comments OWNER TO postgres;
+
+--
+-- Name: offer_comments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.offer_comments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.offer_comments_id_seq OWNER TO postgres;
+
+--
+-- Name: offer_comments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.offer_comments_id_seq OWNED BY public.offer_comments.id;
+
+
+--
+-- Name: offer_likes; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.offer_likes (
+    id bigint NOT NULL,
+    job_offer_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.offer_likes OWNER TO postgres;
+
+--
+-- Name: offer_likes_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.offer_likes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.offer_likes_id_seq OWNER TO postgres;
+
+--
+-- Name: offer_likes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.offer_likes_id_seq OWNED BY public.offer_likes.id;
 
 
 --
@@ -1240,6 +1339,7 @@ CREATE TABLE public.professional_profiles (
     study_level character varying(255),
     is_young_talent boolean DEFAULT false NOT NULL,
     looking_for_opportunity boolean DEFAULT false NOT NULL,
+    cover_path character varying(255),
     CONSTRAINT professional_profiles_profile_type_check CHECK (((profile_type)::text = ANY ((ARRAY['employee'::character varying, 'student'::character varying])::text[]))),
     CONSTRAINT professional_profiles_visibility_check CHECK (((visibility)::text = ANY ((ARRAY['public'::character varying, 'network'::character varying, 'private'::character varying])::text[])))
 );
@@ -1317,10 +1417,10 @@ CREATE TABLE public.proposals (
     id bigint NOT NULL,
     resource_request_id bigint,
     professional_profile_id bigint NOT NULL,
-    proposed_by_company_id bigint NOT NULL,
+    proposed_by_company_id bigint,
     message text,
     match_score smallint,
-    status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
+    status character varying(255) DEFAULT 'draft'::character varying NOT NULL,
     sent_at timestamp(0) without time zone,
     viewed_at timestamp(0) without time zone,
     responded_at timestamp(0) without time zone,
@@ -1336,7 +1436,16 @@ CREATE TABLE public.proposals (
     remote boolean DEFAULT false NOT NULL,
     expires_at date,
     cancelled_at timestamp(0) without time zone,
-    CONSTRAINT proposals_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'sent'::character varying, 'viewed'::character varying, 'accepted'::character varying, 'declined'::character varying, 'expired'::character varying, 'cancelled'::character varying])::text[])))
+    job_offer_id bigint,
+    contract_kind character varying(20),
+    interview_status character varying(20),
+    interview_at timestamp(0) without time zone,
+    interview_location character varying(255),
+    interview_notes text,
+    interview_validated_at timestamp(0) without time zone,
+    interview_mode character varying(20),
+    interview_link character varying(255),
+    CONSTRAINT proposals_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'sent'::character varying, 'viewed'::character varying, 'accepted'::character varying, 'declined'::character varying, 'expired'::character varying])::text[])))
 );
 
 
@@ -1422,6 +1531,47 @@ CREATE TABLE public.resource_offer_skill (
 ALTER TABLE public.resource_offer_skill OWNER TO postgres;
 
 --
+-- Name: resource_offer_waitlists; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.resource_offer_waitlists (
+    id bigint NOT NULL,
+    resource_offer_id bigint NOT NULL,
+    company_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    status character varying(20) DEFAULT 'waiting'::character varying NOT NULL,
+    message text,
+    desired_start_at date,
+    notified_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.resource_offer_waitlists OWNER TO postgres;
+
+--
+-- Name: resource_offer_waitlists_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.resource_offer_waitlists_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.resource_offer_waitlists_id_seq OWNER TO postgres;
+
+--
+-- Name: resource_offer_waitlists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.resource_offer_waitlists_id_seq OWNED BY public.resource_offer_waitlists.id;
+
+
+--
 -- Name: resource_offers; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1450,6 +1600,8 @@ CREATE TABLE public.resource_offers (
     location_type character varying(255) DEFAULT 'onsite'::character varying NOT NULL,
     location_city character varying(100),
     deleted_at timestamp(0) without time zone,
+    published_at timestamp(0) without time zone,
+    views_count integer DEFAULT 0 NOT NULL,
     CONSTRAINT resource_offers_location_type_check CHECK (((location_type)::text = ANY ((ARRAY['onsite'::character varying, 'remote'::character varying, 'hybrid'::character varying])::text[]))),
     CONSTRAINT resource_offers_mission_type_check CHECK (((mission_type)::text = ANY ((ARRAY['mission'::character varying, 'staffing'::character varying, 'freelance'::character varying, 'other'::character varying])::text[]))),
     CONSTRAINT resource_offers_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'closed'::character varying])::text[]))),
@@ -1479,6 +1631,79 @@ ALTER SEQUENCE public.resource_offers_id_seq OWNER TO postgres;
 --
 
 ALTER SEQUENCE public.resource_offers_id_seq OWNED BY public.resource_offers.id;
+
+
+--
+-- Name: resource_request_comments; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.resource_request_comments (
+    id bigint NOT NULL,
+    resource_request_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    content text NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.resource_request_comments OWNER TO postgres;
+
+--
+-- Name: resource_request_comments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.resource_request_comments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.resource_request_comments_id_seq OWNER TO postgres;
+
+--
+-- Name: resource_request_comments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.resource_request_comments_id_seq OWNED BY public.resource_request_comments.id;
+
+
+--
+-- Name: resource_request_likes; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.resource_request_likes (
+    id bigint NOT NULL,
+    resource_request_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.resource_request_likes OWNER TO postgres;
+
+--
+-- Name: resource_request_likes_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.resource_request_likes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.resource_request_likes_id_seq OWNER TO postgres;
+
+--
+-- Name: resource_request_likes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.resource_request_likes_id_seq OWNED BY public.resource_request_likes.id;
 
 
 --
@@ -1520,17 +1745,53 @@ ALTER SEQUENCE public.resource_request_skill_id_seq OWNED BY public.resource_req
 
 
 --
+-- Name: resource_request_views; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.resource_request_views (
+    id bigint NOT NULL,
+    resource_request_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.resource_request_views OWNER TO postgres;
+
+--
+-- Name: resource_request_views_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.resource_request_views_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.resource_request_views_id_seq OWNER TO postgres;
+
+--
+-- Name: resource_request_views_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.resource_request_views_id_seq OWNED BY public.resource_request_views.id;
+
+
+--
 -- Name: resource_requests; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.resource_requests (
     id bigint NOT NULL,
-    company_id bigint NOT NULL,
+    company_id bigint,
     created_by bigint NOT NULL,
     title character varying(180) NOT NULL,
     description text NOT NULL,
     start_at date NOT NULL,
-    end_at date NOT NULL,
+    end_at date,
     workload_percent smallint DEFAULT '100'::smallint NOT NULL,
     remote boolean DEFAULT false NOT NULL,
     country character varying(100),
@@ -1548,6 +1809,11 @@ CREATE TABLE public.resource_requests (
     proposals_count integer DEFAULT 0 NOT NULL,
     closed_reason character varying(20),
     closed_at timestamp(0) without time zone,
+    author_type character varying(255) DEFAULT 'company'::character varying NOT NULL,
+    shares_count integer DEFAULT 0 NOT NULL,
+    contract_type character varying(255),
+    mission_type character varying(30),
+    CONSTRAINT resource_requests_author_type_check CHECK (((author_type)::text = ANY ((ARRAY['company'::character varying, 'talent'::character varying])::text[]))),
     CONSTRAINT resource_requests_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying, 'paused'::character varying, 'closed'::character varying, 'filled'::character varying, 'expired'::character varying])::text[])))
 );
 
@@ -1581,6 +1847,12 @@ ALTER SEQUENCE public.resource_requests_id_seq OWNED BY public.resource_requests
 
 CREATE TABLE public.saved_searches (
     id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    company_id bigint,
+    name character varying(180) NOT NULL,
+    criteria json NOT NULL,
+    notify_on_match boolean DEFAULT true NOT NULL,
+    last_run_at timestamp(0) without time zone,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone
 );
@@ -1624,6 +1896,43 @@ CREATE TABLE public.sessions (
 
 
 ALTER TABLE public.sessions OWNER TO postgres;
+
+--
+-- Name: skill_aliases; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.skill_aliases (
+    id bigint NOT NULL,
+    skill_id bigint NOT NULL,
+    alias character varying(255) NOT NULL,
+    alias_slug character varying(255) NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.skill_aliases OWNER TO postgres;
+
+--
+-- Name: skill_aliases_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.skill_aliases_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.skill_aliases_id_seq OWNER TO postgres;
+
+--
+-- Name: skill_aliases_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.skill_aliases_id_seq OWNED BY public.skill_aliases.id;
+
 
 --
 -- Name: skill_categories; Type: TABLE; Schema: public; Owner: postgres
@@ -1723,7 +2032,17 @@ CREATE TABLE public.universities (
     logo_path character varying(255),
     is_verified boolean DEFAULT false NOT NULL,
     created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+    updated_at timestamp(0) without time zone,
+    user_id bigint,
+    type character varying(30),
+    region character varying(120),
+    phone character varying(40),
+    contact_email character varying(255),
+    founded_year smallint,
+    accreditation character varying(255),
+    size character varying(255),
+    sector character varying(255),
+    campus character varying(255)
 );
 
 
@@ -1751,6 +2070,436 @@ ALTER SEQUENCE public.universities_id_seq OWNED BY public.universities.id;
 
 
 --
+-- Name: university_conventions; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_conventions (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    company_id bigint,
+    job_offer_id bigint,
+    mission_id bigint,
+    title character varying(255) NOT NULL,
+    type character varying(30) DEFAULT 'internship'::character varying NOT NULL,
+    status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
+    start_date date,
+    end_date date,
+    academic_tutor character varying(255),
+    company_tutor character varying(255),
+    document_path character varying(255),
+    notes text,
+    created_by bigint,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_conventions OWNER TO postgres;
+
+--
+-- Name: university_conventions_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_conventions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_conventions_id_seq OWNER TO postgres;
+
+--
+-- Name: university_conventions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_conventions_id_seq OWNED BY public.university_conventions.id;
+
+
+--
+-- Name: university_departments; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_departments (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    name character varying(255) NOT NULL,
+    code character varying(30),
+    head_name character varying(255),
+    description text,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_departments OWNER TO postgres;
+
+--
+-- Name: university_departments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_departments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_departments_id_seq OWNER TO postgres;
+
+--
+-- Name: university_departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_departments_id_seq OWNED BY public.university_departments.id;
+
+
+--
+-- Name: university_members; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_members (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    user_id bigint,
+    name character varying(255) NOT NULL,
+    email character varying(255) NOT NULL,
+    role character varying(30) DEFAULT 'internship_office'::character varying NOT NULL,
+    status character varying(20) DEFAULT 'active'::character varying NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_members OWNER TO postgres;
+
+--
+-- Name: university_members_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_members_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_members_id_seq OWNER TO postgres;
+
+--
+-- Name: university_members_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_members_id_seq OWNED BY public.university_members.id;
+
+
+--
+-- Name: university_opportunities; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_opportunities (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    company_id bigint,
+    job_offer_id bigint,
+    program_id bigint,
+    title character varying(255) NOT NULL,
+    type character varying(30) DEFAULT 'stage'::character varying NOT NULL,
+    description text,
+    deadline date,
+    status character varying(20) DEFAULT 'published'::character varying NOT NULL,
+    created_by bigint,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_opportunities OWNER TO postgres;
+
+--
+-- Name: university_opportunities_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_opportunities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_opportunities_id_seq OWNER TO postgres;
+
+--
+-- Name: university_opportunities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_opportunities_id_seq OWNED BY public.university_opportunities.id;
+
+
+--
+-- Name: university_partnerships; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_partnerships (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    company_id bigint NOT NULL,
+    status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    initiated_by character varying(20) DEFAULT 'university'::character varying NOT NULL,
+    message text,
+    notes text,
+    started_at timestamp(0) without time zone,
+    ended_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_partnerships OWNER TO postgres;
+
+--
+-- Name: university_partnerships_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_partnerships_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_partnerships_id_seq OWNER TO postgres;
+
+--
+-- Name: university_partnerships_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_partnerships_id_seq OWNED BY public.university_partnerships.id;
+
+
+--
+-- Name: university_programs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_programs (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    department_id bigint,
+    name character varying(255) NOT NULL,
+    level character varying(30),
+    duration_years smallint,
+    description text,
+    skills json,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_programs OWNER TO postgres;
+
+--
+-- Name: university_programs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_programs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_programs_id_seq OWNER TO postgres;
+
+--
+-- Name: university_programs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_programs_id_seq OWNED BY public.university_programs.id;
+
+
+--
+-- Name: university_resource_interests; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_resource_interests (
+    id bigint NOT NULL,
+    offer_id bigint NOT NULL,
+    company_id bigint NOT NULL,
+    message text,
+    start_date date,
+    status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    responded_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_resource_interests OWNER TO postgres;
+
+--
+-- Name: university_resource_interests_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_resource_interests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_resource_interests_id_seq OWNER TO postgres;
+
+--
+-- Name: university_resource_interests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_resource_interests_id_seq OWNED BY public.university_resource_interests.id;
+
+
+--
+-- Name: university_resource_offer_students; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_resource_offer_students (
+    id bigint NOT NULL,
+    offer_id bigint NOT NULL,
+    student_id bigint NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_resource_offer_students OWNER TO postgres;
+
+--
+-- Name: university_resource_offer_students_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_resource_offer_students_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_resource_offer_students_id_seq OWNER TO postgres;
+
+--
+-- Name: university_resource_offer_students_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_resource_offer_students_id_seq OWNED BY public.university_resource_offer_students.id;
+
+
+--
+-- Name: university_resource_offers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_resource_offers (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    title character varying(255) NOT NULL,
+    type character varying(30) NOT NULL,
+    description text,
+    skills json,
+    available_from date,
+    duration_months smallint,
+    deadline date,
+    target_company_id bigint,
+    resource_request_id bigint,
+    status character varying(20) DEFAULT 'published'::character varying NOT NULL,
+    created_by bigint,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_resource_offers OWNER TO postgres;
+
+--
+-- Name: university_resource_offers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_resource_offers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_resource_offers_id_seq OWNER TO postgres;
+
+--
+-- Name: university_resource_offers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_resource_offers_id_seq OWNED BY public.university_resource_offers.id;
+
+
+--
+-- Name: university_students; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.university_students (
+    id bigint NOT NULL,
+    university_id bigint NOT NULL,
+    user_id bigint,
+    program_id bigint,
+    student_number character varying(60),
+    full_name character varying(255) NOT NULL,
+    email character varying(255),
+    level character varying(30),
+    academic_year character varying(20),
+    graduation_year smallint,
+    verification_status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    verified_at timestamp(0) without time zone,
+    verified_by bigint,
+    verification_note text,
+    origin character varying(20) DEFAULT 'university'::character varying NOT NULL,
+    placement_status character varying(30) DEFAULT 'searching'::character varying NOT NULL,
+    placement_company_id bigint,
+    placement_company_name character varying(255),
+    placement_title character varying(255),
+    placement_start date,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+ALTER TABLE public.university_students OWNER TO postgres;
+
+--
+-- Name: university_students_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.university_students_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.university_students_id_seq OWNER TO postgres;
+
+--
+-- Name: university_students_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.university_students_id_seq OWNED BY public.university_students.id;
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -1771,10 +2520,15 @@ CREATE TABLE public.users (
     first_name character varying(100),
     last_name character varying(100),
     country character varying(100),
-    theme_preference character varying(20) DEFAULT 'dark'::character varying NOT NULL,
+    theme_preference character varying(20) DEFAULT 'light'::character varying NOT NULL,
     font_size character varying(20) DEFAULT 'normal'::character varying NOT NULL,
     high_contrast boolean DEFAULT false NOT NULL,
     reduce_motion boolean DEFAULT false NOT NULL,
+    provider character varying(50),
+    provider_id character varying(255),
+    last_login_at timestamp(0) without time zone,
+    resource_requests_last_seen_at timestamp(0) without time zone,
+    proposals_last_seen_at timestamp(0) without time zone,
     CONSTRAINT users_role_check CHECK (((role)::text = ANY ((ARRAY['admin'::character varying, 'company'::character varying, 'employee'::character varying, 'student'::character varying, 'university'::character varying])::text[]))),
     CONSTRAINT users_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'suspended'::character varying])::text[])))
 );
@@ -2015,6 +2769,20 @@ ALTER TABLE ONLY public.notifications ALTER COLUMN id SET DEFAULT nextval('publi
 
 
 --
+-- Name: offer_comments id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_comments ALTER COLUMN id SET DEFAULT nextval('public.offer_comments_id_seq'::regclass);
+
+
+--
+-- Name: offer_likes id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_likes ALTER COLUMN id SET DEFAULT nextval('public.offer_likes_id_seq'::regclass);
+
+
+--
 -- Name: personal_access_tokens id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -2064,6 +2832,13 @@ ALTER TABLE ONLY public.ratings ALTER COLUMN id SET DEFAULT nextval('public.rati
 
 
 --
+-- Name: resource_offer_waitlists id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_offer_waitlists ALTER COLUMN id SET DEFAULT nextval('public.resource_offer_waitlists_id_seq'::regclass);
+
+
+--
 -- Name: resource_offers id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -2071,10 +2846,31 @@ ALTER TABLE ONLY public.resource_offers ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: resource_request_comments id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_comments ALTER COLUMN id SET DEFAULT nextval('public.resource_request_comments_id_seq'::regclass);
+
+
+--
+-- Name: resource_request_likes id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_likes ALTER COLUMN id SET DEFAULT nextval('public.resource_request_likes_id_seq'::regclass);
+
+
+--
 -- Name: resource_request_skill id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.resource_request_skill ALTER COLUMN id SET DEFAULT nextval('public.resource_request_skill_id_seq'::regclass);
+
+
+--
+-- Name: resource_request_views id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_views ALTER COLUMN id SET DEFAULT nextval('public.resource_request_views_id_seq'::regclass);
 
 
 --
@@ -2089,6 +2885,13 @@ ALTER TABLE ONLY public.resource_requests ALTER COLUMN id SET DEFAULT nextval('p
 --
 
 ALTER TABLE ONLY public.saved_searches ALTER COLUMN id SET DEFAULT nextval('public.saved_searches_id_seq'::regclass);
+
+
+--
+-- Name: skill_aliases id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.skill_aliases ALTER COLUMN id SET DEFAULT nextval('public.skill_aliases_id_seq'::regclass);
 
 
 --
@@ -2113,6 +2916,76 @@ ALTER TABLE ONLY public.universities ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: university_conventions id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_conventions ALTER COLUMN id SET DEFAULT nextval('public.university_conventions_id_seq'::regclass);
+
+
+--
+-- Name: university_departments id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_departments ALTER COLUMN id SET DEFAULT nextval('public.university_departments_id_seq'::regclass);
+
+
+--
+-- Name: university_members id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_members ALTER COLUMN id SET DEFAULT nextval('public.university_members_id_seq'::regclass);
+
+
+--
+-- Name: university_opportunities id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_opportunities ALTER COLUMN id SET DEFAULT nextval('public.university_opportunities_id_seq'::regclass);
+
+
+--
+-- Name: university_partnerships id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_partnerships ALTER COLUMN id SET DEFAULT nextval('public.university_partnerships_id_seq'::regclass);
+
+
+--
+-- Name: university_programs id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_programs ALTER COLUMN id SET DEFAULT nextval('public.university_programs_id_seq'::regclass);
+
+
+--
+-- Name: university_resource_interests id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_interests ALTER COLUMN id SET DEFAULT nextval('public.university_resource_interests_id_seq'::regclass);
+
+
+--
+-- Name: university_resource_offer_students id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offer_students ALTER COLUMN id SET DEFAULT nextval('public.university_resource_offer_students_id_seq'::regclass);
+
+
+--
+-- Name: university_resource_offers id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offers ALTER COLUMN id SET DEFAULT nextval('public.university_resource_offers_id_seq'::regclass);
+
+
+--
+-- Name: university_students id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students ALTER COLUMN id SET DEFAULT nextval('public.university_students_id_seq'::regclass);
+
+
+--
 -- Name: users id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -2131,10 +3004,9 @@ ALTER TABLE ONLY public.verification_requests ALTER COLUMN id SET DEFAULT nextva
 --
 
 COPY public.applications (id, job_offer_id, professional_profile_id, portfolio_id, cover_letter, cv_path, status, created_at, updated_at, viewed_at, shortlisted_at, interview_at, decided_at, recruiter_notes, interview_link, interview_timezone, interview_reminder_sent) FROM stdin;
-1	1	4	2	hdkkaloidnhhdkckhhdhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh	cvs/AguhwTQqufYEOwoo3q9AIJsHQ40GM3Tx3euCOygv.pdf	interview	2026-09-23 13:06:52	2026-09-23 13:20:26	2026-09-23 13:19:01	\N	2026-09-23 13:20:26	\N	\N	\N	Indian/Antananarivo	f
-2	2	3	1	JDHGFKKPSPOIDHGGSUJZIOAOKZJDHDHJKSZOAOUDHYYHHFHHSJJSJD	cvs/gpGykzJlpAeM2go5rIAMRGubNl9q0BGPW9tJMgXB.pdf	interview	2026-09-24 07:01:28	2026-09-24 07:02:01	2026-09-24 07:01:52	\N	2026-09-24 07:02:01	\N	\N	\N	Indian/Antananarivo	f
-3	2	4	2	jhdhdooqaojjdhdggdhhbxxvvfsfqfrqysuuudggdggbdhhsjqkki	cvs/AguhwTQqufYEOwoo3q9AIJsHQ40GM3Tx3euCOygv.pdf	interview	2026-10-01 07:07:22	2026-10-01 07:27:40	2026-10-01 07:08:23	\N	2026-10-03 10:00:00	\N	\N	https://meet.jit.si/talentshare-3-aO02rA7Kxj	Indian/Antananarivo	f
-4	3	4	2	jspajdiopapkdhdhhhddddddddddddddddddddddddddddddddddddddddd	cvs/AguhwTQqufYEOwoo3q9AIJsHQ40GM3Tx3euCOygv.pdf	accepted	2026-10-01 08:37:17	2026-10-01 11:20:08	2026-10-01 08:38:27	2026-10-01 11:19:54	2026-10-04 17:20:00	2026-10-01 11:20:08	\N	https://meet.jit.si/talentshare-4-1AHUO885WH	Indian/Antananarivo	f
+1	3	4	1	Objet : Candidature pour un stage de fin d’études — Ingénieur(e) Logiciel iOS / macOS (H/F)\n\nMadame, Monsieur,\n\nActuellement en dernière année de [Cycle d'ingénieur / Master en Informatique] à [Nom de votre école ou université], je souhaite effectuer mon stage de fin d’études d’une durée de 6 mois à compter de [Janvier / Septembre] au sein des équipes d’ingénierie logicielle d’Apple.\n\nPassionné par le développement mobile et l’architecture logicielle, j’admire depuis longtemps la manière dont Apple allie performance matérielle, sécurité et fluidité d’utilisation. Au cours de mon parcours académique et de mes expériences précédentes, j’ai développé de solides compétences en programmation orientée objet, en algorithmique ainsi que dans la conception d’applications sous Swift, Xcode et C/C++. J’ai notamment eu l’occasion de concevoir [mentionner brièvement un projet concret, ex. : une application iOS dédiée à l'optimisation de la batterie / un projet de traitement de données en temps réel], ce qui m’a permis de me confronter aux enjeux d’optimisation mémoire, de gestion de la concurrence et d’écriture de tests automatisés.\n\nRejoindre votre centre de R&D représente pour moi une opportunité unique de contribuer à des produits utilisés par des millions de personnes tout en apprenant auprès d’ingénieurs de premier plan. Rigoureux, curieux et doté d’un fort esprit analytique, j’apprécie particulièrement le travail collaboratif, les revues de code constructives et la recherche constante de solutions élégantes à des problèmes techniques complexes. Par ailleurs, mon niveau d’anglais courant me permettra d’échanger avec aisance avec vos équipes internationales.\n\nJe serais honoré de pouvoir vous présenter mon parcours, mes réalisations techniques et ma motivation lors d’un entretien.\n\nDans l’attente de votre retour, je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.	\N	accepted	2026-11-15 16:03:35	2026-11-15 16:32:07	2026-11-15 16:05:20	2026-11-15 16:05:21	2026-11-17 11:00:00	2026-11-15 16:32:07	Interéssant!!	http://192.168.1.2:5173/interview/TalentShare-Entretien-1?name=Lucas+Rakoto&email=lucas%40gmail.com&role=candidate	Indian/Antananarivo	f
+2	2	5	2	Objet : Candidature pour une alternance — Assistant(e) Marketing Digital & Communication (H/F)\n\nMadame, Monsieur,\n\nActuellement étudiant(e) en [Master / École de commerce — spécialisation Marketing & Communication] à [Nom de votre école ou université], je recherche un contrat [d’apprentissage / de professionnalisation] d’une durée de [12 / 24] mois à compter de [Mois/Année] afin d’intégrer l’équipe Marketing & Communication d’Apple.\n\nDepuis toujours admiratif(ve) de la capacité d’Apple à transformer des innovations technologiques complexes en expériences simples, désirables et universelles, je souhaite mettre mon énergie et ma créativité au service du rayonnement de votre marque sur le marché français et européen.\n\nAu cours de ma formation et de mes précédentes expériences [en stage / projet associatif / projet académique], j’ai développé de solides compétences dans la gestion de campagnes digitales, la création de contenus éditoriaux et visuels ainsi que l’analyse des performances marketing. Habitué(e) à mener des benchmarks concurrentiels et à suivre les tendances du secteur tech, j’accorde une attention particulière à la cohérence des messages, à l’esthétique des supports et au respect des chartes éditoriales.\n\nRigoureux(se), curieux(se) et doté(e) d’un excellent relationnel, j’apprécie le travail en équipe pluridisciplinaire et je sais m’adapter rapidement à un environnement exigeant et international. Ma maîtrise courante de l’anglais ainsi que mes excellentes qualités rédactionnelles en français me permettront de collaborer efficacement aussi bien avec vos équipes locales qu’avec vos partenaires internationaux.\n\nIntégrer Apple en alternance représente pour moi une opportunité exceptionnelle d’apprendre aux côtés de professionnels passionnés tout en contribuant concrètement au succès de vos prochaines campagnes.\n\nJe reste à votre entière disposition pour vous présenter mon parcours et ma motivation lors d’un entretien.\n\nDans l’attente de votre retour, je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.	\N	accepted	2026-11-15 16:52:43	2026-11-15 16:54:06	2026-11-15 16:53:50	\N	\N	2026-11-15 16:54:06	Acceptable	\N	Indian/Antananarivo	f
+3	1	6	3	Objet : Candidature au poste de Spécialiste (H/F) — CDI\n\nMadame, Monsieur,\n\nConvaincu que la technologie prend tout son sens lorsqu’elle simplifie le quotidien et libère la créativité de chacun, je souhaite vous proposer ma candidature pour le poste de Spécialiste en CDI au sein de l’Apple Store de [Ville].\n\nDoté d’une solide expérience dans [la vente au détail / le conseil client / un secteur dynamique], j’ai développé un véritable goût pour le contact humain et l’accompagnement personnalisé. Mon approche consiste avant tout à écouter activement chaque visiteur afin de comprendre ses habitudes, ses envies et ses besoins réels, pour ensuite lui recommander les solutions les plus adaptées — qu’il s’agisse de l’écosystème matériel, des accessoires ou des services comme AppleCare+.\n\nPassionné par l’univers Apple et à l’aise pour vulgariser des fonctionnalités techniques auprès de publics très variés, je mets un point d’honneur à offrir un accueil chaleureux, fluide et mémorable, même lors des périodes de forte affluence. Habitué au travail en équipe, j’apprécie collaborer avec l’ensemble des pôles d’un magasin (Experts, Créatifs, Genius) afin de garantir à chaque client un parcours sans couture et une satisfaction durable.\n\nDynamique, adaptable et motivé à l’idée de m’inscrire sur le long terme au sein de votre entreprise, je suis prêt à m’investir pleinement, y compris en soirée et le week-end, pour faire vivre l’expérience Apple au quotidien.\n\nJe serais ravi de pouvoir échanger avec vous lors d’un entretien afin de vous témoigner de vive voix mon enthousiasme et mon sens du service.\n\nDans l’attente de votre retour, je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.	\N	accepted	2026-11-15 17:18:59	2026-11-15 17:19:54	2026-11-15 17:19:44	\N	\N	2026-11-15 17:19:54	excellent!!	\N	Indian/Antananarivo	f
 \.
 
 
@@ -2143,8 +3015,6 @@ COPY public.applications (id, job_offer_id, professional_profile_id, portfolio_i
 --
 
 COPY public.availability_windows (id, professional_profile_id, start_at, end_at, status, workload_percent, remote, created_at, updated_at, workload_unit, workload_value, type, location_type, location_city, notes, is_recurring, recurrence_pattern, deleted_at) FROM stdin;
-2	4	2026-01-11	2026-09-03	available	100	f	2026-09-11 09:46:03	2026-09-11 09:46:03	percentage	100	part_time	onsite	\N	laravel	t	weekly	\N
-1	3	2026-01-10	2026-12-15	available	25	f	2026-09-10 12:46:31	2026-09-15 12:04:50	percentage	25	freelance	onsite	jsp	haha	t	biweekly	\N
 \.
 
 
@@ -2153,8 +3023,8 @@ COPY public.availability_windows (id, professional_profile_id, start_at, end_at,
 --
 
 COPY public.cache (key, value, expiration) FROM stdin;
-talentshare-cache-5c785c036466adea360111aa28563bfd556b5fba:timer	i:1791180060;	1791180060
-talentshare-cache-5c785c036466adea360111aa28563bfd556b5fba	i:1;	1791180060
+talentshare-cache-748d8fb071be83587f9ba1027754a83167b697b3:timer	i:1795076131;	1795076131
+talentshare-cache-748d8fb071be83587f9ba1027754a83167b697b3	i:1;	1795076131
 \.
 
 
@@ -2171,10 +3041,7 @@ COPY public.cache_locks (key, owner, expiration) FROM stdin;
 --
 
 COPY public.certifications (id, professional_profile_id, name, issuing_organization, issue_date, credential_url, created_at, updated_at) FROM stdin;
-1	1	AWS Certified Developer	Amazon	2025-03-01	\N	2026-09-08 08:12:53	2026-09-08 08:12:53
-2	3	HAHA	HAHA	2026-09-09	\N	2026-09-08 13:14:29	2026-09-08 13:14:29
-3	3	ATTESTATION	ONG	2026-09-05	https://claude.ai/chat/932f2eec-491b-4dd2-b695-76cf9a3d070c	2026-09-08 16:45:13	2026-09-08 16:45:13
-4	3	h	h	2026-09-03	https://claude.ai/chat/932f2eec-491b-4dd2-b695-76cf9a3d070c	2026-09-09 17:00:39	2026-09-09 17:00:39
+1	4	Certification Développeur Web & Mobile / Fondamentaux du Développement Logiciel	OpenClassrooms	2026-11-05	https://www.coursera.org/verify/	2026-11-15 14:48:29	2026-11-15 14:48:29
 \.
 
 
@@ -2183,9 +3050,9 @@ COPY public.certifications (id, professional_profile_id, name, issuing_organizat
 --
 
 COPY public.companies (id, owner_user_id, name, slug, description, industry, size, country, city, address, latitude, longitude, website, logo_path, is_verified, created_at, updated_at, deleted_at) FROM stdin;
-1	2	HI Holie	hi-holie	Ventede coussins en gel	TANA	201-500	Madagascar	Blantyre	FIANARANTSOA	1.0000000	1.0000000	http://localhost:5173/company	\N	t	2026-09-07 14:22:51	2026-09-07 19:26:04	\N
-3	7	RAN CONSUTING ANGENCY	ran-consuting-angency	JSP EORE	INFORMATIQUE	1-10	Libye	Fianarantsoa	FIANARANTSOA	\N	\N	https://mail.google.com/mail/u/0/#inbox/FMfcgzQhWfWjNdVfrKZcPWGMFFHMCJWW	\N	f	2026-10-01 08:35:31	2026-10-01 08:35:31	\N
-2	6	TechCorp	techcorp	RIEN	Informatique	201-500	Madagascar	Manakara	FIANARANTSOA	1.0000000	1.0000000	https://www.portaljob-madagascar.com/emploi/liste?page=1	company-logos/EQ9IbbW5Pgipw4rsU54DV0RwpcxUlf0BEwEUhex3.jpg	f	2026-09-10 20:03:30	2026-10-05 05:58:12	\N
+1	1	Apple	apple	Apple est une entreprise technologique multinationale spécialisée dans la conception, le développement et la commercialisation d'appareils électroniques grand public, de logiciels informatiques et de services en ligne. Reconnue pour son innovation, son design épuré et son écosystème intégré (iPhone, Mac, iPad, Apple Watch, iOS), sa mission est de créer les meilleurs produits au monde tout en laissant la planète dans un meilleur état qu'elle ne l'a trouvée.	Tech	501-1000	Guadeloupe	Bujumbura	Madagascar	\N	\N	https://www.apple.com	company-logos/XUDPt9axoaiPZN7RvWmG6SUbIdcalUSlD2Xpr1xa.png	f	2026-11-15 14:21:53	2026-11-15 14:21:54	\N
+2	2	TotalEnergies	totalenergies	TotalEnergies est une compagnie multi-énergies mondiale de production et de fourniture d’énergies : pétrole et biocarburants, gaz naturel et gaz verts, renouvelables et électricité. Présente dans plus de 120 pays, l'entreprise place le développement durable dans toutes ses dimensions au cœur de ses projets et de ses opérations pour contribuer au bien-être des populations et à la transition énergétique.	Industrie	1000+	Madagascar	Fianarantsoa	FIANARANTSOA	\N	\N	https://totalenergies.com	company-logos/mRywW6ISRzNktQPYu2zKXNoBWb29YUAFlc3tsmxL.png	f	2026-11-15 14:30:39	2026-11-15 14:30:39	\N
+3	3	Air France-KLM	air-france-klm	Air France-KLM est un groupe aérien majeur né de la fusion entre Air France et KLM. Acteur mondial de premier plan dans le transport aérien de passagers, de fret et la maintenance aéronautique, le groupe opère un vaste réseau international reliant des centaines de destinations à travers le monde, guidé par des engagements forts en matière de service client et de transition écologique.	Transport	501-1000	Madagascar	Mahajanga	Mahajanga	\N	\N	https://www.airfranceklm.com	company-logos/LnZcTKkW0rfeAa1ozHpoHBjzFx9uUT3NDB35Df3g.png	f	2026-11-15 14:38:07	2026-11-15 14:38:07	\N
 \.
 
 
@@ -2194,11 +3061,14 @@ COPY public.companies (id, owner_user_id, name, slug, description, industry, siz
 --
 
 COPY public.company_members (id, company_id, user_id, role, status, created_at, updated_at, deleted_at) FROM stdin;
-1	1	2	owner	active	2026-09-07 14:22:51	2026-09-07 14:22:51	\N
-2	1	1	member	active	2026-09-07 14:33:30	2026-09-07 14:33:30	\N
-3	2	6	owner	active	2026-09-10 20:03:30	2026-09-10 20:03:30	\N
-4	2	1	member	active	2026-09-10 20:04:16	2026-09-10 20:04:16	\N
-5	3	7	owner	active	2026-10-01 08:35:31	2026-10-01 08:35:31	\N
+1	1	1	owner	active	2026-11-15 14:21:53	2026-11-15 14:21:53	\N
+2	2	2	owner	active	2026-11-15 14:30:39	2026-11-15 14:30:39	\N
+3	3	3	owner	active	2026-11-15 14:38:07	2026-11-15 14:38:07	\N
+4	1	6	member	active	2026-11-15 17:31:19	2026-11-15 17:31:19	\N
+5	1	8	member	active	2026-11-15 22:49:50	2026-11-15 22:49:50	\N
+6	1	5	member	active	2026-11-15 23:06:34	2026-11-15 23:06:34	\N
+7	1	9	member	active	2026-11-16 00:34:00	2026-11-16 00:34:00	\N
+8	3	9	member	active	2026-11-16 16:04:31	2026-11-16 16:04:31	\N
 \.
 
 
@@ -2207,15 +3077,17 @@ COPY public.company_members (id, company_id, user_id, role, status, created_at, 
 --
 
 COPY public.conversation_participants (id, conversation_id, user_id, last_read_at, created_at, updated_at, is_archived) FROM stdin;
-6	3	2	\N	2026-10-01 11:51:33	2026-10-01 11:51:33	f
-8	4	5	\N	2026-10-01 12:19:24	2026-10-01 12:19:24	f
-2	1	2	2026-09-14 07:11:47	2026-09-13 08:21:35	2026-09-14 07:11:47	f
-4	2	7	2026-10-01 12:34:02	2026-10-01 11:33:27	2026-10-01 12:34:02	f
-9	4	7	2026-10-01 12:54:26	2026-10-01 12:19:24	2026-10-01 12:54:26	f
-7	4	6	2026-10-01 12:56:11	2026-10-01 12:19:24	2026-10-01 12:56:11	f
-1	1	6	2026-09-15 13:06:48	2026-09-13 08:21:35	2026-09-15 13:06:48	f
-5	3	7	2026-10-01 12:34:12	2026-10-01 11:51:33	2026-10-01 12:34:12	f
-3	2	1	2026-10-01 11:39:41	2026-10-01 11:33:27	2026-10-01 11:39:41	f
+1	1	2	2026-11-15 16:45:00	2026-11-15 16:26:15	2026-11-15 16:45:00	f
+2	1	4	2026-11-15 16:45:14	2026-11-15 16:26:15	2026-11-15 16:45:14	f
+5	3	1	\N	2026-11-15 17:19:54	2026-11-15 17:19:54	f
+6	3	6	2026-11-15 17:24:21	2026-11-15 17:19:54	2026-11-15 17:24:21	f
+8	4	1	\N	2026-11-15 22:42:05	2026-11-15 22:42:05	f
+7	4	8	2026-11-15 22:42:33	2026-11-15 22:42:05	2026-11-15 22:42:33	f
+10	5	1	\N	2026-11-15 22:49:32	2026-11-15 22:49:32	f
+3	2	1	2026-11-15 16:56:03	2026-11-15 16:54:06	2026-11-15 16:56:03	f
+9	5	8	2026-11-15 22:51:32	2026-11-15 22:49:32	2026-11-15 22:51:32	f
+4	2	5	2026-11-15 23:06:01	2026-11-15 16:54:06	2026-11-15 23:06:01	f
+11	5	5	2026-11-15 23:07:18	2026-11-15 23:06:09	2026-11-15 23:07:18	f
 \.
 
 
@@ -2224,10 +3096,11 @@ COPY public.conversation_participants (id, conversation_id, user_id, last_read_a
 --
 
 COPY public.conversations (id, subject_type, subject_id, title, created_at, updated_at) FROM stdin;
-1	\N	\N	\N	2026-09-13 08:21:35	2026-09-13 08:33:12
-2	\N	\N	\N	2026-10-01 11:33:27	2026-10-01 11:39:35
-3	\N	\N	\N	2026-10-01 11:51:33	2026-10-01 11:51:38
-4	\N	\N	L3 ig 2	2026-10-01 12:19:24	2026-10-01 12:24:45
+1	App\\Models\\Company	2	Collaboration – Stage — Ingénieur(e) Logiciel iOS / macOS (H/F)	2026-11-15 16:26:15	2026-11-15 16:44:46
+2	App\\Models\\Company	1	Collaboration – Alternance — Assistant(e) Marketing Digital & Communication (H/F)	2026-11-15 16:54:06	2026-11-15 16:54:06
+3	App\\Models\\Company	1	Collaboration – Spécialiste (H/F) — Apple Store	2026-11-15 17:19:54	2026-11-15 17:19:54
+4	\N	\N	\N	2026-11-15 22:42:05	2026-11-15 22:42:05
+5	\N	\N	Mission : Renfort Développeur Web Full-Stack (React / Laravel)	2026-11-15 22:49:32	2026-11-15 22:49:32
 \.
 
 
@@ -2236,9 +3109,14 @@ COPY public.conversations (id, subject_type, subject_id, title, created_at, upda
 --
 
 COPY public.document_history (id, document_id, user_id, action, old_value, new_value, notes, created_at, updated_at) FROM stdin;
-1	4	6	created	\N	\N	Document uploadé : ETUDIANT.txt	2026-10-01 13:02:21	2026-10-01 13:02:21
-2	4	6	signed	draft	signed	Document marqué comme signé	2026-10-01 13:05:27	2026-10-01 13:05:27
-3	4	6	downloaded	\N	\N	Téléchargement	2026-10-01 13:05:31	2026-10-01 13:05:31
+1	1	2	created	\N	\N	Document uploadé : CV_Lova.pdf	2026-11-15 16:34:30	2026-11-15 16:34:30
+2	2	2	created	\N	\N	Document uploadé : CV_Lova.pdf	2026-11-15 16:43:14	2026-11-15 16:43:14
+3	3	1	created	\N	\N	Document uploadé : portfolio-portfolio.pdf	2026-11-15 16:54:28	2026-11-15 16:54:28
+4	4	1	created	\N	\N	Document uploadé : portfolio-portfolio (4).pdf	2026-11-15 17:20:22	2026-11-15 17:20:22
+5	5	1	created	\N	\N	Document uploadé : CV_Lova.pdf	2026-11-15 22:46:15	2026-11-15 22:46:15
+6	6	1	created	\N	\N	Document uploadé : portfolio-portfolio (5).pdf	2026-11-15 23:04:56	2026-11-15 23:04:56
+7	7	1	created	\N	\N	Document uploadé : CV_Lova.pdf	2026-11-15 23:05:04	2026-11-15 23:05:04
+8	10	2	created	\N	\N	Document uploadé : CV_Lova.pdf	2026-11-16 16:04:52	2026-11-16 16:04:52
 \.
 
 
@@ -2247,7 +3125,14 @@ COPY public.document_history (id, document_id, user_id, action, old_value, new_v
 --
 
 COPY public.document_versions (id, document_id, version_number, file_path, original_name, mime_type, size, notes, uploaded_by, created_at, updated_at) FROM stdin;
-1	4	1	documents/2026/10/TaX4iStzsSu3gO6VkTiczeEgg6fwnJ3TXtSN5MGy.txt	ETUDIANT.txt	text/plain	8796	\N	6	2026-10-01 13:02:21	2026-10-01 13:02:21
+1	1	1	documents/2026/11/UH53xPpGI0SqamQSf4MJjrt1pSjuTJCH17C6Lx1z.pdf	CV_Lova.pdf	application/pdf	153243	\N	2	2026-11-15 16:34:30	2026-11-15 16:34:30
+2	2	1	documents/2026/11/MUowfxlwiBKkXoSffRZ03mQa3HQzWLewR9UQ7Y1t.pdf	CV_Lova.pdf	application/pdf	153243	\N	2	2026-11-15 16:43:14	2026-11-15 16:43:14
+3	3	1	documents/2026/11/SgMEq5XMVkJFdRvv9rME2iyGKnq2RBtrr5SZyvJ2.pdf	portfolio-portfolio.pdf	application/pdf	1870795	\N	1	2026-11-15 16:54:28	2026-11-15 16:54:28
+4	4	1	documents/2026/11/VH737gRTYj1zA5C6kMrADLZ4C8MWSYiIQ8ToYksE.pdf	portfolio-portfolio (4).pdf	application/pdf	7563332	\N	1	2026-11-15 17:20:22	2026-11-15 17:20:22
+5	5	1	documents/2026/11/ta4vHXEspE16wvhiocTCLgcDcEpxBXQosO4gzO7a.pdf	CV_Lova.pdf	application/pdf	153243	\N	1	2026-11-15 22:46:15	2026-11-15 22:46:15
+6	6	1	documents/2026/11/aYFS4bYsvAlRVogKcXXiPpUWLUnV7Noe0lUnEYXD.pdf	portfolio-portfolio (5).pdf	application/pdf	133041	\N	1	2026-11-15 23:04:56	2026-11-15 23:04:56
+7	7	1	documents/2026/11/wgyEaPqJmLtxzjKg22ygoP1myJUYZc45gVLb8pcc.pdf	CV_Lova.pdf	application/pdf	153243	\N	1	2026-11-15 23:05:04	2026-11-15 23:05:04
+8	10	1	documents/2026/11/IoECh0e8ILRA3tnByowq1HXU1Kj4IQ23kOqh6zfp.pdf	CV_Lova.pdf	application/pdf	153243	\N	2	2026-11-16 16:04:52	2026-11-16 16:04:52
 \.
 
 
@@ -2256,9 +3141,16 @@ COPY public.document_versions (id, document_id, version_number, file_path, origi
 --
 
 COPY public.documents (id, documentable_type, documentable_id, uploaded_by, type, file_path, version, status, created_at, updated_at, original_name, mime_type, size, document_type, current_version, expires_at, signed_at, signed_by, notes, deleted_at) FROM stdin;
-1	App\\Models\\Proposal	6	6	attachment	documents/proposals/6/XZzocJierhO0H9WBboMdSJ1wl6URlslDTy86ek7T.pdf	1	draft	2026-09-17 12:43:18	2026-09-17 12:43:18	Document_2026-08-31_141456.pdf	application/pdf	2022932	attachment	1	\N	\N	\N	\N	\N
-2	App\\Models\\Proposal	7	6	attachment	documents/proposals/7/kl9U09FvnAoyJ6RjjrtI2HPgQbQb7qeW0sG6YQt0.pdf	1	draft	2026-09-21 06:10:32	2026-09-21 06:10:32	MASTERFILE_Holie_SAV_Historique_Discussions.pdf	application/pdf	28765	attachment	1	\N	\N	\N	\N	\N
-4	App\\Models\\Mission	7	6	invoice	documents/2026/10/TaX4iStzsSu3gO6VkTiczeEgg6fwnJ3TXtSN5MGy.txt	1	signed	2026-10-01 13:02:21	2026-10-01 13:05:27	ETUDIANT.txt	text/plain	8796	invoice	1	2026-10-04 00:00:00	2026-10-01 13:05:27	6	\N	\N
+1	App\\Models\\Mission	2	2	contract	documents/2026/11/UH53xPpGI0SqamQSf4MJjrt1pSjuTJCH17C6Lx1z.pdf	1	draft	2026-11-15 16:34:29	2026-11-15 16:34:29	CV_Lova.pdf	application/pdf	153243	contract	1	\N	\N	\N	\N	\N
+2	App\\Models\\Mission	1	2	contract	documents/2026/11/MUowfxlwiBKkXoSffRZ03mQa3HQzWLewR9UQ7Y1t.pdf	1	draft	2026-11-15 16:43:14	2026-11-15 16:43:14	CV_Lova.pdf	application/pdf	153243	contract	1	\N	\N	\N	\N	\N
+3	App\\Models\\Mission	3	1	agreement	documents/2026/11/SgMEq5XMVkJFdRvv9rME2iyGKnq2RBtrr5SZyvJ2.pdf	1	draft	2026-11-15 16:54:28	2026-11-15 16:54:28	portfolio-portfolio.pdf	application/pdf	1870795	agreement	1	\N	\N	\N	\N	\N
+4	App\\Models\\Mission	4	1	attachment	documents/2026/11/VH737gRTYj1zA5C6kMrADLZ4C8MWSYiIQ8ToYksE.pdf	1	draft	2026-11-15 17:20:22	2026-11-15 17:20:22	portfolio-portfolio (4).pdf	application/pdf	7563332	attachment	1	\N	\N	\N	\N	\N
+5	App\\Models\\Mission	5	1	attachment	documents/2026/11/ta4vHXEspE16wvhiocTCLgcDcEpxBXQosO4gzO7a.pdf	1	draft	2026-11-15 22:46:14	2026-11-15 22:49:32	CV_Lova.pdf	application/pdf	153243	attachment	1	\N	\N	\N	\N	\N
+6	App\\Models\\Mission	6	1	contract	documents/2026/11/aYFS4bYsvAlRVogKcXXiPpUWLUnV7Noe0lUnEYXD.pdf	1	draft	2026-11-15 23:04:56	2026-11-15 23:06:09	portfolio-portfolio (5).pdf	application/pdf	133041	contract	1	\N	\N	\N	\N	\N
+7	App\\Models\\Mission	6	1	attachment	documents/2026/11/wgyEaPqJmLtxzjKg22ygoP1myJUYZc45gVLb8pcc.pdf	1	draft	2026-11-15 23:05:04	2026-11-15 23:06:09	CV_Lova.pdf	application/pdf	153243	attachment	1	\N	\N	\N	\N	\N
+8	App\\Models\\Proposal	3	2	other	proposals/3/GAXNoOqg6llKaGCr2xroF3FzhOmcAIVf3bASGeXs.pdf	1	draft	2026-11-15 23:35:49	2026-11-15 23:35:49	CV_Lova.pdf	application/pdf	153243	attachment	1	\N	\N	\N	\N	\N
+9	App\\Models\\Proposal	4	1	other	proposals/4/ZvQ7jdQpAYwSjvnMupLwGpS9dWydPqd9QZziJmT4.pdf	1	draft	2026-11-16 00:25:40	2026-11-16 00:25:40	CV_Lova.pdf	application/pdf	153243	attachment	1	\N	\N	\N	\N	\N
+10	App\\Models\\Mission	8	2	invoice	documents/2026/11/IoECh0e8ILRA3tnByowq1HXU1Kj4IQ23kOqh6zfp.pdf	1	draft	2026-11-16 16:04:52	2026-11-16 16:04:52	CV_Lova.pdf	application/pdf	153243	invoice	1	\N	\N	\N	\N	\N
 \.
 
 
@@ -2267,11 +3159,9 @@ COPY public.documents (id, documentable_type, documentable_id, uploaded_by, type
 --
 
 COPY public.educations (id, professional_profile_id, institution, degree, field_of_study, start_date, end_date, is_current, created_at, updated_at, study_level, is_young_talent) FROM stdin;
-1	1	Universite Antananarivo	Licence Informatique	\N	2020-09-01	2023-06-30	f	2026-09-08 08:12:38	2026-09-08 08:12:38	\N	f
-2	3	LOVA	HAHA	HAHA	2026-09-16	\N	f	2026-09-08 13:16:16	2026-09-08 13:16:16	\N	f
-3	3	haha	haha	haha	2026-09-03	2026-09-04	f	2026-09-09 13:20:39	2026-09-09 13:20:39	\N	f
-4	3	hahaha	hahha	haha	2026-09-01	2026-09-05	t	2026-09-09 17:00:17	2026-09-09 17:00:17	\N	f
-5	4	SFX	haha	INFO	2026-09-03	2026-09-23	f	2026-09-23 08:07:27	2026-09-23 08:07:27	L2	t
+2	5	EMIT	Licence	Informatique	2026-03-05	\N	t	2026-11-15 15:00:38	2026-11-15 15:00:38	M2	f
+3	4	Ecole Nationale de l'Informatique	License en cours	Informatique générale	2024-01-18	\N	t	2026-11-18 14:13:32	2026-11-18 14:13:32	L3	f
+4	16	Ecole Nationale de l'Informatique	License en cours	Génie logiciel et base de données	2024-02-20	\N	t	2026-11-20 08:04:07	2026-11-20 08:04:07	L3	f
 \.
 
 
@@ -2279,10 +3169,16 @@ COPY public.educations (id, professional_profile_id, institution, degree, field_
 -- Data for Name: employees; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.employees (id, company_id, user_id, "position", status, created_at, updated_at, deleted_at, email, first_name, last_name, phone, has_account) FROM stdin;
-1	1	\N	Comunity manager	active	2026-09-08 07:39:36	2026-09-08 07:39:36	\N	anthony@gmail.com	ANTHONY	RAKOTONDRASOA	0342606735	f
-2	1	\N	Dévellopeur	active	2026-09-08 07:43:59	2026-09-08 07:43:59	\N	nyavo@gmail.com	NYAVO	RAM	0383701210	f
-3	2	1	Dévellopeur laravel backend	active	2026-09-10 20:25:00	2026-09-10 20:25:00	\N	candylovaniaina@gmail.com	Lovaniaina	Candy	0383701210	t
+COPY public.employees (id, company_id, user_id, "position", status, created_at, updated_at, deleted_at, email, first_name, last_name, phone, has_account, photo_path, contract_type, start_date, end_date) FROM stdin;
+4	2	4	Stage — Ingénieur(e) Logiciel iOS / macOS (H/F)	active	2026-11-15 17:00:36	2026-11-15 17:03:59	\N	lucas@gmail.com	Lucas Rakoto		\N	t	\N	internship	2026-11-15	2027-02-15
+7	1	6	Spécialiste (H/F) — Apple Store	active	2026-11-15 17:31:19	2026-11-15 17:31:19	\N	marc@gmail.com	Marc Andriamanantsoa		\N	t	\N	permanent	2026-11-15	\N
+8	1	8	Renfort Développeur Web Full-Stack (React / Laravel)	active	2026-11-15 22:49:32	2026-11-15 22:49:50	\N	miariniainaanthony2713@gmail.com	Miariniaina Anthony Naivoson Rakotondrasoa		\N	t	\N	fixed_term	2026-11-15	2027-11-20
+5	1	5	Renfort Développeur Web Full-Stack (React / Laravel)	active	2026-11-15 17:11:48	2026-11-15 23:06:34	\N	diary@gmail.com	Diary Rasoanaivo		\N	t	\N	fixed_term	2026-11-15	2027-11-20
+9	2	\N	Responsable marketing and innovation	active	2026-11-15 23:55:02	2026-11-16 00:11:04	2026-11-16 00:11:04	anita34@gmail.com	Anita	RASOLOARISOA	0342156433	f	\N	permanent	2026-11-15	\N
+10	2	\N	\N	active	2026-11-16 00:11:50	2026-11-16 00:18:25	2026-11-16 00:18:25	anitarasolo@gmail.com	Anita	RASOLOARISOA	\N	f	\N	permanent	2026-11-15	\N
+11	2	9	Responsable Marketing	active	2026-11-16 00:20:23	2026-11-16 00:20:23	\N	harena24@gmail.com	RAKOTOARIMANANA	Harena Mariella	\N	t	employees/photos/x3rDXJDijLJmshNqp0HZ18InPcT5s267GGJLPklH.png	permanent	2026-11-15	\N
+12	1	9	Responsable Marketing disponible pour 6 mois	active	2026-11-16 00:34:00	2026-11-16 00:34:00	\N	harena24@gmail.com	RAKOTOARIMANANA Harena Mariella		\N	t	\N	sharing	2026-11-16	2027-05-19
+13	3	9	Responsable Marketing disponible pour 6 mois	active	2026-11-16 16:04:31	2026-11-16 16:04:31	\N	harena24@gmail.com	RAKOTOARIMANANA Harena Mariella		\N	t	\N	sharing	2026-11-16	2027-05-19
 \.
 
 
@@ -2291,9 +3187,8 @@ COPY public.employees (id, company_id, user_id, "position", status, created_at, 
 --
 
 COPY public.experiences (id, professional_profile_id, title, company, location, start_date, end_date, is_current, description, created_at, updated_at) FROM stdin;
-1	1	Developpeur Laravel	Acme	\N	2024-01-01	\N	t	Dev backend	2026-09-08 08:11:17	2026-09-08 08:11:17
-2	3	STAGE	ACCORD KNITS	TANJOMBATO	2026-02-11	2026-09-04	f	LOVA SAGE	2026-09-08 16:44:06	2026-09-08 16:44:06
-3	3	haha	haha	haha	2026-09-02	2026-09-08	f	haha	2026-09-09 16:59:57	2026-09-09 16:59:57
+1	4	Stagiaire Développeur Web Full-Stack	Pulse Digital Madagascar	Antananarivo, Madagascar	2026-11-06	\N	t	Participation à la conception et au développement d'applications web internes et clients. Intégration d'interfaces réactives (React / Bootstrap), création d'API REST avec Laravel et gestion de bases de données MySQL. Collaboration avec l'équipe technique en méthode Agile (Trello, Git) et rédaction de la documentation fonctionnelle.	2026-11-15 14:43:17	2026-11-15 14:43:17
+2	5	Stagiaire Développeuse Web Full-Stack	Orange Madagascar	Antananarivo	2026-11-02	\N	t	Participation à la conception et au développement d'applications web. Intégration d'interfaces réactives (React / Bootstrap), création d'API REST avec Laravel et gestion de bases de données MySQL en méthode Agile.	2026-11-15 14:59:26	2026-11-15 14:59:26
 \.
 
 
@@ -2325,10 +3220,11 @@ COPY public.job_offer_skill (id, job_offer_id, skill_id, min_level, created_at, 
 -- Data for Name: job_offers; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.job_offers (id, company_id, created_by, title, description, offer_type, duration_text, remote, country, city, salary_min, salary_max, currency, criteria, application_deadline, status, created_at, updated_at) FROM stdin;
-1	2	6	Dev junior	jkdkdhfhjkslkdnchjkkkshhd	apprenticeship	\N	t	Madagascar	Antananarivo	\N	\N	MGA	\N	2026-09-24	published	2026-09-23 12:43:35	2026-09-23 12:43:35
-2	2	6	LOGISTIC COMMERCIAL	JSP ENCORE DE CE QUIPI PAPJD	internship	\N	t	Madagascar	ANTANANARIVO	\N	\N	MGA	\N	2026-09-27	published	2026-09-24 07:00:26	2026-09-24 07:00:26
-3	3	7	Assisstante virtuelle	jsp encore mais je suis mapme	first_job	\N	t	Madagascar	Antananarivo	\N	\N	MGA	\N	2026-10-04	published	2026-10-01 08:36:33	2026-10-01 08:36:33
+COPY public.job_offers (id, company_id, created_by, title, description, offer_type, duration_text, remote, country, city, salary_min, salary_max, currency, criteria, application_deadline, status, created_at, updated_at, duration_months, trial_enabled) FROM stdin;
+4	3	3	echnicien(ne) Support Technique — Genius (H/F)	Résumé du poste\nEn tant que Genius en CDD, vous incarnez l'expertise technique d’Apple au cœur de l’Apple Store. Votre mission principale consiste à diagnostiquer, dépanner et réparer les produits matériels et logiciels des clients tout en leur offrant une assistance rassurante, claire et bienveillante au Genius Bar.\n\nResponsabilités principales\nDiagnostic et résolution : Identifier rapidement l'origine des pannes matérielles ou logicielles sur iPhone, iPad, Mac et Apple Watch à l'aide des outils de diagnostic Apple.\n\nRéparations matérielles : Effectuer des interventions techniques précises (remplacement d’écrans, batteries, composants internes) dans le strict respect des protocoles de sécurité et de qualité.\n\nAccompagnement client : Expliquer les problèmes techniques avec des mots simples, rassurer les clients et les conseiller sur la sauvegarde et l'utilisation optimale de leurs appareils.\n\nGestion des flux : Respecter les créneaux de rendez-vous du Genius Bar et maintenir un espace de travail technique propre, organisé et sécurisé.\n\nProfil recherché\nExpérience : Première expérience réussie dans le support technique, la maintenance informatique, le dépannage électronique ou le service client exigeant.\n\nCompétences techniques : Bonne maîtrise des systèmes d’exploitation iOS et macOS, aisance manuelle pour les réparations de précision et capacité à apprendre rapidement de nouvelles procédures techniques.\n\nQualités relationnelles : Empathie, patience, calme sous pression et excellent sens de l'écoute face à des clients parfois stressés par la perte ou la panne de leur appareil.\n\nDisponibilité : Grande flexibilité horaire, incluant le travail le samedi et certains jours fériés selon le planning du magasin.	fixed_term	12 mois	f	Madagascar	Tamatave	\N	\N	MGA	\N	2026-11-20	published	2026-11-15 15:48:07	2026-11-15 15:48:07	12	f
+3	2	2	Stage — Ingénieur(e) Logiciel iOS / macOS (H/F)	Résumé du poste\nRejoignez les équipes d’ingénierie logicielle d’Apple pour concevoir, développer et optimiser les fonctionnalités qui équipent des millions d’appareils à travers le monde. Au sein d'une équipe agile à taille humaine, vous travaillerez sur des problématiques techniques concrètes liées aux performances, à la sécurité ou à l'expérience utilisateur sur iOS et macOS.\n\nMissions principales\nDéveloppement logiciel : Concevoir, coder et tester de nouvelles fonctionnalités ou améliorations d'architecture en Swift, Objective-C ou C++.\n\nOptimisation et débogage : Identifier et résoudre les goulots d'étranglement liés aux performances, à la consommation d'énergie et à la gestion de la mémoire.\n\nTests et qualité : Rédiger des tests unitaires et d'intégration automatisés pour garantir la stabilité et la fiabilité du code en production.\n\nCollaboration : Participer aux revues de code, aux réunions d'architecture et collaborer étroitement avec les équipes Design, QA (Assurance Qualité) et Produit.\n\nProfil recherché\nFormation : Étudiant(e) en dernière année d’école d’ingénieurs ou de Master en Informatique / Génie Logiciel.\n\nCompétences techniques : Solides bases en programmation orientée objet, structures de données et algorithmes. Une première expérience (projets personnels, stages précédents) avec Swift, Xcode, C/C++ ou le développement mobile est un fort atout.\n\nLangues : Maîtrise de l’anglais technique et courant indispensable pour échanger avec les équipes internationales (notamment en Californie).\n\nSavoir-être : Esprit analytique, autonomie, passion pour la qualité logicielle et souci du détail.	internship	3 mois	t	Madagascar	Mahajanga	\N	\N	MGA	\N	2026-11-20	closed	2026-11-15 15:46:50	2026-11-15 16:26:15	3	f
+2	1	1	Alternance — Assistant(e) Marketing Digital & Communication (H/F)	Résumé du poste\nVous intégrerez l’équipe Marketing & Communication d’Apple pour la région France/Europe. Aux côtés de professionnels passionnés, vous participerez activement à la mise en œuvre des campagnes marketing locales, à la création de contenus engageants et à l'analyse des performances de nos actions de communication, tout en découvrant les valeurs et l'exigence de la marque.\n\nResponsabilités principales\nCampagnes de communication : Contribuer à la déclinaison et à l’adaptation des campagnes marketing (lancements de produits, services, événements éco-responsables) pour les canaux digitaux et sociaux.\n\nCréation de contenus : Participer à la rédaction, à la relecture et à la validation de contenus textuels et visuels destinés aux plateformes en ligne et aux supports de communication interne/externe.\n\nVeille et analyses : Réaliser des benchmarks de la concurrence, suivre les tendances du marché de la tech et analyser les performances des campagnes via des rapports réguliers.\n\nCoordination de projets : Collaborer au quotidien avec les équipes cross-fonctionnelles (design, relations publiques, retail) et les agences partenaires pour garantir le respect des délais et des guidelines de la marque.\n\nProfil recherché\nFormation : Actuellement en cours de validation d’un diplôme de niveau Bac+4/5 (École de commerce, Master en Marketing, Communication ou équivalent universitaire).\n\nCompétences : Excellentes capacités rédactionnelles en français et un anglais courant (environnement de travail international oblige). Maîtrise des outils bureautiques et sensibilité prononcée pour l'écosystème Apple et la tech.\n\nQualité personnelle : Curiosité, créativité, sens du détail, rigueur et fort esprit d'équipe. Capacité à évoluer dans un environnement exigeant et en constante évolution.	apprenticeship	7 mois	f	Madagascar	Antananarivo	600000	800000	MGA	\N	2026-11-20	closed	2026-11-15 15:44:00	2026-11-15 16:54:05	7	f
+1	1	1	Spécialiste (H/F) — Apple Store	En tant que Spécialiste, vous êtes le premier point de contact des clients dans l’Apple Store. Votre rôle consiste à accueillir les visiteurs, comprendre leurs besoins et leur recommander les produits et services Apple les plus adaptés afin de créer une expérience client mémorable et de fidéliser la clientèle.\nResponsabilités principales\nConseil et vente : Identifier rapidement les besoins des clients, présenter les fonctionnalités des produits (iPhone, Mac, iPad, Apple Watch) et proposer des solutions complètes (accessoires, AppleCare+, abonnements).\n\nExpérience client : Offrir un accueil chaleureux, fluide et personnalisé, même en période de forte affluence.\n\nTravail d'équipe : Collaborer étroitement avec les autres membres de l'équipe (Genius, Créatifs, Experts) pour orienter les clients vers le bon interlocuteur.\n\nFormation continue : Se tenir constamment informé des dernières nouveautés matérielles, logicielles (iOS, macOS) et des offres de financement.\n\nQualifications requises\nExcellentes aptitudes en communication et capacité à s’adapter à des interlocuteurs variés.\n\nIntérêt marqué pour la technologie et la capacité à vulgariser des concepts techniques.\n\nExpérience réussie dans la vente au détail, le service client ou un environnement dynamique similaire.\n\nMaîtrise du français ; un niveau d’anglais conversationnel est un atout apprécié.\n\nFlexibilité horaire (disponibilité le week-end et en soirée selon les horaires d'ouverture du magasin).\n\nCe qu'Apple propose\nRémunération compétitive et programme d'achat d'actions pour les employés (ESPP).\n\nRemises importantes sur les produits Apple pour vous et vos proches.\n\nCouverture santé complète et avantages sociaux adaptés.\n\nParcours de formation continue et opportunités d'évolution au sein du réseau Apple Retail ou Corporate.	permanent	\N	f	Madagascar	Antananarivo	600000	\N	MGA	\N	2026-11-20	closed	2026-11-15 15:42:04	2026-11-15 17:19:54	\N	t
 \.
 
 
@@ -2345,11 +3241,8 @@ COPY public.jobs (id, queue, payload, attempts, reserved_at, available_at, creat
 --
 
 COPY public.languages (id, professional_profile_id, name, level, created_at, updated_at) FROM stdin;
-1	1	Francais	native	2026-09-08 08:13:05	2026-09-08 08:13:05
-2	3	Portugais	native	2026-09-08 13:16:26	2026-09-08 13:16:26
-3	3	Chinois	native	2026-09-08 16:44:30	2026-09-08 16:44:30
-4	3	Arabe	fluent	2026-09-09 13:18:09	2026-09-09 13:18:09
-5	3	Italien	fluent	2026-09-09 17:00:51	2026-09-09 17:00:51
+1	4	ANGLAIS	conversational	2026-11-15 14:46:52	2026-11-15 14:46:52
+2	5	Français	fluent	2026-11-15 15:03:25	2026-11-15 15:03:25
 \.
 
 
@@ -2357,7 +3250,7 @@ COPY public.languages (id, professional_profile_id, name, level, created_at, upd
 -- Data for Name: match_interactions; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.match_interactions (id, created_at, updated_at) FROM stdin;
+COPY public.match_interactions (id, user_id, target_type, target_id, action, match_score_at_action, search_criteria, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -2365,7 +3258,7 @@ COPY public.match_interactions (id, created_at, updated_at) FROM stdin;
 -- Data for Name: match_weights; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.match_weights (id, created_at, updated_at) FROM stdin;
+COPY public.match_weights (id, user_id, weight_skills, weight_location, weight_availability, weight_profile_type, weight_verified, weight_rating, weight_rate, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -2374,15 +3267,13 @@ COPY public.match_weights (id, created_at, updated_at) FROM stdin;
 --
 
 COPY public.messages (id, conversation_id, sender_id, body, attachment_path, created_at, updated_at, attachment_name, attachment_type) FROM stdin;
-1	1	2	j'ai vu votre offre,et ca m'interesse	\N	2026-09-13 08:21:35	2026-09-13 08:21:35	\N	\N
-2	1	6	oui oui c'est encore valable	\N	2026-09-13 08:22:37	2026-09-13 08:22:37	\N	\N
-3	1	6	et alors??	\N	2026-09-13 08:28:49	2026-09-13 08:28:49	\N	\N
-4	1	2	C'est OK	\N	2026-09-13 08:33:12	2026-09-13 08:33:12	\N	\N
-5	2	1	heyyyy	\N	2026-10-01 11:33:35	2026-10-01 11:33:35	\N	\N
-6	2	1	🙂‍↔️	\N	2026-10-01 11:39:22	2026-10-01 11:39:22	\N	\N
-7	2	1		messages/huVFgLu9Vjpd0T29A9P5IVryZeiLBhDX4f6i30bY.jpg	2026-10-01 11:39:35	2026-10-01 11:39:35	1000023477.jpg	image/jpeg
-8	3	7	hahah	\N	2026-10-01 11:51:38	2026-10-01 11:51:38	\N	\N
-9	4	7	jjj	\N	2026-10-01 12:24:45	2026-10-01 12:24:45	\N	\N
+1	1	2	Bienvenue chez nous ! 🎓\n\nNous sommes ravis de vous accueillir pour votre stage en tant que « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) ».\n\nNous avons hâte de vous intégrer à l'équipe. N'hésitez pas à nous poser des questions sur votre arrivée, vos missions ou vos horaires.\n\nÀ très vite !	\N	2026-11-15 16:26:15	2026-11-15 16:26:15	\N	\N
+2	1	2	Bienvenue chez nous ! 🎓\n\nNous sommes ravis de vous accueillir pour votre stage en tant que « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) ».\n\nNous avons hâte de vous intégrer à l'équipe. N'hésitez pas à nous poser des questions sur votre arrivée, vos missions ou vos horaires.\n\nÀ très vite !	\N	2026-11-15 16:32:07	2026-11-15 16:32:07	\N	\N
+3	1	4	Merci beaucoup😇	\N	2026-11-15 16:44:46	2026-11-15 16:44:46	\N	\N
+4	2	1	Bienvenue chez nous ! 🎓\n\nNous sommes ravis de vous accueillir pour votre alternance en tant que « Alternance — Assistant(e) Marketing Digital & Communication (H/F) ».\n\nNous avons hâte de vous intégrer à l'équipe. N'hésitez pas à nous poser des questions sur votre arrivée, vos missions ou vos horaires.\n\nÀ très vite !	\N	2026-11-15 16:54:06	2026-11-15 16:54:06	\N	\N
+5	3	1	Bienvenue dans l'équipe ! 🎉\n\nNous sommes très heureux de vous compter parmi nous en tant que « Spécialiste (H/F) — Apple Store » (CDI).\n\nNous sommes convaincus que vos compétences seront un véritable atout pour notre entreprise. N'hésitez pas à nous contacter ici pour discuter des détails de votre prise de poste.\n\nExcellente journée à vous !	\N	2026-11-15 17:19:54	2026-11-15 17:19:54	\N	\N
+6	5	1	Bienvenue dans le groupe de la mission « Renfort Développeur Web Full-Stack (React / Laravel) » !\n\nVoici les consignes de l'entreprise :\nNous recherchons un développeur web full-stack pour renforcer notre équipe produit sur une mission de 3 mois. Vous interviendrez sur la conception de nouvelles fonctionnalités front-end (React, Tailwind CSS), l'optimisation de nos API REST sous Laravel et la maintenance de la base de données MySQL. Une bonne maîtrise de Git et une expérience en environnement Agile sont souhaitées. Démarrage immédiat en télétravail ou hybride.\n\nN'hésitez pas à poser vos questions ici. Bon travail à tous !	\N	2026-11-15 22:49:32	2026-11-15 22:49:32	\N	\N
+7	5	1	📢 **Apple** a ajouté **Diary Rasoanaivo** au groupe pour la mission « Renfort Développeur Web Full-Stack (React / Laravel) ». Bienvenue !	\N	2026-11-15 23:06:09	2026-11-15 23:06:09	\N	\N
 \.
 
 
@@ -2424,50 +3315,87 @@ COPY public.migrations (id, migration, batch) FROM stdin;
 31	2026_09_07_083522_add_soft_deletes_to_users_table	1
 32	2026_09_07_130623_add_soft_deletes_to_companies_table	1
 33	2026_09_07_131225_create_company_members_table	1
-34	2026_09_07_143444_add_soft_deletes_to_verification_requests_table	2
-35	2026_09_08_071921_create_employees_table	3
-36	2026_09_08_073144_modify_employees_table_for_guest	3
-37	2026_09_08_075346_add_social_links_to_professional_profiles_table	4
-38	2026_09_08_075357_create_experiences_table	4
-39	2026_09_08_075418_create_educations_table	4
-40	2026_09_08_075433_create_certifications_table	4
-41	2026_09_08_075443_create_languages_table	4
-42	2026_09_08_173031_add_fields_to_portfolio_projects_table	5
-43	2026_09_08_183738_add_theme_to_portfolios_table	6
-44	2026_09_10_114959_add_fields_to_skill_categories_table	7
-45	2026_09_10_115008_add_fields_to_skills_table	7
-46	2026_09_10_115026_add_notes_to_profile_skills_table	7
-47	2026_09_10_123445_add_fields_to_availability_windows_table	8
-48	2026_09_10_194831_add_fields_to_resource_offers_table	9
-49	2026_09_11_092219_add_first_last_name_to_users	10
-50	2026_09_11_092219_add_first_last_name_to_users	2
-51	2026_09_13_082509_add_data_to_notifications_table	11
-52	2026_09_13_083505_add_resource_offer_id_to_missions_table	12
-54	2026_09_13_084538_make_proposal_id_nullable_on_missions_table	13
-55	2026_09_13_085200_make_mission_foreign_keys_nullable	13
-56	2026_09_13_113457_add_pending_employee_status_to_missions	14
-57	2026_09_14_112953_create_saved_searches_table	15
-58	2026_09_14_113002_create_match_interactions_table	15
-59	2026_09_14_113003_create_match_weights_table	15
-60	2026_09_15_124221_add_p09_fields_to_resource_requests_table	16
-61	2026_09_15_124230_update_status_enum_in_resource_requests	16
-63	2026_09_17_120110_add_p011_fields_to_proposals_table	17
-64	2026_09_17_123244_add_metadata_to_documents_table	17
-65	2026_09_21_061157_fix_proposals_status_check_constraint	18
-66	2026_09_22_123321_add_preferences_to_users_table	19
-67	2026_09_23_074817_add_young_talent_fields_to_educations_table	20
-68	2026_09_23_074902_add_project_type_to_portfolio_projects_table	20
-69	2026_09_23_074922_add_young_talent_fields_to_professional_profiles_table	20
-70	2026_09_23_120232_add_tracking_fields_to_applications_table	21
-71	2026_09_24_073120_add_interview_fields_to_applications_table	22
-72	2026_10_01_081415_add_interview_reminder_sent_to_applications_table	23
-73	2026_10_01_113630_add_attachment_to_messages_table	24
-74	2026_10_01_120129_add_is_archived_to_conversation_participants_table	25
-75	2026_10_01_124457_enrich_documents_table_for_p023	26
-76	2026_10_01_124526_create_document_versions_table	26
-77	2026_10_01_124545_create_document_history_table	26
-78	2026_10_01_130126_fix_documents_check_constraints	27
-79	2026_10_01_130439_add_soft_deletes_to_documents_table	28
+34	2026_09_07_143444_add_soft_deletes_to_verification_requests_table	1
+35	2026_09_08_071921_create_employees_table	1
+36	2026_09_08_073144_modify_employees_table_for_guest	1
+37	2026_09_08_075346_add_social_links_to_professional_profiles_table	1
+38	2026_09_08_075357_create_experiences_table	1
+39	2026_09_08_075418_create_educations_table	1
+40	2026_09_08_075433_create_certifications_table	1
+41	2026_09_08_075443_create_languages_table	1
+42	2026_09_08_173031_add_fields_to_portfolio_projects_table	1
+43	2026_09_08_183738_add_theme_to_portfolios_table	1
+44	2026_09_10_114959_add_fields_to_skill_categories_table	1
+45	2026_09_10_115008_add_fields_to_skills_table	1
+46	2026_09_10_115026_add_notes_to_profile_skills_table	1
+47	2026_09_10_123445_add_fields_to_availability_windows_table	1
+48	2026_09_10_194831_add_fields_to_resource_offers_table	1
+49	2026_09_11_092219_add_first_last_name_to_users	1
+50	2026_09_13_082509_add_data_to_notifications_table	1
+51	2026_09_13_083505_add_resource_offer_id_to_missions_table	1
+52	2026_09_13_084538_make_proposal_id_nullable_on_missions_table	1
+53	2026_09_13_085200_make_mission_foreign_keys_nullable	1
+54	2026_09_13_113457_add_pending_employee_status_to_missions	1
+55	2026_09_14_112953_create_saved_searches_table	1
+56	2026_09_14_113002_create_match_interactions_table	1
+57	2026_09_14_113003_create_match_weights_table	1
+58	2026_09_15_124221_add_p09_fields_to_resource_requests_table	1
+59	2026_09_15_124230_update_status_enum_in_resource_requests	1
+60	2026_09_17_120110_add_p011_fields_to_proposals_table	1
+61	2026_09_17_123244_add_metadata_to_documents_table	1
+62	2026_09_21_061157_fix_proposals_status_check_constraint	1
+63	2026_09_22_123321_add_preferences_to_users_table	1
+64	2026_09_23_074817_add_young_talent_fields_to_educations_table	1
+65	2026_09_23_074902_add_project_type_to_portfolio_projects_table	1
+66	2026_09_23_074922_add_young_talent_fields_to_professional_profiles_table	1
+67	2026_09_23_120232_add_tracking_fields_to_applications_table	1
+68	2026_09_24_073120_add_interview_fields_to_applications_table	1
+69	2026_10_01_081415_add_interview_reminder_sent_to_applications_table	1
+70	2026_10_01_113630_add_attachment_to_messages_table	1
+71	2026_10_01_120129_add_is_archived_to_conversation_participants_table	1
+72	2026_10_01_124457_enrich_documents_table_for_p023	1
+73	2026_10_01_124526_create_document_versions_table	1
+74	2026_10_01_124545_create_document_history_table	1
+75	2026_10_01_130126_fix_documents_check_constraints	1
+76	2026_10_01_130439_add_soft_deletes_to_documents_table	1
+77	2026_10_05_070613_add_cover_path_to_professional_profiles_table	1
+78	2026_10_05_122714_add_photo_path_to_employees_table	1
+79	2026_10_07_063244_create_offer_interactions_tables	1
+80	2026_10_08_121127_make_company_id_nullable_on_resource_requests	1
+81	2026_10_08_123754_create_resource_request_interactions_tables	1
+82	2026_10_08_125305_add_shares_count_to_resource_requests_table	1
+83	2026_10_13_132511_add_oauth_fields_to_users_table	1
+84	2026_10_15_060631_add_last_login_at_to_users_table	1
+85	2026_10_15_130742_add_resource_requests_last_seen_to_users_table	1
+86	2026_10_16_123706_create_skill_aliases_table	1
+87	2026_10_16_131956_allow_null_proposed_by_company_on_proposals	1
+88	2026_10_16_133422_add_proposals_last_seen_at_to_users	1
+89	2026_10_16_143314_make_supplying_company_nullable_on_missions	1
+90	2026_10_21_175444_add_job_offer_id_to_proposals_table	1
+91	2026_10_21_195021_update_missions_table_make_supplying_company_nullable	1
+92	2026_10_26_071723_add_is_trial_to_missions_table	1
+93	2026_10_26_114540_add_interview_fields_to_proposals_and_missions	1
+94	2026_10_26_124753_add_contract_type_to_resource_requests_table	1
+95	2026_10_26_125004_make_end_at_nullable_in_resource_requests_table	1
+96	2026_10_26_125945_make_end_at_nullable_in_missions_table	1
+97	2026_10_26_130125_update_missions_status_check_constraint	1
+98	2026_10_29_135826_add_title_and_job_offer_id_to_missions_table	1
+99	2026_10_30_041134_add_sharing_fields_to_resource_offers_table	1
+100	2026_11_08_091955_add_mission_type_to_resource_requests_table	1
+101	2026_11_08_164931_add_contract_logic_to_employees_table	1
+102	2026_11_10_001642_add_interview_mode_and_link_to_proposals_table	1
+103	2026_11_11_140950_create_resource_request_views_table	1
+104	2026_11_12_094147_create_resource_offer_waitlists_table	1
+105	2026_11_12_143120_add_started_at_to_missions_table	1
+106	2026_11_13_090418_create_resource_offer_waitlists_table	1
+107	2026_11_16_145442_create_university_module_tables	2
+108	2026_11_18_062413_set_theme_preference_default_light_to_users_table	3
+109	2026_11_18_093239_add_size_to_universities_table	4
+110	2026_11_18_100342_add_size_and_sector_to_universities_table	5
+111	2026_11_18_105140_add_campus_to_universities_table	6
+112	2026_11_18_160300_create_university_resource_offers_table	7
+113	2026_11_18_160626_fix_university_resource_offer_students_table	8
+114	2026_11_19_103419_create_university_resource_interests_table	9
 \.
 
 
@@ -2475,10 +3403,15 @@ COPY public.migrations (id, migration, batch) FROM stdin;
 -- Data for Name: missions; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.missions (id, proposal_id, requesting_company_id, supplying_company_id, professional_profile_id, start_at, end_at, workload_percent, remote, status, created_at, updated_at, resource_offer_id) FROM stdin;
-5	\N	1	2	4	2026-06-11	2026-09-13	100	t	completed	2026-09-13 12:27:02	2026-09-13 13:11:27	1
-6	1	2	2	3	2026-09-18	2026-12-01	50	t	planned	2026-09-15 14:39:25	2026-09-15 14:39:25	\N
-7	5	1	2	4	2026-02-10	2026-09-16	100	f	active	2026-09-17 12:22:06	2026-09-17 12:23:00	\N
+COPY public.missions (id, proposal_id, requesting_company_id, supplying_company_id, professional_profile_id, start_at, end_at, workload_percent, remote, status, created_at, updated_at, resource_offer_id, is_trial, trial_ends_at, title, job_offer_id, contract_type, started_at) FROM stdin;
+2	\N	2	\N	4	2026-11-15	2027-02-15	100	t	planned	2026-11-15 16:32:07	2026-11-15 16:32:07	\N	f	\N	Stage — Ingénieur(e) Logiciel iOS / macOS (H/F)	3	internship	\N
+1	\N	2	\N	4	2026-11-15	2027-02-15	100	t	active	2026-11-15 16:26:15	2026-11-15 16:43:01	\N	f	\N	Stage — Ingénieur(e) Logiciel iOS / macOS (H/F)	3	internship	2026-11-15 16:43:01
+4	\N	1	\N	6	2026-11-15	\N	100	f	active	2026-11-15 17:19:54	2026-11-15 17:31:19	\N	f	2026-12-15	Spécialiste (H/F) — Apple Store	1	permanent	\N
+5	1	1	\N	8	2026-11-20	2027-11-20	60	f	active	2026-11-15 22:49:31	2026-11-15 22:49:50	\N	f	\N	Renfort Développeur Web Full-Stack (React / Laravel)	\N	fixed_term	2026-11-15 22:49:50
+3	\N	1	\N	5	2026-11-15	2027-06-15	100	f	completed	2026-11-15 16:54:05	2026-11-15 22:52:41	\N	f	\N	Alternance — Assistant(e) Marketing Digital & Communication (H/F)	2	apprenticeship	2026-11-15 16:54:35
+6	2	1	\N	5	2026-11-20	2027-11-20	60	f	active	2026-11-15 23:06:09	2026-11-15 23:06:34	\N	f	\N	Renfort Développeur Web Full-Stack (React / Laravel)	\N	fixed_term	2026-11-15 23:06:34
+7	4	1	2	9	2026-11-20	2027-05-19	100	f	completed	2026-11-16 00:27:09	2026-11-16 08:55:22	2	f	\N	Responsable Marketing disponible pour 6 mois	\N	\N	2026-11-16 00:34:00
+8	5	3	2	9	2026-11-20	2027-05-19	100	t	active	2026-11-16 16:03:04	2026-11-16 16:04:31	2	f	\N	Responsable Marketing disponible pour 6 mois	\N	\N	2026-11-16 16:04:31
 \.
 
 
@@ -2487,34 +3420,98 @@ COPY public.missions (id, proposal_id, requesting_company_id, supplying_company_
 --
 
 COPY public.notifications (id, user_id, type, title, body, subject_type, subject_id, read_at, created_at, updated_at, data) FROM stdin;
-2	6	new_message	💬 Nouveau message	Holie Hello : C'est OK	App\\Models\\Message	4	\N	2026-09-13 08:33:12	2026-09-13 08:33:12	\N
-3	1	mission_created	🎉 Une mission a été créée	Vous êtes prêté à une nouvelle entreprise du 11/06/2026 au 13/09/2026	App\\Models\\Mission	4	2026-09-13 12:30:19	2026-09-13 08:57:34	2026-09-13 12:30:19	\N
-5	6	offer_viewed	👀 Votre offre a été consultée	Lovaniaina Candy Aina a consulté votre offre "Développeur Laravel senior".	App\\Models\\ResourceOffer	1	\N	2026-09-13 12:33:58	2026-09-13 12:33:58	\N
-4	1	mission_pending_approval	🎯 Nouvelle mission proposée	L'entreprise TechCorp souhaite vous prêter du 11/06/2026 au 13/09/2026. En attente de votre accord.	App\\Models\\Mission	5	2026-09-13 12:34:20	2026-09-13 12:27:03	2026-09-13 12:34:20	\N
-1	2	new_message	💬 Nouveau message	TechCorp : et alors??	App\\Models\\Message	3	2026-09-13 12:48:23	2026-09-13 08:28:49	2026-09-13 12:48:23	\N
-7	2	mission_accepted	 Mission acceptée	Le salarié a accepté la mission du 11/06/2026. Elle peut démarrer.	App\\Models\\Mission	5	2026-09-13 13:00:24	2026-09-13 12:54:21	2026-09-13 13:00:24	\N
-6	6	mission_accepted	✅ Mission acceptée	Lovaniaina Candy Aina a accepté la mission du 11/06/2026 au 13/09/2026.	App\\Models\\Mission	5	2026-09-17 11:38:53	2026-09-13 12:43:00	2026-09-17 11:38:53	\N
-8	6	offer_viewed	👀 Votre offre a été consultée	Holie Hello a consulté votre offre "Développeur Laravel senior".	App\\Models\\ResourceOffer	1	2026-09-17 11:39:14	2026-09-13 13:11:48	2026-09-17 11:39:14	\N
-9	6	proposal_accepted	Votre proposition a été acceptée	Mission créée pour "Community manager".	App\\Models\\Mission	6	2026-09-17 11:39:38	2026-09-15 14:39:25	2026-09-17 11:39:38	\N
-10	2	proposal_received	📥 Nouvelle proposition reçue	TechCorp vous propose : Lovaniaina Candy Aina	App\\Models\\Proposal	5	2026-09-17 12:21:59	2026-09-17 12:21:18	2026-09-17 12:21:59	\N
-11	6	proposal_accepted	✅ Votre proposition a été acceptée	Mission créée pour "Lovaniaina Candy Aina".	App\\Models\\Mission	7	2026-09-17 12:22:54	2026-09-17 12:22:06	2026-09-17 12:22:54	\N
-13	2	proposal_received	📥 Nouvelle proposition reçue	TechCorp vous propose : Lovaniaina Candy Aina	App\\Models\\Proposal	6	\N	2026-09-17 12:43:23	2026-09-17 12:43:23	\N
-14	2	proposal_received	📥 Nouvelle proposition reçue	TechCorp vous propose : Lovaniaina Candy Aina	App\\Models\\Proposal	7	\N	2026-09-21 06:10:24	2026-09-21 06:10:24	\N
-12	1	mission_pending_approval	🎯 Nouvelle mission proposée	Vous avez été accepté pour une mission.	App\\Models\\Mission	7	2026-09-21 13:42:47	2026-09-17 12:22:06	2026-09-21 13:42:47	\N
-17	5	application_interview	📅 Entretien proposé	TechCorp souhaite vous rencontrer pour « LOGISTIC COMMERCIAL »	App\\Models\\Application	2	2026-09-24 09:15:46	2026-09-24 07:02:01	2026-09-24 09:15:46	{"url":"\\/applications\\/2","application_id":2,"status":"interview","company_name":"TechCorp","job_offer_title":"LOGISTIC COMMERCIAL"}
-16	6	new_application	📥 Nouvelle candidature reçue	Nyavoramanandriantsoa a postulé à « LOGISTIC COMMERCIAL »	App\\Models\\Application	2	2026-09-24 21:37:29	2026-09-24 07:01:28	2026-09-24 21:37:29	{"url":"\\/job-offers\\/2\\/applications","application_id":2,"applicant_name":"Nyavoramanandriantsoa","job_offer_title":"LOGISTIC COMMERCIAL"}
-18	6	new_application	📥 Nouvelle candidature reçue	Lovaniaina Candy Aina a postulé à « LOGISTIC COMMERCIAL »	App\\Models\\Application	3	2026-10-01 07:08:23	2026-10-01 07:07:22	2026-10-01 07:08:23	{"url":"\\/job-offers\\/2\\/applications","application_id":3,"applicant_name":"Lovaniaina Candy Aina","job_offer_title":"LOGISTIC COMMERCIAL"}
-19	1	application_interview	📅 Entretien programmé	TechCorp vous propose un entretien pour « LOGISTIC COMMERCIAL »	App\\Models\\Application	3	\N	2026-10-01 07:27:45	2026-10-01 07:27:45	{"url":"\\/applications\\/3","interview_at":"2026-10-03T10:00:00.000000Z","interview_link":"https:\\/\\/meet.jit.si\\/talentshare-3-aO02rA7Kxj"}
-20	7	new_application	📥 Nouvelle candidature reçue	Lovaniaina Candy Aina a postulé à « Assisstante virtuelle »	App\\Models\\Application	4	2026-10-01 08:38:27	2026-10-01 08:37:17	2026-10-01 08:38:27	{"url":"\\/job-offers\\/3\\/applications","application_id":4}
-21	1	application_interview	📅 Entretien programmé	RAN CONSUTING ANGENCY vous propose un entretien pour « Assisstante virtuelle »	App\\Models\\Application	4	\N	2026-10-01 08:38:52	2026-10-01 08:38:52	{"url":"\\/applications\\/4","interview_at":"2026-10-04T17:20:00.000000Z","interview_link":"https:\\/\\/meet.jit.si\\/talentshare-4-1AHUO885WH"}
-22	1	application_shortlisted	🎉 Vous êtes présélectionné(e) !	RAN CONSUTING ANGENCY a présélectionné votre candidature pour « Assisstante virtuelle »	App\\Models\\Application	4	\N	2026-10-01 11:19:54	2026-10-01 11:19:54	{"url":"\\/applications\\/4","application_id":4,"status":"shortlisted"}
-23	1	application_accepted	✅ Candidature acceptée	RAN CONSUTING ANGENCY a accepté votre candidature pour « Assisstante virtuelle »	App\\Models\\Application	4	2026-10-01 11:20:40	2026-10-01 11:20:08	2026-10-01 11:20:40	{"url":"\\/applications\\/4","application_id":4,"status":"accepted"}
-24	7	new_message	💬 Nouveau message	Lovaniaina Candy Aina : heyyyy	App\\Models\\Message	5	\N	2026-10-01 11:33:35	2026-10-01 11:33:35	"{\\"conversation_id\\":2}"
-25	7	new_message	💬 Nouveau message	Lovaniaina Candy Aina : 🙂‍↔️	App\\Models\\Message	6	\N	2026-10-01 11:39:22	2026-10-01 11:39:22	"{\\"conversation_id\\":2}"
-26	7	new_message	💬 Nouveau message	Lovaniaina Candy Aina : 📎 Pièce jointe	App\\Models\\Message	7	\N	2026-10-01 11:39:35	2026-10-01 11:39:35	"{\\"conversation_id\\":2}"
-27	2	new_message	💬 Nouveau message	RAN Consulting and Agency : hahah	App\\Models\\Message	8	\N	2026-10-01 11:51:38	2026-10-01 11:51:38	"{\\"conversation_id\\":3}"
-28	5	new_message	💬 Nouveau message	RAN Consulting and Agency : jjj	App\\Models\\Message	9	\N	2026-10-01 12:24:45	2026-10-01 12:24:45	"{\\"conversation_id\\":4}"
-29	6	new_message	💬 Nouveau message	RAN Consulting and Agency : jjj	App\\Models\\Message	9	\N	2026-10-01 12:24:45	2026-10-01 12:24:45	"{\\"conversation_id\\":4}"
+2	3	offer_liked	❤️ Nouveau J'aime	Lucas Rakoto a aimé votre offre « echnicien(ne) Support Technique — Genius (H/F) »	App\\Models\\JobOffer	4	\N	2026-11-15 16:01:38	2026-11-15 16:01:38	{"url":"\\/company#offer-4","offer_id":4}
+1	2	offer_liked	❤️ Nouveau J'aime	Lucas Rakoto a aimé votre offre « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) »	App\\Models\\JobOffer	3	2026-11-15 16:04:21	2026-11-15 16:01:36	2026-11-15 16:04:21	{"url":"\\/company#offer-3","offer_id":3}
+3	2	new_application	📥 Nouvelle candidature reçue	Lucas Rakoto a postulé à « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) »	App\\Models\\Application	1	2026-11-15 16:05:33	2026-11-15 16:03:35	2026-11-15 16:05:33	{"url":"\\/job-offers\\/3\\/applications","application_id":1}
+4	4	application_shortlisted	🎉 Vous êtes présélectionné(e) !	TotalEnergies a présélectionné votre candidature pour « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) »	App\\Models\\Application	1	2026-11-15 16:05:58	2026-11-15 16:05:21	2026-11-15 16:05:58	{"url":"\\/applications\\/1","application_id":1,"status":"shortlisted"}
+5	4	application_interview	📅 Entretien programmé	TotalEnergies vous propose un entretien pour « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) »	App\\Models\\Application	1	2026-11-15 16:14:24	2026-11-15 16:07:20	2026-11-15 16:14:24	{"url":"\\/applications\\/1","interview_at":"2026-11-17T08:00:00.000000Z","interview_link":"http:\\/\\/192.168.1.2:5173\\/interview\\/TalentShare-Entretien-1?name=Lucas+Rakoto&email=lucas%40gmail.com&role=candidate"}
+9	4	application_accepted	✅ Candidature acceptée	Félicitations ! TotalEnergies a accepté votre candidature pour « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) ». Bienvenue dans l'équipe !	App\\Models\\Application	1	2026-11-15 16:32:27	2026-11-15 16:32:07	2026-11-15 16:32:27	{"url":"\\/applications\\/1","application_id":1,"status":"accepted"}
+8	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	1	2026-11-15 16:32:54	2026-11-15 16:29:24	2026-11-15 16:32:54	{"url":"\\/missions\\/1","mission_id":1}
+7	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	1	2026-11-15 16:33:00	2026-11-15 16:29:20	2026-11-15 16:33:00	{"url":"\\/missions\\/1","mission_id":1}
+6	4	application_accepted	✅ Candidature acceptée	Félicitations ! TotalEnergies a accepté votre candidature pour « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) ». Bienvenue dans l'équipe !	App\\Models\\Application	1	2026-11-15 16:33:03	2026-11-15 16:26:15	2026-11-15 16:33:03	{"url":"\\/applications\\/1","application_id":1,"status":"accepted"}
+12	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	1	2026-11-15 16:38:11	2026-11-15 16:37:14	2026-11-15 16:38:11	{"url":"\\/missions\\/1","mission_id":1}
+14	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	1	2026-11-15 16:44:04	2026-11-15 16:43:01	2026-11-15 16:44:04	{"url":"\\/missions\\/1","mission_id":1}
+13	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	1	2026-11-15 16:44:06	2026-11-15 16:39:35	2026-11-15 16:44:06	{"url":"\\/missions\\/1","mission_id":1}
+11	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	2	2026-11-15 16:44:09	2026-11-15 16:36:44	2026-11-15 16:44:09	{"url":"\\/missions\\/2","mission_id":2}
+10	4	mission_accepted	🚀 La mission a démarré !	La mission « Stage — Ingénieur(e) Logiciel iOS / macOS (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	2	2026-11-15 16:44:12	2026-11-15 16:33:49	2026-11-15 16:44:12	{"url":"\\/missions\\/2","mission_id":2}
+15	2	new_message	💬 Nouveau message	Lucas Rakoto : Merci beaucoup😇	App\\Models\\Message	3	2026-11-15 16:44:59	2026-11-15 16:44:46	2026-11-15 16:44:59	{"conversation_id":1}
+17	5	application_accepted	✅ Candidature acceptée	Félicitations ! Apple a accepté votre candidature pour « Alternance — Assistant(e) Marketing Digital & Communication (H/F) ». Bienvenue dans l'équipe !	App\\Models\\Application	2	\N	2026-11-15 16:54:06	2026-11-15 16:54:06	{"url":"\\/applications\\/2","application_id":2,"status":"accepted"}
+16	1	new_application	📥 Nouvelle candidature reçue	Diary Rasoanaivo a postulé à « Alternance — Assistant(e) Marketing Digital & Communication (H/F) »	App\\Models\\Application	2	2026-11-15 16:54:43	2026-11-15 16:52:43	2026-11-15 16:54:43	{"url":"\\/job-offers\\/2\\/applications","application_id":2}
+18	5	mission_accepted	🚀 La mission a démarré !	La mission « Alternance — Assistant(e) Marketing Digital & Communication (H/F) » a officiellement commencé. Bon courage !	App\\Models\\Mission	3	2026-11-15 17:17:41	2026-11-15 16:54:35	2026-11-15 17:17:41	{"url":"\\/missions\\/3","mission_id":3}
+19	1	new_application	📥 Nouvelle candidature reçue	Marc Andriamanantsoa a postulé à « Spécialiste (H/F) — Apple Store »	App\\Models\\Application	3	2026-11-15 17:19:16	2026-11-15 17:18:59	2026-11-15 17:19:16	{"url":"\\/job-offers\\/1\\/applications","application_id":3}
+20	6	application_accepted	✅ Candidature acceptée	Félicitations ! Apple a accepté votre candidature pour « Spécialiste (H/F) — Apple Store ». Bienvenue dans l'équipe !	App\\Models\\Application	3	2026-11-15 17:20:32	2026-11-15 17:19:54	2026-11-15 17:20:32	{"url":"\\/applications\\/3","application_id":3,"status":"accepted"}
+21	6	mission_accepted	🎉 Période d'essai validée !	Félicitations, vous êtes maintenant salarié chez Apple en CDI.	App\\Models\\Mission	4	2026-11-15 17:31:49	2026-11-15 17:31:19	2026-11-15 17:31:49	{"url":"\\/missions\\/4","mission_id":4}
+22	1	resource_request_published_self	✅ Votre besoin a été publié	Votre demande « Renfort Développeur Web Full-Stack (React / Laravel) » est maintenant en ligne.	App\\Models\\ResourceRequest	1	\N	2026-11-15 17:40:05	2026-11-15 17:40:05	{"url":"\\/resource-requests\\/1","resource_request_id":1,"actor_id":1}
+23	1	request_liked	❤️ Nouveau J'aime	Diary Rasoanaivo a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 17:51:12	2026-11-15 17:51:12	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":5}
+24	1	request_liked	❤️ Nouveau J'aime	Diary Rasoanaivo a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 22:09:32	2026-11-15 22:09:32	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":5}
+25	1	request_liked	❤️ Nouveau J'aime	Diary Rasoanaivo a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 22:09:36	2026-11-15 22:09:36	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":5}
+26	1	request_liked	❤️ Nouveau J'aime	Diary Rasoanaivo a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 22:09:38	2026-11-15 22:09:38	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":5}
+27	1	request_liked	❤️ Nouveau J'aime	Diary Rasoanaivo a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 22:09:40	2026-11-15 22:09:40	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":5}
+28	1	request_liked	❤️ Nouveau J'aime	Diary Rasoanaivo a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 22:09:47	2026-11-15 22:09:47	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":5}
+29	1	proposal_received	📥 Nouvelle proposition reçue	Miariniaina Anthony Naivoson Rakotondrasoa a postulé à votre demande	App\\Models\\Proposal	1	\N	2026-11-15 22:39:42	2026-11-15 22:39:42	{"url":"\\/proposals\\/1","proposal_id":1,"match_score":15}
+30	8	new_application	Candidature envoyée à la demande	Vous avez postulé à « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 22:39:42	2026-11-15 22:39:42	{"url":"\\/proposals\\/1","proposal_id":1,"actor_id":8}
+31	1	request_liked	❤️ Nouveau J'aime	Miariniaina Anthony Naivoson Rakotondrasoa a aimé votre demande « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	2026-11-15 22:43:17	2026-11-15 22:42:46	2026-11-15 22:43:17	{"url":"\\/resource-requests\\/1","request_id":1,"actor_id":8}
+32	8	interview_scheduled	📅 Entretien planifié	Apple vous convie à un entretien le 20/11/2026 à 19:50.	App\\Models\\Proposal	1	2026-11-15 22:47:00	2026-11-15 22:46:44	2026-11-15 22:47:00	{"url":"\\/proposals\\/1","proposal_id":1}
+33	8	mission_created	🎉 Entretien validé : mission créée	Votre entretien est validé. Votre mission est créée du 20/11/2026 au 20/11/2027.	App\\Models\\Mission	5	\N	2026-11-15 22:49:32	2026-11-15 22:49:32	{"url":"\\/missions\\/5","mission_id":5}
+34	8	mission_accepted	🚀 La mission a démarré !	La mission « Renfort Développeur Web Full-Stack (React / Laravel) » a officiellement commencé. Bon courage !	App\\Models\\Mission	5	2026-11-15 22:50:54	2026-11-15 22:49:50	2026-11-15 22:50:54	{"url":"\\/missions\\/5","mission_id":5}
+36	5	new_rating	⭐ Nouvelle évaluation reçue	Vous avez reçu une évaluation pour la mission « Alternance — Assistant(e) Marketing Digital & Communication (H/F) ».	App\\Models\\Mission	3	\N	2026-11-15 23:00:31	2026-11-15 23:00:31	{"url":"\\/missions\\/3","mission_id":3}
+37	1	new_rating	⭐ Nouvelle évaluation reçue	Vous avez reçu une évaluation pour la mission « Alternance — Assistant(e) Marketing Digital & Communication (H/F) ».	App\\Models\\Mission	3	\N	2026-11-15 23:01:05	2026-11-15 23:01:05	{"url":"\\/missions\\/3","mission_id":3}
+39	5	new_application	Candidature envoyée à la demande	Vous avez postulé à « Renfort Développeur Web Full-Stack (React / Laravel) »	App\\Models\\ResourceRequest	1	\N	2026-11-15 23:02:07	2026-11-15 23:02:07	{"url":"\\/proposals\\/2","proposal_id":2,"actor_id":5}
+38	1	proposal_received	📥 Nouvelle proposition reçue	Diary Rasoanaivo a postulé à votre demande	App\\Models\\Proposal	2	2026-11-15 23:03:52	2026-11-15 23:02:07	2026-11-15 23:03:52	{"url":"\\/proposals\\/2","proposal_id":2,"match_score":15}
+40	5	interview_scheduled	📅 Entretien planifié	Apple vous convie à un entretien le 19/11/2026 à 10:35.	App\\Models\\Proposal	2	2026-11-15 23:05:17	2026-11-15 23:04:42	2026-11-15 23:05:17	{"url":"\\/proposals\\/2","proposal_id":2}
+35	5	mission_completed	⚠️ Mission clôturée de manière anticipée	La mission « Alternance — Assistant(e) Marketing Digital & Communication (H/F) » a été clôturée avant son terme par Apple. Nous sommes désolés pour ce désagrément.	App\\Models\\Mission	3	2026-11-15 23:05:42	2026-11-15 22:52:41	2026-11-15 23:05:42	{"url":"\\/missions\\/3","mission_id":3}
+41	8	new_collaborator	👥 Nouveau collaborateur	Un nouveau membre a rejoint la mission « Renfort Développeur Web Full-Stack (React / Laravel) ».	App\\Models\\Mission	6	\N	2026-11-15 23:06:09	2026-11-15 23:06:09	{"url":"\\/missions\\/6"}
+42	5	mission_created	🎉 Entretien validé : mission créée	Votre entretien est validé. Votre mission est créée du 20/11/2026 au 20/11/2027.	App\\Models\\Mission	6	\N	2026-11-15 23:06:09	2026-11-15 23:06:09	{"url":"\\/missions\\/6","mission_id":6}
+43	5	mission_accepted	🚀 La mission a démarré !	La mission « Renfort Développeur Web Full-Stack (React / Laravel) » a officiellement commencé. Bon courage !	App\\Models\\Mission	6	2026-11-15 23:06:43	2026-11-15 23:06:34	2026-11-15 23:06:43	{"url":"\\/missions\\/6","mission_id":6}
+44	3	resource_offer_published	📢 Nouveaux talents disponibles	Apple met 1 talent à disposition.	App\\Models\\ResourceOffer	1	\N	2026-11-15 23:20:43	2026-11-15 23:20:43	{"url":"\\/resource-offers\\/browse"}
+45	2	resource_offer_published	📢 Nouveaux talents disponibles	Apple met 1 talent à disposition.	App\\Models\\ResourceOffer	1	\N	2026-11-15 23:20:43	2026-11-15 23:20:43	{"url":"\\/resource-offers\\/browse"}
+46	3	resource_offer_published	📢 Nouveaux talents disponibles	TotalEnergies met 1 talent à disposition.	App\\Models\\ResourceOffer	2	\N	2026-11-16 00:22:24	2026-11-16 00:22:24	{"url":"\\/resource-offers\\/browse"}
+47	1	resource_offer_published	📢 Nouveaux talents disponibles	TotalEnergies met 1 talent à disposition.	App\\Models\\ResourceOffer	2	\N	2026-11-16 00:22:24	2026-11-16 00:22:24	{"url":"\\/resource-offers\\/browse"}
+48	2	proposal_received	📩 Nouvelle proposition de collaboration	Apple souhaite accueillir RAKOTOARIMANANA Harena Mariella du 20/11/2026 au 19/05/2027.	App\\Models\\Proposal	4	\N	2026-11-16 00:25:41	2026-11-16 00:25:41	{"url":"\\/proposals\\/4","proposal_id":4}
+50	1	proposal_accepted	✅ Proposition acceptée !	TotalEnergies a accepté votre proposition. En attente de l’accord du salarié.	App\\Models\\Proposal	4	\N	2026-11-16 00:27:09	2026-11-16 00:27:09	{"url":"\\/proposals\\/4","proposal_id":4}
+49	9	mission_pending_approval	🎯 Nouvelle mission proposée	TotalEnergies souhaite vous prêter à Apple. En attente de votre accord.	App\\Models\\Mission	7	2026-11-16 00:28:01	2026-11-16 00:27:09	2026-11-16 00:28:01	{"url":"\\/missions\\/7","mission_id":7}
+51	9	mission_accepted	✅ Mission acceptée	Vous avez accepté la mission « Responsable Marketing disponible pour 6 mois » du 20/11/2026 au 19/05/2027. Préparez-vous !	App\\Models\\Mission	7	\N	2026-11-16 00:28:11	2026-11-16 00:28:11	{"url":"\\/missions\\/7","mission_id":7}
+53	1	mission_accepted	✅ Mission acceptée	Le salarié a accepté la mission. Elle peut démarrer.	App\\Models\\Mission	7	2026-11-16 00:29:04	2026-11-16 00:28:11	2026-11-16 00:29:04	\N
+52	2	mission_accepted	✅ Mission acceptée	RAKOTOARIMANANA Harena Mariella a accepté la mission du 20/11/2026 au 19/05/2027.	App\\Models\\Mission	7	2026-11-16 00:33:49	2026-11-16 00:28:11	2026-11-16 00:33:49	\N
+54	9	mission_accepted	🚀 La mission a démarré !	La mission « Responsable Marketing disponible pour 6 mois » a officiellement commencé. Bon courage !	App\\Models\\Mission	7	\N	2026-11-16 00:34:00	2026-11-16 00:34:00	{"url":"\\/missions\\/7","mission_id":7}
+55	2	talent_waitlist_joined	⏳ Une entreprise attend votre talent	Air France-KLM a rejoint la liste d'attente pour RAKOTOARIMANANA Harena Mariella.	App\\Models\\ResourceOffer	2	2026-11-16 00:42:11	2026-11-16 00:39:32	2026-11-16 00:42:11	{"url":"\\/resource-offers\\/browse?tab=pool"}
+57	9	mission_completed	⚠️ Mission clôturée de manière anticipée	La mission « Responsable Marketing disponible pour 6 mois » a été clôturée avant son terme par Apple. Nous sommes désolés pour ce désagrément.	App\\Models\\Mission	7	\N	2026-11-16 08:55:22	2026-11-16 08:55:22	{"url":"\\/missions\\/7","mission_id":7}
+58	2	mission_completed	⚠️ Mission clôturée de manière anticipée	Apple a clôturé la mission « Responsable Marketing disponible pour 6 mois » pour RAKOTOARIMANANA Harena Mariella. (Clôture anticipée)	App\\Models\\Mission	7	\N	2026-11-16 08:55:22	2026-11-16 08:55:22	{"url":"\\/missions\\/7","mission_id":7}
+56	3	talent_available	🎉 RAKOTOARIMANANA Harena Mariella est de nouveau disponible	Le talent que vous attendiez chez TotalEnergies vient de se libérer. Soyez le premier à le proposer.	App\\Models\\ResourceOffer	2	2026-11-16 08:56:32	2026-11-16 08:55:22	2026-11-16 08:56:32	{"url":"\\/resource-offers\\/browse?offer=2"}
+59	2	proposal_received	📩 Nouvelle proposition de collaboration	Air France-KLM souhaite accueillir RAKOTOARIMANANA Harena Mariella du 20/11/2026 au 19/05/2027.	App\\Models\\Proposal	5	2026-11-16 16:02:18	2026-11-16 16:01:46	2026-11-16 16:02:18	{"url":"\\/proposals\\/5","proposal_id":5}
+61	3	proposal_accepted	✅ Proposition acceptée !	TotalEnergies a accepté votre proposition. En attente de l’accord du salarié.	App\\Models\\Proposal	5	\N	2026-11-16 16:03:04	2026-11-16 16:03:04	{"url":"\\/proposals\\/5","proposal_id":5}
+60	9	mission_pending_approval	🎯 Nouvelle mission proposée	TotalEnergies souhaite vous prêter à Air France-KLM. En attente de votre accord.	App\\Models\\Mission	8	2026-11-16 16:04:03	2026-11-16 16:03:04	2026-11-16 16:04:03	{"url":"\\/missions\\/8","mission_id":8}
+62	9	mission_accepted	✅ Mission acceptée	Vous avez accepté la mission « Responsable Marketing disponible pour 6 mois » du 20/11/2026 au 19/05/2027. Préparez-vous !	App\\Models\\Mission	8	\N	2026-11-16 16:04:10	2026-11-16 16:04:10	{"url":"\\/missions\\/8","mission_id":8}
+63	2	mission_accepted	✅ Mission acceptée	RAKOTOARIMANANA Harena Mariella a accepté la mission du 20/11/2026 au 19/05/2027.	App\\Models\\Mission	8	2026-11-16 16:04:27	2026-11-16 16:04:10	2026-11-16 16:04:27	\N
+64	3	mission_accepted	✅ Mission acceptée	Le salarié a accepté la mission. Elle peut démarrer.	App\\Models\\Mission	8	2026-11-16 16:05:27	2026-11-16 16:04:10	2026-11-16 16:05:27	\N
+65	9	mission_accepted	🚀 La mission a démarré !	La mission « Responsable Marketing disponible pour 6 mois » a officiellement commencé. Bon courage !	App\\Models\\Mission	8	2026-11-16 16:06:22	2026-11-16 16:04:31	2026-11-16 16:06:22	{"url":"\\/missions\\/8","mission_id":8}
+66	4	university_student_verified	Statut étudiant vérifié	Ecole Nationale de l'Informatique a certifié votre statut d'étudiant.	\N	\N	\N	2026-11-18 14:45:04	2026-11-18 14:45:04	{"university_id":10}
+67	13	university_resource_interest	Nouvelle demande d'entreprise	TotalEnergies souhaite accueillir : 1 étudiant en Informatique générale (L3), stage de 3 mois.	\N	\N	\N	2026-11-19 11:45:36	2026-11-19 11:45:36	{"interest_id":1,"offer_id":3}
+68	15	university_resource_interest	Nouvelle demande d'entreprise	TotalEnergies souhaite accueillir : 1 étudiant en Informatique générale (L3), stage de 3 mois.	\N	\N	\N	2026-11-19 11:45:36	2026-11-19 11:45:36	{"interest_id":1,"offer_id":3}
+69	16	university_student_verified	Statut étudiant vérifié	Ecole Nationale de l'Informatique a certifié votre statut d'étudiant.	\N	\N	\N	2026-11-20 08:05:45	2026-11-20 08:05:45	{"university_id":10}
+70	13	university_resource_interest	Nouvelle demande d'entreprise	TotalEnergies souhaite accueillir : 1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois.	\N	\N	\N	2026-11-20 08:25:59	2026-11-20 08:25:59	{"interest_id":2,"offer_id":4}
+71	15	university_resource_interest	Nouvelle demande d'entreprise	TotalEnergies souhaite accueillir : 1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois.	\N	\N	\N	2026-11-20 08:25:59	2026-11-20 08:25:59	{"interest_id":2,"offer_id":4}
+72	16	university_student_placed	Une entreprise vous accueille	TotalEnergies a retenu votre profil pour « 1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois ».	\N	\N	\N	2026-11-20 08:32:11	2026-11-20 08:32:11	{"offer_id":4}
+73	2	university_resource_accepted	Demande acceptée	Ecole Nationale de l'Informatique a accepté votre demande pour « 1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois » : 1 étudiant(s) vous sont attribués.	\N	\N	\N	2026-11-20 08:32:11	2026-11-20 08:32:11	{"offer_id":4}
+\.
+
+
+--
+-- Data for Name: offer_comments; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.offer_comments (id, job_offer_id, user_id, content, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: offer_likes; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.offer_likes (id, job_offer_id, user_id, created_at, updated_at) FROM stdin;
+1	3	4	2026-11-15 16:01:36	2026-11-15 16:01:36
+3	3	2	2026-11-15 16:04:27	2026-11-15 16:04:27
+4	4	3	2026-11-17 10:12:11	2026-11-17 10:12:11
 \.
 
 
@@ -2523,6 +3520,8 @@ COPY public.notifications (id, user_id, type, title, body, subject_type, subject
 --
 
 COPY public.password_reset_tokens (email, token, created_at) FROM stdin;
+cléement72@gmail.com	$2y$12$Njyaez2KYy/nhBDvlKlcAu26HrMC5A557NSA0dCMU3exyuX5Qv1ku	2026-11-18 15:04:34
+ravakahanta@gmail.com	$2y$12$g1Xe294MX4aOAbGLLJGDKuZXP3i/o7YX62WuqdgzfZlOlfa3TtP.e	2026-11-18 15:07:25
 \.
 
 
@@ -2531,93 +3530,82 @@ COPY public.password_reset_tokens (email, token, created_at) FROM stdin;
 --
 
 COPY public.personal_access_tokens (id, tokenable_type, tokenable_id, name, token, abilities, last_used_at, expires_at, created_at, updated_at) FROM stdin;
-30	App\\Models\\User	6	talentshare	7144c3d6b87a197997833ab0866d583d2f7d8006b12b59937c605b383a3cf073	["*"]	2026-09-13 07:42:39	\N	2026-09-13 07:41:31	2026-09-13 07:42:39
-4	App\\Models\\User	2	talentshare	2e4382e7ce020034ee0fcb1257f8ef676d69625c4b2d608cdb198a00511aafc5	["*"]	2026-09-07 14:31:07	\N	2026-09-07 14:11:49	2026-09-07 14:31:07
-26	App\\Models\\User	6	talentshare	45b55f5c23a833a6f0acbc3d713056f31c5c45c32d21cbca7ecc02b6e339ab22	["*"]	2026-09-11 02:30:02	\N	2026-09-10 20:02:23	2026-09-11 02:30:02
-6	App\\Models\\User	2	talentshare	c7937ce8ecc80ce7c3780a0148b51c4a6c300c004fc4d25da9918c4038b2ee44	["*"]	2026-09-07 17:48:04	\N	2026-09-07 14:36:26	2026-09-07 17:48:04
-7	App\\Models\\User	3	talentshare	ae4f0be4fa6d4ca32b2af31bedde4ca610bf61ad97d8c6a35c64dd7e6d05cced	["*"]	\N	\N	2026-09-07 19:15:08	2026-09-07 19:15:08
-1	App\\Models\\User	1	talentshare	058fc095b2e2314f287d0f90d1712f5317c3af5ddf4991bf98a98fc4305a253c	["*"]	2026-09-07 14:01:41	\N	2026-09-07 14:01:28	2026-09-07 14:01:41
-27	App\\Models\\User	6	talentshare	38a28a380aba565a8d5d7e0896576e2b0b751999d1736dd146366d7bb4ef067b	["*"]	2026-09-11 08:59:36	\N	2026-09-11 08:44:41	2026-09-11 08:59:36
-22	App\\Models\\User	5	talentshare	82d6021848a30f4b6f6d2ec4a5c957f5e57b2a8b8f2e69852bdc22825c7ef134	["*"]	2026-09-10 12:25:46	\N	2026-09-10 12:23:16	2026-09-10 12:25:46
-2	App\\Models\\User	1	talentshare	696b1545e109e50b652240fa3429b4ca69b3368ee011c3793091948f4ccb57c7	["*"]	2026-09-07 14:03:08	\N	2026-09-07 14:02:08	2026-09-07 14:03:08
-11	App\\Models\\User	3	talentshare	c53b2c6b8d4b3ef4d13808a3539aec3215ab78eeeaaa5af73c7c1a6ec6d271a1	["*"]	2026-09-07 19:24:34	\N	2026-09-07 19:24:24	2026-09-07 19:24:34
-21	App\\Models\\User	5	talentshare	a231a08ee3a788033a19c03e970ac759f94dfbe5462833a35824a9812af5917b	["*"]	2026-09-10 12:19:45	\N	2026-09-09 11:44:56	2026-09-10 12:19:45
-5	App\\Models\\User	2	talentshare	0c43f2f23e2ef8a8a92c004986448b7ab01bcfd6b7413916b0603b220417b4c4	["*"]	2026-09-07 14:34:21	\N	2026-09-07 14:33:17	2026-09-07 14:34:21
-15	App\\Models\\User	4	talentshare	6844fc3559ed57618d279cf5beff793ed18d657a017b9480bf4eb89f82a4f9fb	["*"]	2026-09-08 12:38:49	\N	2026-09-08 08:10:36	2026-09-08 12:38:49
-13	App\\Models\\User	2	talentshare	5788f20518db28918d07b6ade97ab5006669ed6011091274b0f0363b26c6cb3f	["*"]	2026-09-08 08:20:21	\N	2026-09-08 07:38:44	2026-09-08 08:20:21
-3	App\\Models\\User	2	talentshare	22920baf75008d4fff4f9199d3ff209e637c443355e2a044649df1237b04d91f	["*"]	2026-09-07 14:06:48	\N	2026-09-07 14:04:36	2026-09-07 14:06:48
-20	App\\Models\\User	5	talentshare	cd7425c0dd680a6a51ad16e866982088db19df0f9bb0b67c3d6d54e0c477fdcc	["*"]	2026-09-09 11:36:15	\N	2026-09-09 11:15:11	2026-09-09 11:36:15
-10	App\\Models\\User	3	talentshare	a6c88c361706a50d4c373095686f87c39aaf860da026eae25e38c616f53964c9	["*"]	2026-09-07 19:26:05	\N	2026-09-07 19:23:08	2026-09-07 19:26:05
-14	App\\Models\\User	4	talentshare	c6a4da513110ef1056bd223051688caa76c4548af914a5b821c59bc2828b7493	["*"]	\N	\N	2026-09-08 08:10:23	2026-09-08 08:10:23
-16	App\\Models\\User	5	talentshare	d870e6e459660dd9260a3380f79fc113d2d81601367fea669c5b7010c2061553	["*"]	2026-09-08 16:49:40	\N	2026-09-08 08:22:04	2026-09-08 16:49:40
-17	App\\Models\\User	5	talentshare	77c0c96694ab629c8184effe642354ccae3711bae51da4d71f3404a5773d7c3e	["*"]	\N	\N	2026-09-08 11:26:52	2026-09-08 11:26:52
-8	App\\Models\\User	3	talentshare	8c16e753993714504b48a13b3038cdfb58a92c1cbad020ceacc9eb2e02c509fb	["*"]	2026-09-07 19:22:04	\N	2026-09-07 19:18:16	2026-09-07 19:22:04
-29	App\\Models\\User	6	talentshare	378c4e14a19c6dad24cfb3c5362c63cbafcdff4600885debd7d84edb28358594	["*"]	2026-09-11 16:32:53	\N	2026-09-11 10:09:49	2026-09-11 16:32:53
-19	App\\Models\\User	5	talentshare	dd08e1c2facb9449b88d3cece5a012d4f3dd59439cd6198a076211942b74df86	["*"]	2026-09-08 19:03:39	\N	2026-09-08 17:44:53	2026-09-08 19:03:39
-18	App\\Models\\User	5	talentshare	f7425fc22dd768c359d213993f3c1605d7f08fdcad4c843f60fc8c229df27010	["*"]	2026-09-08 11:28:15	\N	2026-09-08 11:27:05	2026-09-08 11:28:15
-25	App\\Models\\User	5	talentshare	5b94f88804fa527306865742b442b34645dd243905dc0c8e2b6716636fe61993	["*"]	2026-09-10 20:00:37	\N	2026-09-10 12:27:28	2026-09-10 20:00:37
-9	App\\Models\\User	2	talentshare	86528d9d0f6609e7312231a1fdec07fb844bb65e7fd6492c918b424f34cc3692	["*"]	2026-09-07 19:22:30	\N	2026-09-07 19:22:24	2026-09-07 19:22:30
-23	App\\Models\\User	1	talentshare	2e928bba3147e142b6d9656bf500a22ef267b93e50a036d5c5ae81a05c4a4dc8	["*"]	2026-09-10 12:26:34	\N	2026-09-10 12:26:29	2026-09-10 12:26:34
-12	App\\Models\\User	2	talentshare	80b23af20778d1c18a6f45d1f68b5a937fdc10bb0ac311978385d15e5c6c03e1	["*"]	2026-09-08 07:31:26	\N	2026-09-07 19:26:25	2026-09-08 07:31:26
-28	App\\Models\\User	1	talentshare	6ab592b785eeef7600dd98dd56ed9a9ce5c778718c54e41165e013d0168d4d61	["*"]	2026-09-11 10:09:22	\N	2026-09-11 09:00:44	2026-09-11 10:09:22
-32	App\\Models\\User	6	talentshare	c7de0707397a8856b748b098c39b07d69f7d6bb467dea783bf3b0cfe5bcaed87	["*"]	2026-09-13 08:05:54	\N	2026-09-13 07:56:11	2026-09-13 08:05:54
-24	App\\Models\\User	2	talentshare	9a7aaedff451fa528b2db089a3c339f28888b5773269e314adff8abcba851d99	["*"]	2026-09-10 12:27:08	\N	2026-09-10 12:27:02	2026-09-10 12:27:08
-35	App\\Models\\User	6	talentshare	84e4e7c79d1f711b6845cb78777d21f2f385aa30824139c18ca1de74ccb29148	["*"]	2026-09-13 08:28:49	\N	2026-09-13 08:22:20	2026-09-13 08:28:49
-33	App\\Models\\User	6	talentshare	8af92dca30791e97618f595dc999b282dd26d16a60a742e4414429c93c1943b7	["*"]	2026-09-13 08:17:51	\N	2026-09-13 08:06:09	2026-09-13 08:17:51
-31	App\\Models\\User	6	talentshare	78533a2f4d20b9c4c817729c98cf04a90ec0c67c08ffb9e1a8595d46477f3e49	["*"]	2026-09-13 07:55:48	\N	2026-09-13 07:42:57	2026-09-13 07:55:48
-36	App\\Models\\User	2	talentshare	5abde5526d58245113fa67fc07cd771b1421c287027ff782e237b0fc2ceeaa6c	["*"]	2026-09-13 08:37:38	\N	2026-09-13 08:29:07	2026-09-13 08:37:38
-38	App\\Models\\User	6	talentshare	2f20beb76cb14eb76338e38fc9158e186014d84b66f1affcbdd198987f56fccb	["*"]	2026-09-13 12:28:46	\N	2026-09-13 08:56:03	2026-09-13 12:28:46
-34	App\\Models\\User	2	talentshare	00943cc435ba6d7e8a7bc376b8f5dcef841f0b7e466a45902ce1eaab2e28b281	["*"]	2026-09-13 08:21:41	\N	2026-09-13 08:18:21	2026-09-13 08:21:41
-40	App\\Models\\User	6	talentshare	512535eb596c8ef5295746e0bc5c9eda39dc1d6bfc1bab4c21456d24a34433a3	["*"]	2026-09-13 12:44:28	\N	2026-09-13 12:43:31	2026-09-13 12:44:28
-39	App\\Models\\User	1	talentshare	a72f66d645ef9e7c502f33f905eae9f31d9860795122f021527f1a1abd7350cd	["*"]	2026-09-13 12:43:12	\N	2026-09-13 12:29:07	2026-09-13 12:43:12
-37	App\\Models\\User	6	talentshare	da32b66c9806896b22c9e76991baf635a2a3a077421e37bd9e3fd8ce13a8ffb9	["*"]	2026-09-13 08:49:15	\N	2026-09-13 08:37:58	2026-09-13 08:49:15
-42	App\\Models\\User	6	talentshare	f607c8f3042519a84e3c9a24f90c936f5e4563c4075eec7f511aa2eefbfa447e	["*"]	2026-09-13 12:51:10	\N	2026-09-13 12:49:40	2026-09-13 12:51:10
-41	App\\Models\\User	2	talentshare	95021c0625cb15fb1d6e5d3605c9e44e706419b255d524743335d0e5e4b8f721	["*"]	2026-09-13 12:49:24	\N	2026-09-13 12:44:46	2026-09-13 12:49:24
-43	App\\Models\\User	2	talentshare	5f4b9d6cfe6510515bccae07cead8346f97a5b42740ae58139372d74627c6c2f	["*"]	2026-09-14 11:10:22	\N	2026-09-13 12:51:40	2026-09-14 11:10:22
-66	App\\Models\\User	1	talentshare	5f8c9588d96043c3a63642c156e48f386d1c063b8c9c22596ebb6ab40ff4d048	["*"]	2026-09-23 13:07:10	\N	2026-09-23 12:54:01	2026-09-23 13:07:10
-62	App\\Models\\User	1	talentshare	da58732a027acc8b02784f8cebb26c8d3be9edf2f50c11304f954c95b12be77c	["*"]	2026-09-23 08:11:23	\N	2026-09-23 08:10:28	2026-09-23 08:11:23
-58	App\\Models\\User	1	talentshare	30ab9c32e0b28ef5232edbed80a6919cf609431a4767c52719e680e802bbd0a1	["*"]	2026-09-21 13:42:48	\N	2026-09-21 13:42:01	2026-09-21 13:42:48
-44	App\\Models\\User	1	talentshare	dce9cc86a54ca0c993409a2d6a36190fee08b3dab2b13655fbd9935a250e2547	["*"]	2026-09-14 11:58:55	\N	2026-09-14 11:58:46	2026-09-14 11:58:55
-69	App\\Models\\User	1	talentshare	d99d257aafc7a6c3cf878bc10512968501410631aaf37c4a8bc23c7473567ecf	["*"]	2026-09-24 06:58:40	\N	2026-09-23 13:21:19	2026-09-24 06:58:40
-80	App\\Models\\User	7	talentshare	0c303073035af726f9481d53e83a05c70afb5ab750d5e9f4e0cb7c21cc1fd5ad	["*"]	2026-10-01 08:36:33	\N	2026-10-01 08:27:52	2026-10-01 08:36:33
-50	App\\Models\\User	6	talentshare	9b561f38020c18159333d42b700cc9caca40f1297dc1a2b2f2fbf497a0392237	["*"]	2026-09-15 14:18:15	\N	2026-09-15 14:07:12	2026-09-15 14:18:15
-45	App\\Models\\User	1	talentshare	2b91d2d3492e46f2adcf5ee2f35225337c2d2fc31097b6e63ec3e13ff3c8b2d3	["*"]	2026-09-14 12:15:23	\N	2026-09-14 12:15:15	2026-09-14 12:15:23
-70	App\\Models\\User	6	talentshare	7b29f56d010438c12978dfe02187c81e2e30a7042c102bb4147e332d0fdcb1d1	["*"]	2026-09-24 07:00:37	\N	2026-09-24 06:59:12	2026-09-24 07:00:37
-46	App\\Models\\User	1	talentshare	2b09c809062958fccb37284f32d55d508e3c3d547ba395bd87cf73c501b03154	["*"]	2026-09-14 12:16:08	\N	2026-09-14 12:15:53	2026-09-14 12:16:08
-76	App\\Models\\User	6	talentshare	39095ae6b0c0c5ca19a92b4f2122586dfacfa450f60e658819e576a02a9f4b81	["*"]	2026-10-01 07:00:26	\N	2026-10-01 07:00:10	2026-10-01 07:00:26
-72	App\\Models\\User	6	talentshare	6da74f857a66e8ceb35555f3c2ac92b1d399ab2a3f1dee96f46a37928ec3afaf	["*"]	2026-09-24 07:02:07	\N	2026-09-24 07:01:47	2026-09-24 07:02:07
-56	App\\Models\\User	6	talentshare	7db296718632e74f54e3995c8ca24e63143c11207795c936f834a31d3d4855e1	["*"]	2026-09-21 06:18:45	\N	2026-09-21 06:07:45	2026-09-21 06:18:45
-49	App\\Models\\User	5	talentshare	ef800bd2817b8fd03fe8fd651925d036689ec4fd77ef3b298522fc02ad91f81e	["*"]	2026-09-15 14:06:51	\N	2026-09-15 13:55:44	2026-09-15 14:06:51
-59	App\\Models\\User	1	talentshare	91f90b1371929d7a9d82d8564538207f5df0429fc0985accc6a39bcfd448f9d2	["*"]	2026-09-22 12:31:42	\N	2026-09-22 07:48:52	2026-09-22 12:31:42
-47	App\\Models\\User	5	talentshare	5602d9a203afc426e567400ac3b9e7f2ab14efe974096186ef07e8e2a638c94b	["*"]	2026-09-15 13:05:43	\N	2026-09-15 12:15:13	2026-09-15 13:05:43
-52	App\\Models\\User	6	talentshare	26079daa66b212d7e06a375bab7f586a880848d7526f97128964ea9109c8a528	["*"]	2026-09-17 12:21:25	\N	2026-09-17 11:37:57	2026-09-17 12:21:25
-48	App\\Models\\User	6	talentshare	2aa911383bc63bdfbc6fd2ebd6d365ae26ac4333b2d9152675f94e4754c1676b	["*"]	2026-09-15 13:55:14	\N	2026-09-15 13:05:55	2026-09-15 13:55:14
-57	App\\Models\\User	6	talentshare	fd01e74d0341c023abe14313e7c89b997249e60c2b3b79102a47f180b44e8798	["*"]	2026-09-21 12:21:35	\N	2026-09-21 12:21:34	2026-09-21 12:21:35
-60	App\\Models\\User	1	talentshare	bda72a4179e38a61721bde51c25e58866a46b8475273b6a34c847aac96e44628	["*"]	2026-09-23 07:46:42	\N	2026-09-22 12:46:07	2026-09-23 07:46:42
-74	App\\Models\\User	5	talentshare	7874d67677075a1df8cf8ed14037af2422ff3fa77bf0c420325f4960af483e6c	["*"]	2026-09-24 21:36:56	\N	2026-09-24 07:02:46	2026-09-24 21:36:56
-64	App\\Models\\User	6	talentshare	c0d4297e13bb7b5c51fcaa9f9fd2966201f1678a57818b5c9411a305dfa54c5e	["*"]	2026-09-23 12:44:42	\N	2026-09-23 12:28:28	2026-09-23 12:44:42
-61	App\\Models\\User	1	talentshare	d37f4d95d3f3c913d06586c33d8507f7d717abe0344dc05210227e9bbe09a5cb	["*"]	2026-09-23 08:08:04	\N	2026-09-23 07:58:58	2026-09-23 08:08:04
-53	App\\Models\\User	2	talentshare	2fac50b9547b846d3340417d27e856f8d8fb60a05aaf03fedf8b1a0a1cd0dbc5	["*"]	2026-09-17 12:22:26	\N	2026-09-17 12:21:51	2026-09-17 12:22:26
-51	App\\Models\\User	5	talentshare	486e34104d245219de9ddd03870b9bf84dbe39fa53d23ae67d3add38a1fa968f	["*"]	2026-09-17 11:37:25	\N	2026-09-15 14:18:46	2026-09-17 11:37:25
-54	App\\Models\\User	6	talentshare	72ea88bd9c5c9ecc3b2d7faa88175a43e406438dc0259e9af464f8066700e51c	["*"]	2026-09-17 12:32:33	\N	2026-09-17 12:22:45	2026-09-17 12:32:33
-55	App\\Models\\User	6	talentshare	35f58d29bbac73219834e4d6ae97694b370edd88fdf19f0382fd75457f96a4cf	["*"]	2026-09-18 16:02:59	\N	2026-09-17 12:42:28	2026-09-18 16:02:59
-63	App\\Models\\User	1	talentshare	05b9bdc08e27b7415a081b98564e7079db1a90b30b4483ee35337216bc5c54d7	["*"]	2026-09-23 12:27:40	\N	2026-09-23 11:44:46	2026-09-23 12:27:40
-65	App\\Models\\User	6	talentshare	7ea2eca8cf910ec29a2df9b632e3e3020078d65626213236244dad996cc5bd88	["*"]	2026-09-23 12:53:33	\N	2026-09-23 12:51:24	2026-09-23 12:53:33
-73	App\\Models\\User	1	talentshare	2952c751bfdfe4e38714c7675bf5f4850fec788d907c34599e62e2b60e897b5a	["*"]	2026-09-24 07:02:23	\N	2026-09-24 07:02:22	2026-09-24 07:02:23
-67	App\\Models\\User	6	talentshare	b338d8d860d9107706339db4cac1361f38a273ed18f32000fbe94e085478cc7d	["*"]	2026-09-23 13:09:25	\N	2026-09-23 13:07:34	2026-09-23 13:09:25
-68	App\\Models\\User	6	talentshare	02a39d06150ea2b8c550f2f39ba0613cc8ebe9412dd7e2dfd5b0c38506cbffea	["*"]	2026-09-23 13:21:01	\N	2026-09-23 13:18:44	2026-09-23 13:21:01
-71	App\\Models\\User	5	talentshare	3014b8ba7fe695dc2ecc094d27a8d2023cf97169fe0b6d109120dbd71d82bc66	["*"]	2026-09-24 07:01:28	\N	2026-09-24 07:00:59	2026-09-24 07:01:28
-81	App\\Models\\User	1	talentshare	eb4177bdd7cfe75b3fda7b5118c95fd6fe839f68f8b3c954be12cd413ef341e8	["*"]	2026-10-01 08:37:17	\N	2026-10-01 08:36:57	2026-10-01 08:37:17
-75	App\\Models\\User	6	talentshare	0ceacbf9ef77a8d7aa75258691494d0f297eec7d199fa64ca80c2db67973852b	["*"]	2026-09-25 19:27:21	\N	2026-09-24 21:37:23	2026-09-25 19:27:21
-79	App\\Models\\User	6	talentshare	d12585f393f3bd8d0b08922da72b3edaf0f84cb9975a9a47ef8b11d998d79b50	["*"]	2026-10-01 08:26:23	\N	2026-10-01 07:08:18	2026-10-01 08:26:23
-77	App\\Models\\User	6	talentshare	5040913a77f5a9adf8d9d9680370b762b01ccb4f35c9a4c4ea88647f39b9b883	["*"]	2026-10-01 07:06:39	\N	2026-10-01 07:03:51	2026-10-01 07:06:39
-78	App\\Models\\User	1	talentshare	67cdc5c8d138b92d0636e4df0aeea0a92bbbac92504f982f5b5a4320f0502ddb	["*"]	2026-10-01 07:08:05	\N	2026-10-01 07:06:51	2026-10-01 07:08:05
-82	App\\Models\\User	7	talentshare	93f0ed4115b299166b94bf92a2c0cf123267fde45582085fe3636b1ce92025b3	["*"]	2026-10-01 11:20:08	\N	2026-10-01 08:38:23	2026-10-01 11:20:08
-83	App\\Models\\User	1	talentshare	6560e61475b680f06a14206ad43f8b6ffcbde18ddfff31ae2bdfd1756b9e59e5	["*"]	2026-10-01 11:39:42	\N	2026-10-01 11:20:35	2026-10-01 11:39:42
-84	App\\Models\\User	7	talentshare	8d1084e6c91ab70e938d5ae2f912c6008dcc550793befc69d3036ad7a942962d	["*"]	2026-10-01 11:47:19	\N	2026-10-01 11:40:23	2026-10-01 11:47:19
-85	App\\Models\\User	7	talentshare	35001ce6f9de14737667123eddd89f8683bb7a112fa5773793acfbfbc249093a	["*"]	2026-10-01 12:55:34	\N	2026-10-01 11:51:13	2026-10-01 12:55:34
-86	App\\Models\\User	6	talentshare	a0240cc1a15de0bdac94340017ccc76ff5977b1e65c8b02851f8e75ef782ecba	["*"]	2026-10-05 05:59:09	\N	2026-10-01 12:56:02	2026-10-05 05:59:09
-87	App\\Models\\User	1	talentshare	d47695eff70075bd79eaed02bed6100f0a72decb253f8ef3ad07571990e6c0dd	["*"]	2026-10-05 06:03:23	\N	2026-10-05 06:00:02	2026-10-05 06:03:23
+6	App\\Models\\User	6	talentshare	5849d7fd7d7aec74318a7d5df937fb737ec2395f290b1cf6c89122e6a663ea6d	["*"]	2026-11-15 15:34:49	\N	2026-11-15 15:06:31	2026-11-15 15:34:49
+5	App\\Models\\User	5	talentshare	e21b54d0436ae1739e91d53aa82a6633c464c33222a3347bd2d6fe7548a0d4c3	["*"]	2026-11-15 15:04:26	\N	2026-11-15 14:57:54	2026-11-15 15:04:26
+4	App\\Models\\User	4	talentshare	1e7f51a500b120874adc33142b049e4a12f10e45b2fbc9d8fe62e0535a54ce5e	["*"]	2026-11-15 14:55:28	\N	2026-11-15 14:40:32	2026-11-15 14:55:28
+3	App\\Models\\User	3	talentshare	363d8aabc9e984f0351665dd80d58e21c5902b01d8675e5a2bfb7f9cba4777bc	["*"]	2026-11-15 14:38:22	\N	2026-11-15 14:33:40	2026-11-15 14:38:22
+20	App\\Models\\User	1	talentshare	b0ebf3132b0a12320bc158183ea8786a7f42046e6c6d6cb93ca1b4296b147f8d	["*"]	2026-11-15 17:06:07	\N	2026-11-15 16:53:23	2026-11-15 17:06:07
+28	App\\Models\\User	8	talentshare	f7a6cdeb93fbc472b85823fb260b57cdc52b04090eff0f4a6b782a414bdd3010	["*"]	2026-11-15 22:51:34	\N	2026-11-15 22:36:16	2026-11-15 22:51:34
+2	App\\Models\\User	2	talentshare	ceade554403c604299350061d329569f79182d87b6dc476aa3b1620252ef1fe0	["*"]	2026-11-15 14:30:56	\N	2026-11-15 14:27:26	2026-11-15 14:30:56
+38	App\\Models\\User	3	talentshare	ebfc25d52afefa68ae6d4924266aafbb97398c740493280d9259c48e05785057	["*"]	2026-11-16 00:39:44	\N	2026-11-16 00:34:58	2026-11-16 00:39:44
+9	App\\Models\\User	1	talentshare	faaa116ef923baae6b63d8926bccc3af64af377e5cad57c6aab7ad7c9e55de6d	["*"]	2026-11-15 15:44:08	\N	2026-11-15 15:39:47	2026-11-15 15:44:08
+30	App\\Models\\User	2	talentshare	e7a8b2cca3f7747cfb7d5dc1221d3cc277f201d0826a54c3afc1b44b59d8acca	["*"]	2026-11-15 23:36:36	\N	2026-11-15 23:25:35	2026-11-15 23:36:36
+1	App\\Models\\User	1	talentshare	10a24079e860f8a4bfcf266332e203c6cd6b316bc5fc32c942ad96b9f2ade828	["*"]	2026-11-15 14:23:35	\N	2026-11-15 14:15:55	2026-11-15 14:23:35
+7	App\\Models\\User	1	talentshare	fa7fc3d4f411b7d4392d7050064d906fa6cad5602f66a0a4da2deb541d9f6cca	["*"]	2026-11-15 15:36:33	\N	2026-11-15 15:35:20	2026-11-15 15:36:33
+14	App\\Models\\User	4	talentshare	36721f2d95d86611bf0b71b51d0e07bd4f795e28a54f95c7360819701215441a	["*"]	2026-11-15 16:06:29	\N	2026-11-15 16:05:50	2026-11-15 16:06:29
+21	App\\Models\\User	2	talentshare	74f9d7a9ab0e59ee9718e35a23779e35d10b5df1a2457649dec81813c2c5f4a4	["*"]	2026-11-15 17:07:18	\N	2026-11-15 17:06:35	2026-11-15 17:07:18
+11	App\\Models\\User	3	talentshare	bfc0f54479165945c241d9eb91216c7bee88acda8391f908b8459e468e7f544c	["*"]	2026-11-15 15:48:12	\N	2026-11-15 15:47:12	2026-11-15 15:48:12
+19	App\\Models\\User	5	talentshare	b944cec84dfb86f59e8611d24c46d05b301660b746fd8b62fef6c52e20290e0c	["*"]	2026-11-15 17:17:45	\N	2026-11-15 16:51:30	2026-11-15 17:17:45
+15	App\\Models\\User	2	talentshare	c8c27803964aed730b3b352ba6d8b38d58b0c4777a768b9d4f6d8f17cf240286	["*"]	2026-11-15 16:12:16	\N	2026-11-15 16:06:54	2026-11-15 16:12:16
+33	App\\Models\\User	1	talentshare	5c8f212182bd726e56ad6d4edf8b3e8dce44009bf4aab7cadc3eb9f6bcf86309	["*"]	2026-11-16 00:25:57	\N	2026-11-16 00:23:03	2026-11-16 00:25:57
+17	App\\Models\\User	4	talentshare	0fdd20febd1fdf540e4a563d9d263e8a1c3d581bae606f77a0e5fb8dfd437f98	["*"]	2026-11-15 16:20:30	\N	2026-11-15 16:14:14	2026-11-15 16:20:30
+12	App\\Models\\User	4	talentshare	97461c09cb326efefebcdaa6f11f0ff3af6c671db587a1e33b5e8c4d43e345c7	["*"]	2026-11-15 16:03:35	\N	2026-11-15 15:48:29	2026-11-15 16:03:35
+8	App\\Models\\User	6	talentshare	e5a8b66ed0b3ef2580cb682097c7b41f28d5b43da986477beaa5581f0a497d4e	["*"]	2026-11-15 15:39:27	\N	2026-11-15 15:37:43	2026-11-15 15:39:27
+13	App\\Models\\User	2	talentshare	a930ed3e0adcdbebe821b89eb841dd06971c198f25ca3cc27365c53150097d3f	["*"]	2026-11-15 16:05:36	\N	2026-11-15 16:04:14	2026-11-15 16:05:36
+10	App\\Models\\User	2	talentshare	7c70311f12af377db15d67d458e23f2a0c5488b139a7abd98049ccc318d5a875	["*"]	2026-11-15 15:46:55	\N	2026-11-15 15:44:34	2026-11-15 15:46:55
+25	App\\Models\\User	7	talentshare	f3903963129b193636b42b5d5a4eb8e1144fa63b37708c03eeada4014d39b95d	["*"]	2026-11-15 22:31:13	\N	2026-11-15 22:28:27	2026-11-15 22:31:13
+18	App\\Models\\User	4	talentshare	5fcadf12b61aa19234df34cb05d5290e34befdd626e8f0542e05d6d0e2bd1190	["*"]	2026-11-15 16:51:14	\N	2026-11-15 16:20:40	2026-11-15 16:51:14
+31	App\\Models\\User	9	talentshare	759316adc000128a900643fb636598130a4f91d928ae17e19abbcc30e934cc66	["*"]	2026-11-15 23:37:55	\N	2026-11-15 23:37:49	2026-11-15 23:37:55
+24	App\\Models\\User	5	talentshare	d531c4fe661052c118578a49bcda3dc2da063fbfa9c70f809db3cad19c3f4cb2	["*"]	2026-11-15 22:11:03	\N	2026-11-15 17:50:18	2026-11-15 22:11:03
+16	App\\Models\\User	2	talentshare	f5860e46cb83db151df0d6df91106b471d404222b423f1f44e94f4eadaac641b	["*"]	2026-11-15 16:53:06	\N	2026-11-15 16:14:11	2026-11-15 16:53:06
+23	App\\Models\\User	6	talentshare	986b048f4389a5eeab200dba921b854e1d373da70e6d0e21108b43f4955fbef1	["*"]	2026-11-15 17:48:47	\N	2026-11-15 17:17:56	2026-11-15 17:48:47
+32	App\\Models\\User	2	talentshare	3c69f4bffeab7ec94b39fa62a389721a88ad8dbdeea5876a524a1f4c4a0d8caa	["*"]	2026-11-16 00:22:36	\N	2026-11-15 23:38:13	2026-11-16 00:22:36
+36	App\\Models\\User	1	talentshare	556a3146db1805cb2465916833cb8a5e90cd94a7f5e924458bf232f24de4a7af	["*"]	2026-11-16 00:33:02	\N	2026-11-16 00:28:42	2026-11-16 00:33:02
+26	App\\Models\\User	7	talentshare	b622ea6d2b92e3f5ef5d39efdfd3a9c8106f54012a07e66bc7ab80adab2ec626	["*"]	2026-11-15 22:33:29	\N	2026-11-15 22:31:46	2026-11-15 22:33:29
+27	App\\Models\\User	7	talentshare	9e866114954adfe0dce153a5828d96a1f991011b578dbb2ee4b9f822178672b3	["*"]	2026-11-15 22:37:35	\N	2026-11-15 22:34:29	2026-11-15 22:37:35
+22	App\\Models\\User	1	talentshare	0fd4a5d3c9a00d2e92d7793600c935d6b433a280bcf4c7c493e61e5a0838f56a	["*"]	2026-11-15 23:24:54	\N	2026-11-15 17:07:57	2026-11-15 23:24:54
+37	App\\Models\\User	2	talentshare	736a02e4465d3211f638c022ad16c4b25542abf920144b6797311b4c2d4ad9b9	["*"]	2026-11-16 00:34:43	\N	2026-11-16 00:33:36	2026-11-16 00:34:43
+34	App\\Models\\User	2	talentshare	9631bc71e7b22c8a911f481f8cebcae1f5cc817996709f63400aca5ac2292274	["*"]	2026-11-16 00:27:17	\N	2026-11-16 00:26:18	2026-11-16 00:27:17
+35	App\\Models\\User	9	talentshare	d47cbeeb36cd7e5d75af250510ad952c5b61181c2c738c4f258c54fd40df50be	["*"]	2026-11-16 00:28:14	\N	2026-11-16 00:27:47	2026-11-16 00:28:14
+39	App\\Models\\User	2	talentshare	a84a6094931e8a2ad2bf3494290e66cd01fb1220a21e47d4fd41eb96d2b28ce0	["*"]	2026-11-16 08:33:35	\N	2026-11-16 00:40:07	2026-11-16 08:33:35
+40	App\\Models\\User	1	talentshare	59578e8268ce2c00146c16e5141ee37895223950a731e441658552b99aa7db2d	["*"]	2026-11-16 08:45:58	\N	2026-11-16 08:33:58	2026-11-16 08:45:58
+29	App\\Models\\User	5	talentshare	b9eedcdf50928b1dd27fee9b069aa7d1ae7da68a87c8c2581e516b3bfab65538	["*"]	2026-11-16 08:54:08	\N	2026-11-15 22:51:52	2026-11-16 08:54:08
+43	App\\Models\\User	3	talentshare	6207382047919632331416c29daa3ef2cd64b05d7a62d817fd13073fbdeab02d	["*"]	2026-11-16 15:49:12	\N	2026-11-16 08:56:14	2026-11-16 15:49:12
+42	App\\Models\\User	1	talentshare	e6afa835deb62e17cdfc668367c301be2d152024fde5a20acc111a02a83abfa5	["*"]	2026-11-16 08:55:50	\N	2026-11-16 08:54:25	2026-11-16 08:55:50
+41	App\\Models\\User	2	talentshare	3b6a80ff091e20d88a661959312e584f3dcddd9eaee4a60eac02c48a7c0b2bce	["*"]	2026-11-16 15:41:26	\N	2026-11-16 08:46:16	2026-11-16 15:41:26
+57	App\\Models\\User	7	talentshare	e509bf1eb116d7a0f6cd9067fe51a40bd92d58ab3113a4ee3378d1e1758d7cdd	["*"]	2026-11-16 23:03:58	\N	2026-11-16 23:03:51	2026-11-16 23:03:58
+66	App\\Models\\User	7	talentshare	9195d009262b10b55040f580e8ae820882e5793367bbc04affec4b9816b90465	["*"]	2026-11-17 09:54:29	\N	2026-11-17 09:50:35	2026-11-17 09:54:29
+44	App\\Models\\User	10	talentshare	d8edd9b03fe480ff697b1a13ac7a0f3235a029d9f74780061e6ce3eb56f21a39	["*"]	2026-11-16 15:48:49	\N	2026-11-16 15:42:25	2026-11-16 15:48:49
+48	App\\Models\\User	9	talentshare	adf6072437860e7b341672892ffc0ee2c17c137e987adba421434ad8804164d3	["*"]	2026-11-16 16:04:11	\N	2026-11-16 16:03:54	2026-11-16 16:04:11
+45	App\\Models\\User	10	talentshare	fb1e201fb1b9f67f4d3f45dee7ab25b7dccad81c948f3b06999fa234bad5169d	["*"]	2026-11-16 15:50:41	\N	2026-11-16 15:50:38	2026-11-16 15:50:41
+51	App\\Models\\User	10	talentshare	5da10fa797b0fa0ebddf9a248b3df35b8d3f8543770d72b9dd9828190bb8e72a	["*"]	2026-11-16 21:11:17	\N	2026-11-16 21:06:59	2026-11-16 21:11:17
+68	App\\Models\\User	3	talentshare	da1b99f8a90d418548dadef3b3b357d81f50441991fc375234bc52648f683912	["*"]	2026-11-18 09:19:16	\N	2026-11-17 09:54:51	2026-11-18 09:19:16
+50	App\\Models\\User	9	talentshare	3358cfd9fb18ea8be6196d9961065f2b78a37ac0ddd4df713adc41f786c1a0a9	["*"]	2026-11-16 21:53:30	\N	2026-11-16 16:06:13	2026-11-16 21:53:30
+53	App\\Models\\User	10	talentshare	3225449a9fd2eb04bc955f33afce22677c48c98afd27f863de5e8c77244c6685	["*"]	2026-11-16 22:53:53	\N	2026-11-16 22:50:35	2026-11-16 22:53:53
+49	App\\Models\\User	3	talentshare	e2cdd23af3538ff76d18564ae36f7e9d145aa093cb694b44da213c5a14603f3d	["*"]	2026-11-16 16:05:57	\N	2026-11-16 16:05:16	2026-11-16 16:05:57
+65	App\\Models\\User	9	talentshare	4bec4f8e68c0884a8866dc5e7fa80cdbba511116d92ee59ae107b58026c6d332	["*"]	2026-11-17 09:51:22	\N	2026-11-17 09:49:10	2026-11-17 09:51:22
+77	App\\Models\\User	16	talentshare	85d4d6d1fb6bab9a9f1ba247ff75408c798bfb742f58e2d8944a7cdc2c2921f4	["*"]	2026-11-20 10:53:22	\N	2026-11-20 08:02:44	2026-11-20 10:53:22
+64	App\\Models\\User	6	talentshare	0ab863a0fe2fb6ad8af1e91038ddf4ff263382fff98bf97b722d0bdfcf58c563	["*"]	2026-11-17 09:43:56	\N	2026-11-17 09:43:14	2026-11-17 09:43:56
+47	App\\Models\\User	3	talentshare	b87ac1501885d23e1c74a368569dc67111cc71115517140dcb915477eb10e697	["*"]	2026-11-16 16:03:37	\N	2026-11-16 15:52:58	2026-11-16 16:03:37
+46	App\\Models\\User	2	talentshare	2c6ed2a9b6ba873e0bf1d7cb9d9c8653ea0e9f43a0922669affecca631f4ffca	["*"]	2026-11-16 21:06:28	\N	2026-11-16 15:52:35	2026-11-16 21:06:28
+70	App\\Models\\User	13	talentshare	c1136bf3f30a43b831c46e56cf72eaecd228abf23727813b8e1f169168e0c113	["*"]	2026-11-18 15:05:06	\N	2026-11-17 21:27:34	2026-11-18 15:05:06
+69	App\\Models\\User	12	talentshare	b213f3cbd90e74bc9c395d41ac5e4d0722a7858a9b11d577fe8dee498be27494	["*"]	2026-11-17 15:15:25	\N	2026-11-17 10:29:33	2026-11-17 15:15:25
+55	App\\Models\\User	6	talentshare	bbe8ec7da0d930558f276dc87e8fcf7e667bfe751e0f18f80095316bf9589f42	["*"]	2026-11-16 22:59:41	\N	2026-11-16 22:54:16	2026-11-16 22:59:41
+52	App\\Models\\User	10	talentshare	a62d06fb85f1da505083bb0900014c00d84fb1fe8b7697d57155b670b7d0b6dd	["*"]	2026-11-16 21:47:21	\N	2026-11-16 21:11:30	2026-11-16 21:47:21
+56	App\\Models\\User	7	talentshare	a3263f2286bf4056d2c18e436dafbf85864fa63b84c791fa2678001617f20b12	["*"]	\N	\N	2026-11-16 22:59:59	2026-11-16 22:59:59
+59	App\\Models\\User	7	talentshare	822ba9d11fcc744dabd0e10c11ed26faf2badbc21d5c60807eec5c53e2c7260d	["*"]	2026-11-16 23:05:15	\N	2026-11-16 23:05:08	2026-11-16 23:05:15
+54	App\\Models\\User	6	talentshare	2521963473eaebb946a9c3bb0e65ca879e941fac5ff14d716a33a4f6efcee606	["*"]	2026-11-16 22:53:01	\N	2026-11-16 22:52:55	2026-11-16 22:53:01
+74	App\\Models\\User	13	talentshare	e0165f81c20ff96e648488a1efd569e692f632611431398c0796cfc8ae4bb92f	["*"]	2026-11-20 10:53:22	\N	2026-11-18 15:09:12	2026-11-20 10:53:22
+75	App\\Models\\User	2	talentshare	9e4939bde881ce6ad64543a67535504f3c59021147a27b8b44cca397da89ce58	["*"]	2026-11-20 10:53:23	\N	2026-11-19 11:14:31	2026-11-20 10:53:23
+58	App\\Models\\User	7	talentshare	bd0c913ec3bdfe0cbf60603193ac94d0d87345696b2f9d83285f4acaed888598	["*"]	2026-11-16 23:18:18	\N	2026-11-16 23:04:03	2026-11-16 23:18:18
+60	App\\Models\\User	6	talentshare	cd2c333b587f49b9327daba58928cd46957a685389b895eff19d3775362baf60	["*"]	\N	\N	2026-11-17 09:24:44	2026-11-17 09:24:44
+61	App\\Models\\User	6	talentshare	a021c9adf2bc369daf2a9010d8b554c4285d6c39afb55207f9306a565cbdd902	["*"]	\N	\N	2026-11-17 09:25:07	2026-11-17 09:25:07
+62	App\\Models\\User	6	talentshare	4f9121672f29f585784a05ed0f13f67a75d1a7ef88afb6f58b7b1941e53550a1	["*"]	\N	\N	2026-11-17 09:28:42	2026-11-17 09:28:42
+63	App\\Models\\User	6	talentshare	050afdb3e6e5baddd4e1f6f39af748cbd6b7d4548bac0684a87c67726f4df934	["*"]	\N	\N	2026-11-17 09:41:03	2026-11-17 09:41:03
+71	App\\Models\\User	4	talentshare	b0f58d087ee15c09bbf0d8fa41008393a6a9914d7b3c0455c5c89015238e155f	["*"]	2026-11-19 11:14:00	\N	2026-11-18 13:48:10	2026-11-19 11:14:00
+72	App\\Models\\User	13	talentshare	7ae53b8faa8477404a4bf8c4c9506fac29b828637e2d19b8af381ba5622eb028	["*"]	2026-11-18 15:07:51	\N	2026-11-18 15:05:59	2026-11-18 15:07:51
+73	App\\Models\\User	15	talentshare	5b1baeb7ca72d3f19a723df60c37b8522fb554b14b8e9c78070449ceea73e485	["*"]	2026-11-18 15:08:42	\N	2026-11-18 15:08:15	2026-11-18 15:08:42
+76	App\\Models\\User	8	talentshare	9db79e346cd0b473d0be65a70d94d101dcbc910e9b3b181120b5b37856de7ea3	["*"]	2026-11-20 08:01:53	\N	2026-11-20 08:01:30	2026-11-20 08:01:53
 \.
 
 
@@ -2626,7 +3614,8 @@ COPY public.personal_access_tokens (id, tokenable_type, tokenable_id, name, toke
 --
 
 COPY public.portfolio_projects (id, portfolio_id, title, description, project_url, cover_image_path, "position", created_at, updated_at, start_date, end_date, technologies, project_type) FROM stdin;
-1	1	haha	haha	https://www.portaljob-madagascar.com/emploi/liste?page=1	\N	0	2026-09-10 11:08:03	2026-09-10 11:08:03	2026-09-03	2026-09-06	["haha"]	professional
+1	1	Plateforme de mise en relation de talents	Conception et développement d'une application web interactive permettant de connecter des talents (étudiants, professionnels) avec des entreprises. Gestion dynamique des profils, des offres de collaboration et de l'expérience utilisateur.	https://github.com/votre-compte/talentshare-projet	\N	0	2026-11-15 14:46:10	2026-11-15 14:46:10	\N	\N	["React","Laravel","MySQL","Bootstrap"]	personal
+2	2	Universitaire	Conception et mise en place d'une application de bureau et web pour suivre les entrées/sorties de marchandises et éditer des factures automatiques.	https://github.com/votre-compte/gestion-stock-app	\N	0	2026-11-15 15:02:20	2026-11-15 15:02:20	\N	\N	["Java","JavaFX","MySQL","Scene Builder"]	professional
 \.
 
 
@@ -2635,8 +3624,12 @@ COPY public.portfolio_projects (id, portfolio_id, title, description, project_ur
 --
 
 COPY public.portfolios (id, professional_profile_id, public_slug, title, summary, visibility, created_at, updated_at, theme, accent_color) FROM stdin;
-1	3	nyavoramanandriantsoa-lPPCwv	DEVELLOPEUSE PASSIONNEE	JE SUISMOTIVEE ET PRETE	private	2026-09-09 11:30:52	2026-09-10 13:22:30	corporate	#6EE7C8
-2	4	lovaniaina-candy-2bbYAq	Mon portfolio	\N	public	2026-09-11 09:05:11	2026-09-23 07:32:26	corporate	#6EE7C8
+2	5	diary-rasoanaivo-wunhPk	Mon portfolio	Portfolio de Diary Rasoanaivo	public	2026-11-15 14:58:24	2026-11-15 14:58:24	minimal	#6EE7C8
+3	6	marc-andriamanantsoa-mOX9XS	Mon portfolio	Portfolio de Marc Andriamanantsoa	public	2026-11-15 15:06:48	2026-11-15 15:06:48	minimal	#6EE7C8
+1	4	lucas-rakoto-UmxE2u	Mon portfolio	Portfolio de Lucas Rakoto	public	2026-11-15 14:40:54	2026-11-15 16:01:12	vibrant	#6EE7C8
+4	7	lovaniaina-candy-aYptcu	Mon portfolio	Portfolio de Lovaniaina Candy	public	2026-11-15 22:30:42	2026-11-15 22:30:42	minimal	#6EE7C8
+5	8	miariniaina-anthony-naivoson-rakotondrasoa-eIHK0q	Mon portfolio	Portfolio de Miariniaina Anthony Naivoson Rakotondrasoa	public	2026-11-15 22:37:45	2026-11-15 22:38:34	corporate	#6EE7C8
+6	16	nyavo-ramanandriantsoa-8BqZtk	Mon portfolio	Portfolio de Nyavo Ramanandriantsoa	public	2026-11-20 08:03:15	2026-11-20 08:03:15	minimal	#6EE7C8
 \.
 
 
@@ -2644,10 +3637,23 @@ COPY public.portfolios (id, professional_profile_id, public_slug, title, summary
 -- Data for Name: professional_profiles; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.professional_profiles (id, user_id, profile_type, headline, bio, visibility, country, city, portfolio_url, cv_path, is_verified, created_at, updated_at, avatar_path, linkedin_url, github_url, behance_url, university, field_of_study, study_level, is_young_talent, looking_for_opportunity) FROM stdin;
-1	4	employee	Developpeur	\N	public	\N	\N	\N	\N	f	2026-09-08 08:10:50	2026-09-08 08:10:50	\N	\N	\N	\N	\N	\N	\N	f	f
-4	1	student	Professionnel	haha	public	Maurice	Antsiranana	https://chat.deepseek.com/a/chat/s/a88ff796-85f0-4afb-b1d4-7e81400c9b04	cvs/AguhwTQqufYEOwoo3q9AIJsHQ40GM3Tx3euCOygv.pdf	f	2026-09-11 09:04:23	2026-09-23 08:07:27	avatars/SPbAqBhvYt64IqNScwOnxv0bdEkQEmCES8ZtbOhp.jpg	https://claude.ai/chat/932f2eec-491b-4dd2-b695-76cf9a3d070c	https://www.portaljob-madagascar.com/emploi/liste?page=1	\N	SFX	INFO	L2	t	f
-3	5	student	LOVA	INFORMATIQUE IGG	public	Libéria	FIANARANTSOA	https://www.portaljob-madagascar.com/emploi/liste?page=1	cvs/gpGykzJlpAeM2go5rIAMRGubNl9q0BGPW9tJMgXB.pdf	f	2026-09-08 08:35:49	2026-09-09 13:17:01	avatars/lDbPjTI5brl5AKlYstmdptC9XXwco3A51V76wcv4.jpg	https://copilot.microsoft.com/chats/neDjAM7aspvf8LxKw5apr	https://chat.deepseek.com/a/chat/s/eb4154a5-cb84-4e38-8294-88e5ac536f9c	https://talentshare-zdoq25yz.manus.space/explorer	\N	\N	\N	f	f
+COPY public.professional_profiles (id, user_id, profile_type, headline, bio, visibility, country, city, portfolio_url, cv_path, is_verified, created_at, updated_at, avatar_path, linkedin_url, github_url, behance_url, university, field_of_study, study_level, is_young_talent, looking_for_opportunity, cover_path) FROM stdin;
+1	1	employee	Apple	\N	network	\N	\N	\N	\N	f	2026-11-15 14:15:55	2026-11-15 14:15:55	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+2	2	employee	TotalEnergies	\N	network	\N	\N	\N	\N	f	2026-11-15 14:27:26	2026-11-15 14:27:26	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+3	3	employee	Air France-KLM	\N	network	\N	\N	\N	\N	f	2026-11-15 14:33:40	2026-11-15 14:33:40	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+4	4	employee	Lucas Rakoto	\N	public	\N	\N	\N	\N	f	2026-11-15 14:40:32	2026-11-15 14:53:51	avatars/ptioPJfkRNxvuPnlKsm5ROzFthWHAbsE0ffwDfvr.jpg	\N	\N	\N	\N	\N	\N	f	f	\N
+5	5	employee	Diary Rasoanaivo	\N	network	\N	\N	\N	\N	f	2026-11-15 14:57:54	2026-11-15 15:04:12	avatars/DXSHC2HKyJemKeneRrwajDeIC7RF55xlWSWZVN3U.jpg	\N	\N	\N	\N	\N	\N	f	f	\N
+6	6	employee	Marc Andriamanantsoa	\N	network	\N	\N	\N	\N	f	2026-11-15 15:06:31	2026-11-15 15:39:21	avatars/TWILaNYZvW5h32ADWl0yaYs5wkomdbEt9fBzx3R2.png	\N	\N	\N	\N	\N	\N	f	f	\N
+7	7	employee	Lovaniaina Candy	\N	network	\N	\N	\N	\N	f	2026-11-15 22:28:27	2026-11-15 22:37:09	avatars/drCSgTpahbV8uXtgJy6dpZKsc2AZMXmfoLj7GhAx.png	\N	\N	\N	\N	\N	\N	f	f	\N
+8	8	employee	Miariniaina Anthony Naivoson Rakotondrasoa	\N	network	\N	\N	\N	\N	f	2026-11-15 22:36:16	2026-11-15 22:37:56	avatars/QSmAVvQ3fvvanWO5gqtTrKvRa7JRg5kgoHjVxd93.png	\N	\N	\N	\N	\N	\N	f	f	\N
+9	9	employee	RAKOTOARIMANANA Harena Mariella	\N	network	\N	\N	\N	\N	f	2026-11-15 23:37:49	2026-11-16 00:27:53	employees/photos/x3rDXJDijLJmshNqp0HZ18InPcT5s267GGJLPklH.png	\N	\N	\N	\N	\N	\N	f	f	\N
+10	10	employee	Ecole Nationale de l'Informatique	\N	network	\N	\N	\N	\N	f	2026-11-16 15:42:25	2026-11-16 15:42:25	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+11	11	employee	test	\N	network	\N	\N	\N	\N	f	2026-11-17 09:52:09	2026-11-17 09:52:09	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+12	12	employee	EMIT fianarantsoa	\N	network	\N	\N	\N	\N	f	2026-11-17 10:29:33	2026-11-17 10:29:33	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+13	13	employee	Ecole Nationale de l'Informatique	\N	network	\N	\N	\N	\N	f	2026-11-17 21:27:34	2026-11-17 21:27:34	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+14	14	employee	Clémént RAZAKARIVONY	\N	network	\N	\N	\N	\N	f	2026-11-18 15:04:33	2026-11-18 15:04:33	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+15	15	employee	Ravaka RAJOROSON Manouella	\N	network	\N	\N	\N	\N	f	2026-11-18 15:07:24	2026-11-18 15:07:24	\N	\N	\N	\N	\N	\N	\N	f	f	\N
+16	16	employee	Nyavo Ramanandriantsoa	\N	network	\N	\N	\N	\N	f	2026-11-20 08:02:44	2026-11-20 08:02:44	\N	\N	\N	\N	\N	\N	\N	f	f	\N
 \.
 
 
@@ -2656,15 +3662,6 @@ COPY public.professional_profiles (id, user_id, profile_type, headline, bio, vis
 --
 
 COPY public.profile_skills (id, professional_profile_id, skill_id, level, years_experience, created_at, updated_at, notes, is_featured) FROM stdin;
-1	1	34	intermediate	\N	2026-09-08 12:07:14	2026-09-08 12:07:14	\N	f
-2	3	35	advanced	\N	2026-09-08 12:09:07	2026-09-08 12:09:07	\N	f
-3	3	16	intermediate	\N	2026-09-08 13:15:16	2026-09-08 13:15:16	\N	f
-5	3	22	expert	\N	2026-09-08 16:42:36	2026-09-08 16:42:36	\N	f
-6	3	32	beginner	\N	2026-09-09 16:59:18	2026-09-09 16:59:18	\N	f
-7	3	39	intermediate	3	2026-09-10 12:02:21	2026-09-10 12:02:21	ACTION	t
-8	3	3	advanced	0	2026-09-10 12:25:17	2026-09-10 12:25:17	je sais pas encore	t
-9	4	7	advanced	1	2026-09-11 09:51:00	2026-09-11 09:51:00	\N	t
-10	4	22	intermediate	\N	2026-09-22 11:50:19	2026-09-22 11:50:19	\N	f
 \.
 
 
@@ -2672,11 +3669,12 @@ COPY public.profile_skills (id, professional_profile_id, skill_id, level, years_
 -- Data for Name: proposals; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.proposals (id, resource_request_id, professional_profile_id, proposed_by_company_id, message, match_score, status, sent_at, viewed_at, responded_at, created_at, updated_at, resource_offer_id, to_company_id, description, conditions, start_at, end_at, workload_percent, remote, expires_at, cancelled_at) FROM stdin;
-1	1	3	2	jtm	40	accepted	2026-09-15 13:55:13	\N	2026-09-15 14:39:25	2026-09-15 13:55:13	2026-09-15 14:39:25	\N	\N	\N	\N	\N	\N	\N	f	\N	\N
-5	\N	4	2	bonjour	\N	accepted	2026-09-17 12:21:18	\N	2026-09-17 12:22:06	2026-09-17 12:21:08	2026-09-17 12:22:06	\N	\N	\N	\N	\N	\N	\N	f	\N	\N
-7	\N	4	2	haha	\N	sent	2026-09-21 06:10:24	\N	\N	2026-09-21 06:10:24	2026-09-21 06:10:24	\N	1	haha	haha	2026-09-03	2026-09-21	100	f	2026-09-21	\N
-6	\N	4	2	haha	\N	cancelled	2026-09-17 12:43:23	\N	\N	2026-09-17 12:43:02	2026-09-21 06:18:36	\N	1	\N	\N	2026-01-01	2026-09-01	100	t	2026-09-17	2026-09-21 06:18:36
+COPY public.proposals (id, resource_request_id, professional_profile_id, proposed_by_company_id, message, match_score, status, sent_at, viewed_at, responded_at, created_at, updated_at, resource_offer_id, to_company_id, description, conditions, start_at, end_at, workload_percent, remote, expires_at, cancelled_at, job_offer_id, contract_kind, interview_status, interview_at, interview_location, interview_notes, interview_validated_at, interview_mode, interview_link) FROM stdin;
+1	1	8	\N	je suis interessée par votre poste	15	accepted	2026-11-15 22:39:42	2026-11-15 22:45:37	2026-11-15 22:49:32	2026-11-15 22:39:42	2026-11-15 22:49:32	\N	1	\N	\N	\N	\N	\N	f	2026-12-15	\N	\N	fixed_term	validated	2026-11-20 19:50:00	Visioconférence	\N	2026-11-15 22:49:32	visio	http://192.168.1.2:5173/interview/TalentShare-Entretien-miariniaina-anthony-naivoson-rakotondrasoa-renfort-developpeur-web-full-stack-react-laravel-1-0iarna?name=Miariniaina+Anthony+Naivoson+Rakotondrasoa&email=miariniainaanthony2713%40gmail.com
+2	1	5	\N	je suis interessée par votre poste si encore dispo	15	accepted	2026-11-15 23:02:07	2026-11-15 23:03:54	2026-11-15 23:06:09	2026-11-15 23:02:07	2026-11-15 23:06:09	\N	1	\N	\N	\N	\N	\N	f	2026-12-15	\N	\N	fixed_term	validated	2026-11-19 10:35:00	Ambohimanambola Madagascar	\N	2026-11-15 23:06:09	onsite	\N
+3	\N	6	2	je sera ravie de connaitre votre décision Bonjour, nous avons découvert votre profil et pensons qu'il correspond à un besoin précis de notre équipe. Notre entreprise souhaite vous accueillir pour renforcer un projet en cours.	\N	draft	\N	\N	\N	2026-11-15 23:35:47	2026-11-15 23:35:47	1	1	Nous recherchons exactement ce genre de profil pour renfort de notre equipe\nLivrables attendus : Esthetique	\N	2026-11-20	2027-05-19	100	t	2026-12-20	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+4	\N	9	1	HAHAHAHA JSP EFT DE CE Bonjour, nous avons découvert votre profil et pensons qu'il correspond à un besoin précis de notre équipe. Notre entreprise souhaite vous accueillir pour renforcer un projet en cours.	\N	accepted	2026-11-16 00:25:41	2026-11-16 00:26:50	2026-11-16 00:27:09	2026-11-16 00:25:40	2026-11-16 00:27:09	2	2	INTERSESS\nÉquipe d'accueil :\nLivrables attendus :	\N	2026-11-20	2027-05-19	100	f	2026-12-18	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+5	\N	9	3	Bonjour, nous avons découvert votre profil et pensons qu'il correspond à un besoin précis de notre équipe. Notre entreprise souhaite vous accueillir pour renforcer un projet en cours.	\N	accepted	2026-11-16 16:01:46	2026-11-16 16:02:19	2026-11-16 16:03:04	2026-11-16 16:01:46	2026-11-16 16:03:04	2	2	jsp encore de quel beoin je parle	\N	2026-11-20	2027-05-19	100	t	2026-12-20	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 \.
 
 
@@ -2685,6 +3683,8 @@ COPY public.proposals (id, resource_request_id, professional_profile_id, propose
 --
 
 COPY public.ratings (id, mission_id, rated_by, rater_role, skills_score, quality_score, communication_score, punctuality_score, collaboration_score, comment, created_at, updated_at) FROM stdin;
+1	3	1	company	3	1	1	3	2	Dommage	2026-11-15 23:00:31	2026-11-15 23:00:31
+2	3	5	talent	5	1	1	1	1	\N	2026-11-15 23:01:05	2026-11-15 23:01:05
 \.
 
 
@@ -2693,7 +3693,19 @@ COPY public.ratings (id, mission_id, rated_by, rater_role, skills_score, quality
 --
 
 COPY public.resource_offer_skill (resource_offer_id, skill_id, level) FROM stdin;
-2	148	intermediate
+1	2	advanced
+1	3	beginner
+1	4	advanced
+2	5	advanced
+\.
+
+
+--
+-- Data for Name: resource_offer_waitlists; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.resource_offer_waitlists (id, resource_offer_id, company_id, user_id, status, message, desired_start_at, notified_at, created_at, updated_at) FROM stdin;
+1	2	3	3	converted	\N	\N	2026-11-16 08:55:22	2026-11-16 00:39:32	2026-11-16 16:03:04
 \.
 
 
@@ -2701,9 +3713,28 @@ COPY public.resource_offer_skill (resource_offer_id, skill_id, level) FROM stdin
 -- Data for Name: resource_offers; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.resource_offers (id, company_id, professional_profile_id, title, description, mission_type, start_at, end_at, workload_percent, remote, country, city, visibility, status, created_at, updated_at, conditions, daily_rate, hourly_rate, workload_unit, workload_value, location_type, location_city, deleted_at) FROM stdin;
-2	2	4	DEV	DEV	freelance	2026-02-11	2026-09-11	100	t	Madagascar	\N	public	published	2026-09-11 16:28:44	2026-09-11 16:28:55	500	75	15	days_per_week	5	remote	\N	2026-09-11 16:28:55
-1	2	4	Développeur Laravel senior	jsp	freelance	2026-06-11	2026-09-13	100	t	Madagascar	\N	public	closed	2026-09-11 16:26:09	2026-09-13 12:43:00	500euro	75	12	days_per_week	5	remote	\N	\N
+COPY public.resource_offers (id, company_id, professional_profile_id, title, description, mission_type, start_at, end_at, workload_percent, remote, country, city, visibility, status, created_at, updated_at, conditions, daily_rate, hourly_rate, workload_unit, workload_value, location_type, location_city, deleted_at, published_at, views_count) FROM stdin;
+1	1	6	Spécialiste (H/F) — Apple Store disponible pour 6 mois	Marc Andriamanantsoa (Spécialiste (H/F) — Apple Store) est disponible pour une mission au sein d'une autre entreprise, avec l'accord de Apple.\n\nCompétences clés : Bonne maitrise de Excel, Expert dans le domaine métier, Analyse des donnes.\n\nDisponibilité : du 20 nov. 2026 au 19 mai 2027 (6 mois), à raison de 100 % de son temps.\n\nLieu : en mode hybride à Antananarivo.\n\nÀ la fin de la mission, le salarié retourne dans son entreprise d'origine.	staffing	2026-11-20	2027-05-19	100	t	Madagascar	\N	public	published	2026-11-15 23:20:43	2026-11-15 23:29:52	Matériel fourni par le client\nDéplacements à la charge du client\nRetour anticipé possible	5000	\N	percentage	100	hybrid	Antananarivo	\N	\N	2
+2	2	9	Responsable Marketing disponible pour 6 mois	RAKOTOARIMANANA Harena Mariella (Responsable Marketing) est disponible pour une mission au sein d'une autre entreprise, avec l'accord de TotalEnergies.\n\nCompétences clés : Bonne compétence anglais.\n\nDisponibilité : du 20 nov. 2026 au 19 mai 2027 (6 mois), à raison de 100 % de son temps.\n\nLieu : en mode hybride à Antananarivo.\n\nÀ la fin de la mission, le salarié retourne dans son entreprise d'origine.	staffing	2026-11-20	2027-05-19	100	t	Madagascar	\N	public	published	2026-11-16 00:22:24	2026-11-16 16:01:12	Durée minimale d'un mois\nMatériel fourni par le client	10000	\N	percentage	100	hybrid	Antananarivo	\N	\N	3
+\.
+
+
+--
+-- Data for Name: resource_request_comments; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.resource_request_comments (id, resource_request_id, user_id, content, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: resource_request_likes; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.resource_request_likes (id, resource_request_id, user_id, created_at, updated_at) FROM stdin;
+6	1	5	2026-11-15 22:09:47	2026-11-15 22:09:47
+7	1	8	2026-11-15 22:42:46	2026-11-15 22:42:46
+8	1	1	2026-11-15 22:43:28	2026-11-15 22:43:28
 \.
 
 
@@ -2712,8 +3743,18 @@ COPY public.resource_offers (id, company_id, professional_profile_id, title, des
 --
 
 COPY public.resource_request_skill (id, resource_request_id, skill_id, min_level, created_at, updated_at) FROM stdin;
-1	1	43	advanced	2026-09-15 13:10:35	2026-09-15 13:10:35
-2	1	157	advanced	2026-09-15 13:10:35	2026-09-15 13:10:35
+1	1	1	intermediate	2026-11-15 17:40:05	2026-11-15 17:40:05
+\.
+
+
+--
+-- Data for Name: resource_request_views; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.resource_request_views (id, resource_request_id, user_id, created_at, updated_at) FROM stdin;
+1	1	6	2026-11-15 17:48:34	2026-11-15 17:48:34
+2	1	5	2026-11-15 17:50:42	2026-11-15 17:50:42
+3	1	8	2026-11-15 22:38:51	2026-11-15 22:38:51
 \.
 
 
@@ -2721,8 +3762,8 @@ COPY public.resource_request_skill (id, resource_request_id, skill_id, min_level
 -- Data for Name: resource_requests; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.resource_requests (id, company_id, created_by, title, description, start_at, end_at, workload_percent, remote, country, city, status, expires_at, created_at, updated_at, budget_min, budget_max, positions_count, urgency, tags, views_count, proposals_count, closed_reason, closed_at) FROM stdin;
-1	2	6	Community manager	pour gérer les contenue de reseaux sociaux	2026-09-18	2026-12-01	50	t	Madagascar	Fianarantsoa	closed	2026-09-17	2026-09-15 13:10:35	2026-09-15 14:39:25	500	697	3	urgent	["Design","Data"]	2	0	\N	\N
+COPY public.resource_requests (id, company_id, created_by, title, description, start_at, end_at, workload_percent, remote, country, city, status, expires_at, created_at, updated_at, budget_min, budget_max, positions_count, urgency, tags, views_count, proposals_count, closed_reason, closed_at, author_type, shares_count, contract_type, mission_type) FROM stdin;
+1	1	1	Renfort Développeur Web Full-Stack (React / Laravel)	Nous recherchons un développeur web full-stack pour renforcer notre équipe produit sur une mission de 3 mois. Vous interviendrez sur la conception de nouvelles fonctionnalités front-end (React, Tailwind CSS), l'optimisation de nos API REST sous Laravel et la maintenance de la base de données MySQL. Une bonne maîtrise de Git et une expérience en environnement Agile sont souhaitées. Démarrage immédiat en télétravail ou hybride.	2026-11-20	2027-11-20	60	f	Madagascar	Antananarivo	filled	2026-11-17	2026-11-15 17:40:05	2026-11-15 23:06:09	\N	\N	2	normal	[]	3	0	\N	\N	company	0	\N	mission
 \.
 
 
@@ -2730,7 +3771,7 @@ COPY public.resource_requests (id, company_id, created_by, title, description, s
 -- Data for Name: saved_searches; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.saved_searches (id, created_at, updated_at) FROM stdin;
+COPY public.saved_searches (id, user_id, company_id, name, criteria, notify_on_match, last_run_at, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -2739,8 +3780,14 @@ COPY public.saved_searches (id, created_at, updated_at) FROM stdin;
 --
 
 COPY public.sessions (id, user_id, ip_address, user_agent, payload, last_activity) FROM stdin;
-dIIXiOqIjiEOFCq9X1TzzWil9pVl5HMKQZjzgRhq	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36	eyJfdG9rZW4iOiJBU2hRU2puRDg3QkxkYVNrTFhVdThUZXB5TUZHQ09zdkZJVlNJS0o2IiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cL2xvY2FsaG9zdDo4MDAwXC9lbWFpbFwvdmVyaWZ5Iiwicm91dGUiOm51bGx9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX19	1790842033
-pxdnCCCBvqWj6Yg82G6dFm2nm4HbdGi4h0kCSfML	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36	eyJfdG9rZW4iOiJMNWpLeWltUkJ6Vkw3SmZHUFJaMGlaUFZYcUVjYjFXc29CaHBXT2t1IiwiX3ByZXZpb3VzIjp7InVybCI6Imh0dHA6XC9cL2xvY2FsaG9zdDo4MDAwXC9lbWFpbFwvdmVyaWZ5Iiwicm91dGUiOm51bGx9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX19	1790853807
+\.
+
+
+--
+-- Data for Name: skill_aliases; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.skill_aliases (id, skill_id, alias, alias_slug, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -2749,47 +3796,7 @@ pxdnCCCBvqWj6Yg82G6dFm2nm4HbdGi4h0kCSfML	\N	127.0.0.1	Mozilla/5.0 (Windows NT 10
 --
 
 COPY public.skill_categories (id, name, slug, parent_id, created_at, updated_at, icon, "position", description) FROM stdin;
-2	Développement	informatique-developpement	1	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-3	Data & IA	informatique-data-ia	1	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-5	Comptabilité	finance-comptabilite-comptabilite	4	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-6	Marketing	marketing	\N	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-7	Marketing digital	marketing-marketing-digital	6	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-8	RH	rh	\N	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-9	Ressources humaines	rh-ressources-humaines	8	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0	\N
-1	Informatique	informatique	\N	2026-09-10 11:51:35	2026-09-10 12:20:37	💻	0	\N
-10	Développement Web	informatique-developpement-web	1	2026-09-10 12:20:37	2026-09-10 12:20:37	\N	0	\N
-11	Développement Mobile	informatique-developpement-mobile	1	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-12	Bases de données	informatique-bases-de-donnees	1	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2	\N
-13	DevOps & Cloud	informatique-devops-cloud	1	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3	\N
-14	Cybersécurité	informatique-cybersecurite	1	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4	\N
-15	Data & IA	data-ia	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	🤖	1	\N
-16	Data Science	data-ia-data-science	15	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-17	Machine Learning	data-ia-machine-learning	15	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-18	Data Engineering	data-ia-data-engineering	15	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2	\N
-19	Business Intelligence	data-ia-business-intelligence	15	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3	\N
-4	Finance & Comptabilité	finance-comptabilite	\N	2026-09-10 11:51:35	2026-09-10 12:22:06	💰	2	\N
-20	Finance	finance-comptabilite-finance	4	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-21	Contrôle de gestion	finance-comptabilite-controle-de-gestion	4	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2	\N
-22	Marketing & Communication	marketing-communication	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	📢	3	\N
-23	Marketing digital	marketing-communication-marketing-digital	22	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-24	Communication	marketing-communication-communication	22	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-25	Design	marketing-communication-design	22	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2	\N
-26	Ressources Humaines	ressources-humaines	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	👥	4	\N
-27	Recrutement	ressources-humaines-recrutement	26	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-28	Gestion RH	ressources-humaines-gestion-rh	26	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-29	Génie civil & BTP	genie-civil-btp	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	🏗️	5	\N
-30	Conception	genie-civil-btp-conception	29	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-31	Chantier	genie-civil-btp-chantier	29	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-32	Agriculture & Environnement	agriculture-environnement	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	🌱	6	\N
-33	Production agricole	agriculture-environnement-production-agricole	32	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-34	Environnement	agriculture-environnement-environnement	32	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-35	Télécommunications	telecommunications	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	📡	7	\N
-36	Réseaux	telecommunications-reseaux	35	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-37	Gestion de projet	gestion-de-projet	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	📊	8	\N
-38	Méthodologies	gestion-de-projet-methodologies	37	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
-39	Outils	gestion-de-projet-outils	37	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1	\N
-40	Langues	langues	\N	2026-09-10 12:22:06	2026-09-10 12:22:06	🌍	9	\N
-41	Langues étrangères	langues-langues-etrangeres	40	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0	\N
+1	Général	general	\N	2026-11-15 23:20:43	2026-11-15 23:20:43	\N	0	\N
 \.
 
 
@@ -2798,164 +3805,11 @@ COPY public.skill_categories (id, name, slug, parent_id, created_at, updated_at,
 --
 
 COPY public.skills (id, skill_category_id, name, slug, created_at, updated_at, description, "position") FROM stdin;
-8	\N	Java	java	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-17	\N	Git	git	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-18	\N	Communication	communication	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-19	\N	Marketing	marketing	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-20	\N	Gestion de projet	gestion-de-projet	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-21	\N	Design UI/UX	design-ui-ux	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-26	\N	Comptabilité	comptabilite	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-28	\N	Recrutement	recrutement	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-32	\N	Facebook Ads	facebook-ads	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-33	\N	Community Management	community-management	2026-09-08 15:03:48	2026-09-08 15:03:48	\N	0
-34	\N	Intelligence Artificielle	intelligence-artificielle	2026-09-08 12:06:07	2026-09-08 12:06:07	\N	0
-35	\N	assisstante virtuelle	assisstante-virtuelle	2026-09-08 12:09:06	2026-09-08 12:09:06	\N	0
-36	3	Machine Learning	machine-learning	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-37	3	SQL	sql	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-38	5	Comptabilité générale	comptabilite-generale	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-39	5	Audit	audit	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-40	7	Réseaux sociaux	reseaux-sociaux	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-41	7	Content Marketing	content-marketing	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-42	9	Paie	paie	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-43	9	Formation	formation	2026-09-10 11:51:35	2026-09-10 11:51:35	\N	0
-3	10	Laravel	laravel	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-4	10	React	react	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	1
-5	10	Vue.js	vue-js	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	2
-6	10	Node.js	node-js	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	3
-9	10	PHP	php	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	4
-10	10	JavaScript	javascript	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	5
-11	10	TypeScript	typescript	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	6
-45	10	HTML/CSS	htmlcss	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	7
-46	10	Tailwind CSS	tailwind-css	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	8
-47	10	Next.js	nextjs	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	9
-48	11	React Native	react-native	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-49	11	Flutter	flutter	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-50	11	Swift	swift	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-51	11	Kotlin	kotlin	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-52	11	Android	android	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-53	11	iOS	ios	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-12	12	PostgreSQL	postgresql	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-13	12	MySQL	mysql	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	1
-14	12	MongoDB	mongodb	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	2
-54	12	Redis	redis	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-55	12	SQLite	sqlite	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-56	12	Oracle	oracle	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-15	13	Docker	docker	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-57	13	Kubernetes	kubernetes	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-16	13	AWS	aws	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	2
-58	13	Azure	azure	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-59	13	Google Cloud	google-cloud	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-60	13	CI/CD	cicd	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-61	13	Linux	linux	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	6
-62	13	Nginx	nginx	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	7
-63	13	Terraform	terraform	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	8
-64	14	Pentesting	pentesting	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-65	14	Sécurité réseau	securite-reseau	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-66	14	Cryptographie	cryptographie	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-67	14	OWASP	owasp	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-68	14	SOC	soc	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-7	16	Python	python	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-69	16	Pandas	pandas	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-70	16	NumPy	numpy	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-71	16	Jupyter	jupyter	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-72	16	R	r	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-73	16	Statistiques	statistiques	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-74	17	Scikit-learn	scikit-learn	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-75	17	TensorFlow	tensorflow	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-76	17	PyTorch	pytorch	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-77	17	XGBoost	xgboost	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-78	17	NLP	nlp	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-79	17	Computer Vision	computer-vision	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-80	18	ETL	etl	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-81	18	Airflow	airflow	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-82	18	Spark	spark	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-83	18	Kafka	kafka	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-84	18	dbt	dbt	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-85	18	Snowflake	snowflake	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-86	19	Power BI	power-bi	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-27	20	Analyse financière	analyse-financiere	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-30	23	SEO	seo	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-31	23	Google Ads	google-ads	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	5
-29	24	Rédaction	redaction	2026-09-08 15:03:48	2026-09-10 12:22:06	\N	0
-22	41	Anglais	anglais	2026-09-08 15:03:48	2026-09-10 12:22:07	\N	0
-23	41	Français	francais	2026-09-08 15:03:48	2026-09-10 12:22:07	\N	1
-25	41	Espagnol	espagnol	2026-09-08 15:03:48	2026-09-10 12:22:07	\N	2
-24	41	Malagasy	malagasy	2026-09-08 15:03:48	2026-09-10 12:22:07	\N	6
-87	19	Tableau	tableau	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-88	19	Looker	looker	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-89	19	Metabase	metabase	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-90	19	Excel avancé	excel-avance	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-91	5	Comptabilité analytique	comptabilite-analytique	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-92	5	Fiscalité	fiscalite	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-93	5	SYSCOHADA	syscohada	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-94	20	Modélisation financière	modelisation-financiere	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-95	20	Trésorerie	tresorerie	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-96	20	Évaluation	evaluation	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-97	20	M&A	ma	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-98	21	Budget	budget	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-99	21	Reporting	reporting	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-100	21	KPI	kpi	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-101	21	Costing	costing	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-102	21	Prévisions	previsions	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-103	23	SEA	sea	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-104	23	Email Marketing	email-marketing	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-105	24	Relations presse	relations-presse	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-106	24	Événementiel	evenementiel	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-107	24	Branding	branding	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-108	24	Storytelling	storytelling	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-109	25	Figma	figma	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-110	25	Adobe Photoshop	adobe-photoshop	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-111	25	Adobe Illustrator	adobe-illustrator	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-112	25	UI Design	ui-design	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-113	25	UX Design	ux-design	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-114	25	Canva	canva	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-115	27	Sourcing	sourcing	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-116	27	Entretiens	entretiens	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-117	27	Onboarding	onboarding	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-118	27	ATS	ats	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-119	27	LinkedIn Recruiter	linkedin-recruiter	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-120	28	Droit du travail	droit-du-travail	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-121	28	GPEC	gpec	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-122	28	SIRH	sirh	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-123	30	AutoCAD	autocad	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-124	30	Revit	revit	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-125	30	SketchUp	sketchup	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-126	30	BIM	bim	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-127	30	Dessin technique	dessin-technique	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-128	31	Gestion de chantier	gestion-de-chantier	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-129	31	Topographie	topographie	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-130	31	Béton armé	beton-arme	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-131	31	HSE	hse	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-132	31	Planning	planning	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-133	33	Agronomie	agronomie	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-134	33	Irrigation	irrigation	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-135	33	Permaculture	permaculture	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-136	33	Élevage	elevage	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-137	33	Phytosanitaire	phytosanitaire	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-138	34	Étude d'impact	etude-dimpact	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-139	34	Développement durable	developpement-durable	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-140	34	Gestion des déchets	gestion-des-dechets	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-141	34	Énergies renouvelables	energies-renouvelables	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-142	36	TCP/IP	tcpip	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-143	36	Cisco	cisco	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-144	36	Fibre optique	fibre-optique	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-145	36	4G/5G	4g5g	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-146	36	VSAT	vsat	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-147	36	VoIP	voip	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-148	38	Agile	agile	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-149	38	Scrum	scrum	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-150	38	Kanban	kanban	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-151	38	PRINCE2	prince2	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-152	38	PMP	pmp	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-153	38	Lean	lean	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	5
-154	39	Jira	jira	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	0
-155	39	Trello	trello	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	1
-156	39	Notion	notion	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	2
-157	39	Asana	asana	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	3
-158	39	Monday.com	mondaycom	2026-09-10 12:22:06	2026-09-10 12:22:06	\N	4
-159	41	Allemand	allemand	2026-09-10 12:22:07	2026-09-10 12:22:07	\N	3
-160	41	Chinois	chinois	2026-09-10 12:22:07	2026-09-10 12:22:07	\N	4
-161	41	Arabe	arabe	2026-09-10 12:22:07	2026-09-10 12:22:07	\N	5
+1	\N	React, Laravel, PHP, JavaScript, MySQL	react-laravel-php-javascript-mysql	2026-11-15 17:40:05	2026-11-15 17:40:05	\N	100
+2	1	Bonne maitrise de Excel	bonne-maitrise-de-excel	2026-11-15 23:20:43	2026-11-15 23:20:43	\N	0
+3	1	Expert dans le domaine métier	expert-dans-le-domaine-metier	2026-11-15 23:20:43	2026-11-15 23:20:43	\N	0
+4	1	Analyse des donnes	analyse-des-donnes	2026-11-15 23:20:43	2026-11-15 23:20:43	\N	0
+5	1	Bonne compétence anglais	bonne-competence-anglais	2026-11-16 00:22:24	2026-11-16 00:22:24	\N	0
 \.
 
 
@@ -2963,7 +3817,107 @@ COPY public.skills (id, skill_category_id, name, slug, created_at, updated_at, d
 -- Data for Name: universities; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.universities (id, owner_user_id, name, slug, description, country, city, address, latitude, longitude, website, logo_path, is_verified, created_at, updated_at) FROM stdin;
+COPY public.universities (id, owner_user_id, name, slug, description, country, city, address, latitude, longitude, website, logo_path, is_verified, created_at, updated_at, user_id, type, region, phone, contact_email, founded_year, accreditation, size, sector, campus) FROM stdin;
+6	10	ENI	eni	L'École Nationale d'Informatique (ENI) de Fianarantsoa est un établissement public d'enseignement supérieur rattaché à l'Université de Fianarantsoa, reconnu comme la pépinière des élites informaticiennes à Madagascar. Fondée en 1983, l'ENI forme des techniciens supérieurs, des ingénieurs et des chercheurs de haut niveau dans les domaines du génie logiciel, des bases de données, des réseaux, des systèmes d'information et de l'intelligence artificielle. Grâce à une pédagogie orientée vers la pratique, les projets réels et les partenariats étroits avec les entreprises numériques nationales et internationales, ses diplômés affichent un excellent taux d'insertion professionnelle.	\N	antandolo	FIANARANTSOA	\N	\N	\N	\N	f	2026-11-16 21:10:41	2026-11-16 21:10:41	10	public	Tanambao	\N	\N	\N	\N	\N	\N	\N
+7	12	EMIT	emit	L'École de Management et d'Innovation Technologique (EMIT) est un établissement rattaché à l'Université de Fianarantsoa, spécialisé dans la double compétence entre le management, la communication et les technologies numériques. Sa mission est de former des cadres polyvalents, des développeurs et des gestionnaires capables d'accompagner la transformation digitale des organisations. Alliant enseignements théoriques, gestion de projets et stages en entreprise, l'EMIT prépare directement ses étudiants aux réalités du marché de l'emploi et à l'entrepreneuriat.	\N	Fianarantsoa	Andrainjato	\N	\N	https://emit.mg	\N	f	2026-11-17 14:13:21	2026-11-17 14:13:21	12	public	Haute Matsiatra	+261 34 55 222 11	\N	\N	\N	\N	\N	\N
+10	13	Ecole Nationale de l'Informatique	ecole-nationale-de-linformatique	L'École Nationale d'Informatique (ENI) de Fianarantsoa est un établissement public d'enseignement supérieur rattaché à l'Université de Fianarantsoa, reconnu comme la pépinière des élites informaticiennes à Madagascar. Fondée en 1983, l'ENI forme des techniciens supérieurs, des ingénieurs et des chercheurs de haut niveau dans les domaines du génie logiciel, des bases de données, des réseaux, des systèmes d'information et de l'intelligence artificielle. Grâce à une pédagogie orientée vers la pratique, les projets réels et les partenariats étroits avec les entreprises numériques nationales et internationales, ses diplômés affichent un excellent taux d'insertion professionnelle.	Madagascar	Fianrantsoa	Tanambao	\N	\N	\N	universities/logos/1v2UET4Ixx77dnkf2SvZwCB2dhKNYnsysnIeJcHo.png	f	2026-11-18 10:08:58	2026-11-18 10:08:59	13	public	Haute matsiatra	\N	\N	1980	Habilité par MESURPRES	500_2000	Informtique	\N
+\.
+
+
+--
+-- Data for Name: university_conventions; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_conventions (id, university_id, student_id, company_id, job_offer_id, mission_id, title, type, status, start_date, end_date, academic_tutor, company_tutor, document_path, notes, created_by, created_at, updated_at) FROM stdin;
+1	10	2	2	\N	\N	1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois	other	draft	2026-12-30	2027-03-02	\N	\N	\N	Générée automatiquement depuis la ressource « 1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois ».	13	2026-11-20 08:32:11	2026-11-20 08:32:11
+\.
+
+
+--
+-- Data for Name: university_departments; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_departments (id, university_id, name, code, head_name, description, created_at, updated_at) FROM stdin;
+1	10	Section DEVOPS	\N	MR RATOVOLALAINA Hajason	\N	2026-11-18 14:53:35	2026-11-18 14:53:35
+2	10	Intelligence Artificielle	\N	Mdm Sitraka RAKOTOSON	\N	2026-11-18 15:03:09	2026-11-18 15:03:33
+\.
+
+
+--
+-- Data for Name: university_members; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_members (id, university_id, user_id, name, email, role, status, created_at, updated_at) FROM stdin;
+1	10	14	Clémént RAZAKARIVONY	cléement72@gmail.com	teacher	revoked	2026-11-18 15:04:34	2026-11-18 15:06:27
+2	10	15	Ravaka RAJOROSON Manouella	ravakahanta@gmail.com	internship_office	active	2026-11-18 15:07:25	2026-11-18 15:07:25
+\.
+
+
+--
+-- Data for Name: university_opportunities; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_opportunities (id, university_id, company_id, job_offer_id, program_id, title, type, description, deadline, status, created_by, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: university_partnerships; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_partnerships (id, university_id, company_id, status, initiated_by, message, notes, started_at, ended_at, created_at, updated_at) FROM stdin;
+1	10	2	active	company	\N	\N	2026-11-20 08:32:11	\N	2026-11-20 08:32:11	2026-11-20 08:32:11
+\.
+
+
+--
+-- Data for Name: university_programs; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_programs (id, university_id, department_id, name, level, duration_years, description, skills, created_at, updated_at) FROM stdin;
+1	10	1	Informatique générale	licence	3	\N	[]	2026-11-18 14:45:04	2026-11-18 15:02:35
+2	10	2	Génie logiciel et base de données	master	4	Etude supérieur pour l'obtention  du diplome d'ingénieur en Informatique	[]	2026-11-18 14:52:58	2026-11-18 15:03:10
+\.
+
+
+--
+-- Data for Name: university_resource_interests; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_resource_interests (id, offer_id, company_id, message, start_date, status, responded_at, created_at, updated_at) FROM stdin;
+1	3	2	test	2026-11-25	pending	\N	2026-11-19 11:45:36	2026-11-19 11:45:36
+2	4	2	Nous sommes intéréssés par ce profil de jeune talent,veuillez répondre au plus vite	2026-12-30	accepted	2026-11-20 08:32:11	2026-11-20 08:25:59	2026-11-20 08:32:11
+\.
+
+
+--
+-- Data for Name: university_resource_offer_students; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_resource_offer_students (id, offer_id, student_id, created_at, updated_at) FROM stdin;
+1	3	1	\N	\N
+2	4	2	\N	\N
+\.
+
+
+--
+-- Data for Name: university_resource_offers; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_resource_offers (id, university_id, title, type, description, skills, available_from, duration_months, deadline, target_company_id, resource_request_id, status, created_by, created_at, updated_at) FROM stdin;
+3	10	1 étudiant en Informatique générale (L3), stage de 3 mois	stage	1 étudiant est proposé aux entreprises : Informatique générale (L3). Disponible à partir du 30 décembre 2026 pour un stage de 3 mois. Son portfolio est joint à cette proposition. Tous les profils ont été vérifiés par l'établissement.	["Laravel","react native","php"]	2026-12-30	3	2026-11-30	\N	\N	published	13	2026-11-18 16:07:11	2026-11-18 16:07:11
+2	10	1 étudiant en Informatique générale (L3), stage de 3 mois	stage	1 étudiant est proposé aux entreprises : Informatique générale (L3). Disponible à partir du 30 décembre 2026 pour un stage de 3 mois. Son portfolio est joint à cette proposition. Tous les profils ont été vérifiés par l'établissement.	["Laravel","react native","php"]	2026-12-30	3	2026-11-30	\N	\N	closed	13	2026-11-18 16:04:19	2026-11-19 11:09:02
+4	10	1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois	mission	1 étudiant est proposé aux entreprises : Génie logiciel et base de données (L3). Disponible à partir du 30 décembre 2026 pour une mission de 2 mois. Son portfolio est joint à cette proposition. Tous les profils ont été vérifiés par l'établissement.	["francais"]	2026-12-30	2	2026-12-05	\N	\N	filled	13	2026-11-20 08:22:10	2026-11-20 08:32:11
+\.
+
+
+--
+-- Data for Name: university_students; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.university_students (id, university_id, user_id, program_id, student_number, full_name, email, level, academic_year, graduation_year, verification_status, verified_at, verified_by, verification_note, origin, placement_status, placement_company_id, placement_company_name, placement_title, placement_start, created_at, updated_at) FROM stdin;
+1	10	4	1	\N	Lucas Rakoto	lucas@gmail.com	L3	2026-2027	\N	verified	2026-11-18 14:45:04	13	\N	university	searching	\N	\N	\N	\N	2026-11-18 14:45:04	2026-11-18 14:45:04
+2	10	16	2	\N	Nyavo Ramanandriantsoa	nyavoramanandriantsoa@gmail.com	L3	2026-2027	\N	verified	2026-11-20 08:05:44	13	\N	university	internship	2	TotalEnergies	1 étudiant en Génie logiciel et base de données (L3), mission de 2 mois	2026-12-30	2026-11-20 08:05:45	2026-11-20 08:32:11
 \.
 
 
@@ -2971,14 +3925,23 @@ COPY public.universities (id, owner_user_id, name, slug, description, country, c
 -- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.users (id, name, email, email_verified_at, password, remember_token, created_at, updated_at, role, phone, avatar_path, status, deleted_at, first_name, last_name, country, theme_preference, font_size, high_contrast, reduce_motion) FROM stdin;
-7	RAN Consulting and Agency	ainaannick3@gmail.com	\N	$2y$12$UG/3/Ts.gjRvdqDmCMQhXuKOLTykkR.mUMD8CAPacx9aT2Dgea/6.	\N	2026-10-01 08:27:52	2026-10-01 08:27:52	company	\N	\N	active	\N	\N	\N	\N	dark	normal	f	f
-6	TechCorp	techcorp@test.com	2026-10-01 07:16:16	$2y$12$lsSgpoERYolT.evlIrSFeuD.f1PP0LGlBF1tL.IqfMkttz47D4YKa	\N	2026-09-10 20:02:23	2026-10-01 12:57:55	company	\N	\N	active	\N	\N	\N	\N	light	normal	f	f
-2	Holie Hello	Cookiemix@gmail.com	2026-10-01 07:16:16	$2y$12$8cBZvfrzkJr.F8D16Yh7le3G0u6KRzGuwnvjyacwE7mQdi1JMJkp6	\N	2026-09-07 14:04:36	2026-10-01 07:16:16	company	\N	\N	active	\N	\N	\N	\N	dark	normal	f	f
-3	Admin TalentShare	admin@talentshare.mg	2026-10-01 07:16:16	$2y$12$Wm2kfXtVJsUeYleO8AD0qepRcSAYGEl0qQiEQD3UmK/w4YtSD7AkK	\N	2026-09-07 19:15:07	2026-10-01 07:16:16	admin	\N	\N	active	\N	\N	\N	\N	dark	normal	f	f
-4	Test P0-3	testp03@talentshare.mg	2026-10-01 07:16:16	$2y$12$cbOw6wiCMypcSYeyC.cS2umr9pTVm0S0IUR.TlVCkZahR1cVTN242	\N	2026-09-08 08:10:23	2026-10-01 07:16:16	employee	\N	\N	active	\N	\N	\N	\N	dark	normal	f	f
-5	Nyavoramanandriantsoa	nyavoramanandriantsoa@gmail.com	2026-10-01 07:16:16	$2y$12$M.ol7s4ju4kGKQ2ueHhaw.f0VvxXeR/IrOA98yHcqy/yEIA/XZvJG	\N	2026-09-08 08:22:04	2026-10-01 07:16:16	employee	\N	\N	active	\N	\N	\N	\N	dark	normal	f	f
-1	Lovaniaina Candy Aina	candylovaniaina@gmail.com	2026-10-01 07:16:16	$2y$12$YFNX1bG4ZV9.G1UN8ebpoeufXOBMaDWbKhDdvG5K1yInGTK5zKzR2	\N	2026-09-07 14:01:28	2026-10-01 07:16:16	employee	0344682429	\N	active	\N	Lovaniaina	Candy Aina	Maurice	dark	small	t	f
+COPY public.users (id, name, email, email_verified_at, password, remember_token, created_at, updated_at, role, phone, avatar_path, status, deleted_at, first_name, last_name, country, theme_preference, font_size, high_contrast, reduce_motion, provider, provider_id, last_login_at, resource_requests_last_seen_at, proposals_last_seen_at) FROM stdin;
+1	Apple	mediahelp@gmail.com	\N	$2y$12$lRjlMAmivz2jqTbdipxGku9c83z.HCfpmJUpoNIGfjj4AhrnDsIPe	\N	2026-11-15 14:15:54	2026-11-17 09:48:34	company	\N	\N	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	2026-11-15 17:19:18	\N	2026-11-15 23:08:05
+4	Lucas Rakoto	lucas@gmail.com	\N	$2y$12$QeRAy7nYYsyiKhVh1rrH0O3lu7dbQ/0O2QP1q369VfeSgpY1rcgoa	\N	2026-11-15 14:40:32	2026-11-17 09:48:35	student	\N	avatars/ptioPJfkRNxvuPnlKsm5ROzFthWHAbsE0ffwDfvr.jpg	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	2026-11-15 16:01:23	2026-11-15 16:01:23	2026-11-15 16:45:19
+5	Diary Rasoanaivo	diary@gmail.com	\N	$2y$12$g7/2x0jMtkMGXPYCyVfo2OaQzI9BcwZ/alYqiZEvOear1ZC0XXrxW	\N	2026-11-15 14:57:54	2026-11-17 09:48:35	student	\N	avatars/DXSHC2HKyJemKeneRrwajDeIC7RF55xlWSWZVN3U.jpg	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	2026-11-15 23:02:13	2026-11-15 23:02:14	2026-11-16 08:38:55
+6	Marc Andriamanantsoa	marc@gmail.com	\N	$2y$12$lhBywrBzQHVrnKoWvK8YSOLMlrMUV0M0pH0QGxLqIFGhcdaO5n7YW	\N	2026-11-15 15:06:31	2026-11-17 09:48:35	employee	\N	avatars/TWILaNYZvW5h32ADWl0yaYs5wkomdbEt9fBzx3R2.png	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	2026-11-16 22:54:29	2026-11-16 22:54:29	2026-11-15 17:32:42
+10	Ecole Nationale de l'Informatique	eni@gmail.com	\N	$2y$12$u10KnmwTgghycQ3jnv1rYOFY46A1JXsBgAA716TjhNtarWqQ8QBJG	\N	2026-11-16 15:42:25	2026-11-17 15:27:53	university	\N	\N	active	2026-11-17 15:27:53	\N	\N	\N	light	normal	f	f	\N	\N	\N	2026-11-16 22:53:38	\N
+7	Lovaniaina Candy	candylovaniaina@gmail.com	\N	$2y$12$hD0hFmcWM4W0EQvIiz0TMe3iAOp2tbxcK0gjQhiId2h1T9svnJ85S	\N	2026-11-15 22:28:27	2026-11-17 09:53:33	student	\N	avatars/drCSgTpahbV8uXtgJy6dpZKsc2AZMXmfoLj7GhAx.png	active	\N	\N	\N	\N	light	normal	f	f	google	114941913840609305737	2026-11-17 09:53:32	2026-11-17 09:53:33	2026-11-17 09:51:16
+3	Air France-KLM	Air@gmail.com	\N	$2y$12$EyGn0O1PV6BB5vCYqWzI1uG8Fe49gk9Tv1ps0hf/UW7T.Y.vZWB8m	\N	2026-11-15 14:33:40	2026-11-18 09:18:51	company	\N	\N	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	\N	\N	2026-11-18 09:18:51
+8	Miariniaina Anthony Naivoson Rakotondrasoa	miariniainaanthony2713@gmail.com	\N	$2y$12$hD0hFmcWM4W0EQvIiz0TMe3iAOp2tbxcK0gjQhiId2h1T9svnJ85S	\N	2026-11-15 22:36:16	2026-11-17 00:43:04	student	\N	avatars/QSmAVvQ3fvvanWO5gqtTrKvRa7JRg5kgoHjVxd93.png	active	\N	\N	\N	\N	light	normal	f	f	google	117529956713209703960	2026-11-15 22:50:50	2026-11-15 22:50:50	2026-11-15 22:42:39
+2	TotalEnergies	TotalEnergies@gmail.com	\N	$2y$12$wwAnfW8eML3yreGISjFuDeZ/qvAOq7Ws0mo4mkmHIfTIiNygA5DLa	\N	2026-11-15 14:27:26	2026-11-20 07:58:38	company	\N	\N	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	2026-11-15 16:31:55	\N	2026-11-20 07:58:38
+9	RAKOTOARIMANANA Harena Mariella	harena24@gmail.com	\N	$2y$12$b53mOjOv//foal0PsUbWfOZDmz8yER.KsOD0DFwEG50/da6IaJDPK	\N	2026-11-15 23:37:49	2026-11-17 09:48:36	employee	\N	employees/photos/x3rDXJDijLJmshNqp0HZ18InPcT5s267GGJLPklH.png	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	\N	\N	\N
+11	test	test@gmail.com	\N	$2y$12$MzAReZ6xc0opJ7.lL49Tr.7/gq350i7A0cZ7x5XS3Lvok9VJflxQu	\N	2026-11-17 09:52:09	2026-11-17 10:27:40	student	\N	\N	active	2026-11-17 10:27:40	\N	\N	\N	light	normal	f	f	\N	\N	2026-11-17 09:52:38	2026-11-17 09:52:39	2026-11-17 10:26:32
+12	EMIT fianarantsoa	emitmlay@gmail.com	\N	$2y$12$zuR/9CCojK7aAo3SPxF0UeaGDVn.KKpvQMrpzTFYglDApkttJO1q2	\N	2026-11-17 10:29:33	2026-11-17 15:27:53	university	\N	\N	active	2026-11-17 15:27:53	\N	\N	\N	light	normal	f	f	\N	\N	\N	\N	\N
+13	Ecole Nationale de l'Informatique	eni1@gmail.com	\N	$2y$12$DTCg9K91e2X0AgCu84tVYugEEAg4HyBcJKaWSW9cohTI/mKQIoVse	\N	2026-11-17 21:27:34	2026-11-17 21:27:34	university	\N	\N	active	\N	\N	\N	\N	dark	normal	f	f	\N	\N	\N	\N	\N
+14	Clémént RAZAKARIVONY	cléement72@gmail.com	2026-11-18 15:04:33	$2y$12$Q6kP5xD.W/.SqWX0VAh19u875TDLuRnSRoB9Xg3dOpMSkHCu..cfe	\N	2026-11-18 15:04:33	2026-11-18 15:04:33	university	\N	\N	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	\N	\N	\N
+15	Ravaka RAJOROSON Manouella	ravakahanta@gmail.com	2026-11-18 15:07:24	$2y$12$TnCuE7M0mUHJjOnyZzViPuabgDsayoan.o8Pq7J1ED7eGepw8POWG	\N	2026-11-18 15:07:24	2026-11-18 15:07:24	university	\N	\N	active	\N	\N	\N	\N	light	normal	f	f	\N	\N	\N	\N	\N
+16	Nyavo Ramanandriantsoa	nyavoramanandriantsoa@gmail.com	\N	$2y$12$dfoZ..06CFlkulSCf3yTsuWT8zhIv7NLF8d7zpLTvBAuEOzAu0B9m	\N	2026-11-20 08:02:44	2026-11-20 09:55:34	student	\N	\N	active	\N	\N	\N	\N	light	normal	f	f	google	116591581136134221547	2026-11-20 09:55:33	2026-11-20 09:55:34	\N
 \.
 
 
@@ -2987,7 +3950,7 @@ COPY public.users (id, name, email, email_verified_at, password, remember_token,
 --
 
 COPY public.verification_requests (id, verifiable_type, verifiable_id, requested_by, reviewed_by, document_path, status, review_note, created_at, updated_at, deleted_at) FROM stdin;
-1	App\\Models\\Company	1	2	3	\N	approved	\N	2026-09-07 14:36:38	2026-09-07 19:26:04	\N
+1	App\\Models\\Company	1	1	\N	\N	pending	\N	2026-11-15 14:22:04	2026-11-15 14:22:04	\N
 \.
 
 
@@ -2995,21 +3958,21 @@ COPY public.verification_requests (id, verifiable_type, verifiable_id, requested
 -- Name: applications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.applications_id_seq', 4, true);
+SELECT pg_catalog.setval('public.applications_id_seq', 3, true);
 
 
 --
 -- Name: availability_windows_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.availability_windows_id_seq', 2, true);
+SELECT pg_catalog.setval('public.availability_windows_id_seq', 1, false);
 
 
 --
 -- Name: certifications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.certifications_id_seq', 4, true);
+SELECT pg_catalog.setval('public.certifications_id_seq', 1, true);
 
 
 --
@@ -3023,63 +3986,63 @@ SELECT pg_catalog.setval('public.companies_id_seq', 3, true);
 -- Name: company_members_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.company_members_id_seq', 5, true);
+SELECT pg_catalog.setval('public.company_members_id_seq', 8, true);
 
 
 --
 -- Name: conversation_participants_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.conversation_participants_id_seq', 9, true);
+SELECT pg_catalog.setval('public.conversation_participants_id_seq', 11, true);
 
 
 --
 -- Name: conversations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.conversations_id_seq', 4, true);
+SELECT pg_catalog.setval('public.conversations_id_seq', 5, true);
 
 
 --
 -- Name: document_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.document_history_id_seq', 3, true);
+SELECT pg_catalog.setval('public.document_history_id_seq', 8, true);
 
 
 --
 -- Name: document_versions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.document_versions_id_seq', 1, true);
+SELECT pg_catalog.setval('public.document_versions_id_seq', 8, true);
 
 
 --
 -- Name: documents_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.documents_id_seq', 4, true);
+SELECT pg_catalog.setval('public.documents_id_seq', 10, true);
 
 
 --
 -- Name: educations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.educations_id_seq', 5, true);
+SELECT pg_catalog.setval('public.educations_id_seq', 4, true);
 
 
 --
 -- Name: employees_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.employees_id_seq', 3, true);
+SELECT pg_catalog.setval('public.employees_id_seq', 13, true);
 
 
 --
 -- Name: experiences_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.experiences_id_seq', 3, true);
+SELECT pg_catalog.setval('public.experiences_id_seq', 2, true);
 
 
 --
@@ -3100,7 +4063,7 @@ SELECT pg_catalog.setval('public.job_offer_skill_id_seq', 1, false);
 -- Name: job_offers_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.job_offers_id_seq', 3, true);
+SELECT pg_catalog.setval('public.job_offers_id_seq', 5, true);
 
 
 --
@@ -3114,7 +4077,7 @@ SELECT pg_catalog.setval('public.jobs_id_seq', 1, false);
 -- Name: languages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.languages_id_seq', 5, true);
+SELECT pg_catalog.setval('public.languages_id_seq', 2, true);
 
 
 --
@@ -3135,35 +4098,49 @@ SELECT pg_catalog.setval('public.match_weights_id_seq', 1, false);
 -- Name: messages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.messages_id_seq', 9, true);
+SELECT pg_catalog.setval('public.messages_id_seq', 7, true);
 
 
 --
 -- Name: migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.migrations_id_seq', 79, true);
+SELECT pg_catalog.setval('public.migrations_id_seq', 114, true);
 
 
 --
 -- Name: missions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.missions_id_seq', 7, true);
+SELECT pg_catalog.setval('public.missions_id_seq', 8, true);
 
 
 --
 -- Name: notifications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.notifications_id_seq', 29, true);
+SELECT pg_catalog.setval('public.notifications_id_seq', 73, true);
+
+
+--
+-- Name: offer_comments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.offer_comments_id_seq', 1, false);
+
+
+--
+-- Name: offer_likes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.offer_likes_id_seq', 4, true);
 
 
 --
 -- Name: personal_access_tokens_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.personal_access_tokens_id_seq', 87, true);
+SELECT pg_catalog.setval('public.personal_access_tokens_id_seq', 77, true);
 
 
 --
@@ -3177,35 +4154,42 @@ SELECT pg_catalog.setval('public.portfolio_projects_id_seq', 2, true);
 -- Name: portfolios_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.portfolios_id_seq', 2, true);
+SELECT pg_catalog.setval('public.portfolios_id_seq', 6, true);
 
 
 --
 -- Name: professional_profiles_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.professional_profiles_id_seq', 4, true);
+SELECT pg_catalog.setval('public.professional_profiles_id_seq', 16, true);
 
 
 --
 -- Name: profile_skills_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.profile_skills_id_seq', 10, true);
+SELECT pg_catalog.setval('public.profile_skills_id_seq', 1, false);
 
 
 --
 -- Name: proposals_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.proposals_id_seq', 7, true);
+SELECT pg_catalog.setval('public.proposals_id_seq', 5, true);
 
 
 --
 -- Name: ratings_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.ratings_id_seq', 1, false);
+SELECT pg_catalog.setval('public.ratings_id_seq', 2, true);
+
+
+--
+-- Name: resource_offer_waitlists_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.resource_offer_waitlists_id_seq', 1, true);
 
 
 --
@@ -3216,17 +4200,38 @@ SELECT pg_catalog.setval('public.resource_offers_id_seq', 2, true);
 
 
 --
+-- Name: resource_request_comments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.resource_request_comments_id_seq', 1, false);
+
+
+--
+-- Name: resource_request_likes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.resource_request_likes_id_seq', 8, true);
+
+
+--
 -- Name: resource_request_skill_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.resource_request_skill_id_seq', 6, true);
+SELECT pg_catalog.setval('public.resource_request_skill_id_seq', 1, true);
+
+
+--
+-- Name: resource_request_views_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.resource_request_views_id_seq', 3, true);
 
 
 --
 -- Name: resource_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.resource_requests_id_seq', 3, true);
+SELECT pg_catalog.setval('public.resource_requests_id_seq', 1, true);
 
 
 --
@@ -3237,31 +4242,108 @@ SELECT pg_catalog.setval('public.saved_searches_id_seq', 1, false);
 
 
 --
+-- Name: skill_aliases_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.skill_aliases_id_seq', 1, false);
+
+
+--
 -- Name: skill_categories_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.skill_categories_id_seq', 41, true);
+SELECT pg_catalog.setval('public.skill_categories_id_seq', 1, true);
 
 
 --
 -- Name: skills_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.skills_id_seq', 161, true);
+SELECT pg_catalog.setval('public.skills_id_seq', 5, true);
 
 
 --
 -- Name: universities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.universities_id_seq', 1, false);
+SELECT pg_catalog.setval('public.universities_id_seq', 10, true);
+
+
+--
+-- Name: university_conventions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_conventions_id_seq', 1, true);
+
+
+--
+-- Name: university_departments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_departments_id_seq', 2, true);
+
+
+--
+-- Name: university_members_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_members_id_seq', 2, true);
+
+
+--
+-- Name: university_opportunities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_opportunities_id_seq', 1, false);
+
+
+--
+-- Name: university_partnerships_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_partnerships_id_seq', 1, true);
+
+
+--
+-- Name: university_programs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_programs_id_seq', 2, true);
+
+
+--
+-- Name: university_resource_interests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_resource_interests_id_seq', 2, true);
+
+
+--
+-- Name: university_resource_offer_students_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_resource_offer_students_id_seq', 2, true);
+
+
+--
+-- Name: university_resource_offers_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_resource_offers_id_seq', 4, true);
+
+
+--
+-- Name: university_students_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.university_students_id_seq', 2, true);
 
 
 --
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 7, true);
+SELECT pg_catalog.setval('public.users_id_seq', 16, true);
 
 
 --
@@ -3528,6 +4610,14 @@ ALTER TABLE ONLY public.match_weights
 
 
 --
+-- Name: match_weights match_weights_user_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.match_weights
+    ADD CONSTRAINT match_weights_user_id_unique UNIQUE (user_id);
+
+
+--
 -- Name: messages messages_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -3565,6 +4655,30 @@ ALTER TABLE ONLY public.missions
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: offer_comments offer_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_comments
+    ADD CONSTRAINT offer_comments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: offer_likes offer_likes_job_offer_id_user_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_likes
+    ADD CONSTRAINT offer_likes_job_offer_id_user_id_unique UNIQUE (job_offer_id, user_id);
+
+
+--
+-- Name: offer_likes offer_likes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_likes
+    ADD CONSTRAINT offer_likes_pkey PRIMARY KEY (id);
 
 
 --
@@ -3696,11 +4810,51 @@ ALTER TABLE ONLY public.resource_offer_skill
 
 
 --
+-- Name: resource_offer_waitlists resource_offer_waitlists_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_offer_waitlists
+    ADD CONSTRAINT resource_offer_waitlists_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: resource_offer_waitlists resource_offer_waitlists_resource_offer_id_company_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_offer_waitlists
+    ADD CONSTRAINT resource_offer_waitlists_resource_offer_id_company_id_unique UNIQUE (resource_offer_id, company_id);
+
+
+--
 -- Name: resource_offers resource_offers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.resource_offers
     ADD CONSTRAINT resource_offers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: resource_request_comments resource_request_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_comments
+    ADD CONSTRAINT resource_request_comments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: resource_request_likes resource_request_likes_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_likes
+    ADD CONSTRAINT resource_request_likes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: resource_request_likes resource_request_likes_resource_request_id_user_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_likes
+    ADD CONSTRAINT resource_request_likes_resource_request_id_user_id_unique UNIQUE (resource_request_id, user_id);
 
 
 --
@@ -3717,6 +4871,22 @@ ALTER TABLE ONLY public.resource_request_skill
 
 ALTER TABLE ONLY public.resource_request_skill
     ADD CONSTRAINT resource_request_skill_resource_request_id_skill_id_unique UNIQUE (resource_request_id, skill_id);
+
+
+--
+-- Name: resource_request_views resource_request_views_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_views
+    ADD CONSTRAINT resource_request_views_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: resource_request_views resource_request_views_resource_request_id_user_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_views
+    ADD CONSTRAINT resource_request_views_resource_request_id_user_id_unique UNIQUE (resource_request_id, user_id);
 
 
 --
@@ -3741,6 +4911,14 @@ ALTER TABLE ONLY public.saved_searches
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: skill_aliases skill_aliases_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.skill_aliases
+    ADD CONSTRAINT skill_aliases_pkey PRIMARY KEY (id);
 
 
 --
@@ -3797,6 +4975,110 @@ ALTER TABLE ONLY public.universities
 
 ALTER TABLE ONLY public.universities
     ADD CONSTRAINT universities_slug_unique UNIQUE (slug);
+
+
+--
+-- Name: university_conventions university_conventions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_conventions
+    ADD CONSTRAINT university_conventions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_departments university_departments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_departments
+    ADD CONSTRAINT university_departments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_members university_members_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_members
+    ADD CONSTRAINT university_members_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_members university_members_university_id_email_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_members
+    ADD CONSTRAINT university_members_university_id_email_unique UNIQUE (university_id, email);
+
+
+--
+-- Name: university_opportunities university_opportunities_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_opportunities
+    ADD CONSTRAINT university_opportunities_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_partnerships university_partnerships_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_partnerships
+    ADD CONSTRAINT university_partnerships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_partnerships university_partnerships_university_id_company_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_partnerships
+    ADD CONSTRAINT university_partnerships_university_id_company_id_unique UNIQUE (university_id, company_id);
+
+
+--
+-- Name: university_programs university_programs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_programs
+    ADD CONSTRAINT university_programs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_resource_interests university_resource_interests_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_interests
+    ADD CONSTRAINT university_resource_interests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_resource_offer_students university_resource_offer_students_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offer_students
+    ADD CONSTRAINT university_resource_offer_students_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_resource_offers university_resource_offers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offers
+    ADD CONSTRAINT university_resource_offers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_students university_students_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: university_students university_students_university_id_user_id_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_university_id_user_id_unique UNIQUE (university_id, user_id);
 
 
 --
@@ -3964,6 +5246,20 @@ CREATE INDEX jobs_queue_index ON public.jobs USING btree (queue);
 
 
 --
+-- Name: match_interactions_target_type_target_id_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX match_interactions_target_type_target_id_index ON public.match_interactions USING btree (target_type, target_id);
+
+
+--
+-- Name: match_interactions_user_id_action_created_at_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX match_interactions_user_id_action_created_at_index ON public.match_interactions USING btree (user_id, action, created_at);
+
+
+--
 -- Name: messages_conversation_id_index; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -4041,6 +5337,13 @@ CREATE INDEX proposals_to_company_id_index ON public.proposals USING btree (to_c
 
 
 --
+-- Name: resource_offer_waitlists_status_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX resource_offer_waitlists_status_index ON public.resource_offer_waitlists USING btree (status);
+
+
+--
 -- Name: resource_offers_country_city_index; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -4059,6 +5362,13 @@ CREATE INDEX resource_offers_start_at_end_at_index ON public.resource_offers USI
 --
 
 CREATE INDEX resource_offers_status_visibility_index ON public.resource_offers USING btree (status, visibility);
+
+
+--
+-- Name: resource_requests_author_type_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX resource_requests_author_type_index ON public.resource_requests USING btree (author_type);
 
 
 --
@@ -4090,6 +5400,13 @@ CREATE INDEX resource_requests_urgency_index ON public.resource_requests USING b
 
 
 --
+-- Name: saved_searches_user_id_created_at_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX saved_searches_user_id_created_at_index ON public.saved_searches USING btree (user_id, created_at);
+
+
+--
 -- Name: sessions_last_activity_index; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -4104,10 +5421,31 @@ CREATE INDEX sessions_user_id_index ON public.sessions USING btree (user_id);
 
 
 --
+-- Name: skill_aliases_alias_slug_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX skill_aliases_alias_slug_index ON public.skill_aliases USING btree (alias_slug);
+
+
+--
 -- Name: universities_owner_user_id_index; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX universities_owner_user_id_index ON public.universities USING btree (owner_user_id);
+
+
+--
+-- Name: university_students_university_id_verification_status_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX university_students_university_id_verification_status_index ON public.university_students USING btree (university_id, verification_status);
+
+
+--
+-- Name: users_provider_provider_id_index; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX users_provider_provider_id_index ON public.users USING btree (provider, provider_id);
 
 
 --
@@ -4325,6 +5663,22 @@ ALTER TABLE ONLY public.languages
 
 
 --
+-- Name: match_interactions match_interactions_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.match_interactions
+    ADD CONSTRAINT match_interactions_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: match_weights match_weights_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.match_weights
+    ADD CONSTRAINT match_weights_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: messages messages_conversation_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -4338,6 +5692,14 @@ ALTER TABLE ONLY public.messages
 
 ALTER TABLE ONLY public.messages
     ADD CONSTRAINT messages_sender_id_foreign FOREIGN KEY (sender_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: missions missions_job_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.missions
+    ADD CONSTRAINT missions_job_offer_id_foreign FOREIGN KEY (job_offer_id) REFERENCES public.job_offers(id) ON DELETE SET NULL;
 
 
 --
@@ -4377,7 +5739,7 @@ ALTER TABLE ONLY public.missions
 --
 
 ALTER TABLE ONLY public.missions
-    ADD CONSTRAINT missions_supplying_company_id_foreign FOREIGN KEY (supplying_company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+    ADD CONSTRAINT missions_supplying_company_id_foreign FOREIGN KEY (supplying_company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
 
 
 --
@@ -4386,6 +5748,38 @@ ALTER TABLE ONLY public.missions
 
 ALTER TABLE ONLY public.notifications
     ADD CONSTRAINT notifications_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: offer_comments offer_comments_job_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_comments
+    ADD CONSTRAINT offer_comments_job_offer_id_foreign FOREIGN KEY (job_offer_id) REFERENCES public.job_offers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: offer_comments offer_comments_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_comments
+    ADD CONSTRAINT offer_comments_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: offer_likes offer_likes_job_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_likes
+    ADD CONSTRAINT offer_likes_job_offer_id_foreign FOREIGN KEY (job_offer_id) REFERENCES public.job_offers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: offer_likes offer_likes_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.offer_likes
+    ADD CONSTRAINT offer_likes_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -4429,6 +5823,14 @@ ALTER TABLE ONLY public.profile_skills
 
 
 --
+-- Name: proposals proposals_job_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.proposals
+    ADD CONSTRAINT proposals_job_offer_id_foreign FOREIGN KEY (job_offer_id) REFERENCES public.job_offers(id) ON DELETE SET NULL;
+
+
+--
 -- Name: proposals proposals_professional_profile_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -4441,7 +5843,7 @@ ALTER TABLE ONLY public.proposals
 --
 
 ALTER TABLE ONLY public.proposals
-    ADD CONSTRAINT proposals_proposed_by_company_id_foreign FOREIGN KEY (proposed_by_company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+    ADD CONSTRAINT proposals_proposed_by_company_id_foreign FOREIGN KEY (proposed_by_company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
 
 
 --
@@ -4501,6 +5903,30 @@ ALTER TABLE ONLY public.resource_offer_skill
 
 
 --
+-- Name: resource_offer_waitlists resource_offer_waitlists_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_offer_waitlists
+    ADD CONSTRAINT resource_offer_waitlists_company_id_foreign FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_offer_waitlists resource_offer_waitlists_resource_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_offer_waitlists
+    ADD CONSTRAINT resource_offer_waitlists_resource_offer_id_foreign FOREIGN KEY (resource_offer_id) REFERENCES public.resource_offers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_offer_waitlists resource_offer_waitlists_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_offer_waitlists
+    ADD CONSTRAINT resource_offer_waitlists_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: resource_offers resource_offers_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -4514,6 +5940,38 @@ ALTER TABLE ONLY public.resource_offers
 
 ALTER TABLE ONLY public.resource_offers
     ADD CONSTRAINT resource_offers_professional_profile_id_foreign FOREIGN KEY (professional_profile_id) REFERENCES public.professional_profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_request_comments resource_request_comments_resource_request_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_comments
+    ADD CONSTRAINT resource_request_comments_resource_request_id_foreign FOREIGN KEY (resource_request_id) REFERENCES public.resource_requests(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_request_comments resource_request_comments_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_comments
+    ADD CONSTRAINT resource_request_comments_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_request_likes resource_request_likes_resource_request_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_likes
+    ADD CONSTRAINT resource_request_likes_resource_request_id_foreign FOREIGN KEY (resource_request_id) REFERENCES public.resource_requests(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_request_likes resource_request_likes_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_likes
+    ADD CONSTRAINT resource_request_likes_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -4533,6 +5991,22 @@ ALTER TABLE ONLY public.resource_request_skill
 
 
 --
+-- Name: resource_request_views resource_request_views_resource_request_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_views
+    ADD CONSTRAINT resource_request_views_resource_request_id_foreign FOREIGN KEY (resource_request_id) REFERENCES public.resource_requests(id) ON DELETE CASCADE;
+
+
+--
+-- Name: resource_request_views resource_request_views_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.resource_request_views
+    ADD CONSTRAINT resource_request_views_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: resource_requests resource_requests_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -4546,6 +6020,30 @@ ALTER TABLE ONLY public.resource_requests
 
 ALTER TABLE ONLY public.resource_requests
     ADD CONSTRAINT resource_requests_created_by_foreign FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: saved_searches saved_searches_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.saved_searches
+    ADD CONSTRAINT saved_searches_company_id_foreign FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
+
+
+--
+-- Name: saved_searches saved_searches_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.saved_searches
+    ADD CONSTRAINT saved_searches_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: skill_aliases skill_aliases_skill_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.skill_aliases
+    ADD CONSTRAINT skill_aliases_skill_id_foreign FOREIGN KEY (skill_id) REFERENCES public.skills(id) ON DELETE CASCADE;
 
 
 --
@@ -4573,6 +6071,230 @@ ALTER TABLE ONLY public.universities
 
 
 --
+-- Name: universities universities_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.universities
+    ADD CONSTRAINT universities_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_conventions university_conventions_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_conventions
+    ADD CONSTRAINT university_conventions_company_id_foreign FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_conventions university_conventions_created_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_conventions
+    ADD CONSTRAINT university_conventions_created_by_foreign FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_conventions university_conventions_student_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_conventions
+    ADD CONSTRAINT university_conventions_student_id_foreign FOREIGN KEY (student_id) REFERENCES public.university_students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_conventions university_conventions_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_conventions
+    ADD CONSTRAINT university_conventions_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_departments university_departments_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_departments
+    ADD CONSTRAINT university_departments_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_members university_members_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_members
+    ADD CONSTRAINT university_members_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_members university_members_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_members
+    ADD CONSTRAINT university_members_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_opportunities university_opportunities_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_opportunities
+    ADD CONSTRAINT university_opportunities_company_id_foreign FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_opportunities university_opportunities_created_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_opportunities
+    ADD CONSTRAINT university_opportunities_created_by_foreign FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_opportunities university_opportunities_program_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_opportunities
+    ADD CONSTRAINT university_opportunities_program_id_foreign FOREIGN KEY (program_id) REFERENCES public.university_programs(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_opportunities university_opportunities_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_opportunities
+    ADD CONSTRAINT university_opportunities_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_partnerships university_partnerships_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_partnerships
+    ADD CONSTRAINT university_partnerships_company_id_foreign FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_partnerships university_partnerships_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_partnerships
+    ADD CONSTRAINT university_partnerships_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_programs university_programs_department_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_programs
+    ADD CONSTRAINT university_programs_department_id_foreign FOREIGN KEY (department_id) REFERENCES public.university_departments(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_programs university_programs_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_programs
+    ADD CONSTRAINT university_programs_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_resource_interests university_resource_interests_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_interests
+    ADD CONSTRAINT university_resource_interests_company_id_foreign FOREIGN KEY (company_id) REFERENCES public.companies(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_resource_interests university_resource_interests_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_interests
+    ADD CONSTRAINT university_resource_interests_offer_id_foreign FOREIGN KEY (offer_id) REFERENCES public.university_resource_offers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_resource_offer_students university_resource_offer_students_offer_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offer_students
+    ADD CONSTRAINT university_resource_offer_students_offer_id_foreign FOREIGN KEY (offer_id) REFERENCES public.university_resource_offers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_resource_offer_students university_resource_offer_students_student_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offer_students
+    ADD CONSTRAINT university_resource_offer_students_student_id_foreign FOREIGN KEY (student_id) REFERENCES public.university_students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_resource_offers university_resource_offers_created_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offers
+    ADD CONSTRAINT university_resource_offers_created_by_foreign FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_resource_offers university_resource_offers_target_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offers
+    ADD CONSTRAINT university_resource_offers_target_company_id_foreign FOREIGN KEY (target_company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_resource_offers university_resource_offers_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_resource_offers
+    ADD CONSTRAINT university_resource_offers_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_students university_students_placement_company_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_placement_company_id_foreign FOREIGN KEY (placement_company_id) REFERENCES public.companies(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_students university_students_program_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_program_id_foreign FOREIGN KEY (program_id) REFERENCES public.university_programs(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_students university_students_university_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_university_id_foreign FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: university_students university_students_user_id_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_user_id_foreign FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: university_students university_students_verified_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.university_students
+    ADD CONSTRAINT university_students_verified_by_foreign FOREIGN KEY (verified_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: verification_requests verification_requests_requested_by_foreign; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -4592,5 +6314,5 @@ ALTER TABLE ONLY public.verification_requests
 -- PostgreSQL database dump complete
 --
 
-\unrestrict xEUuUA8loR3HRcwPM7uXEAHFkwiq0WQwa1M3ReMgDxJo7byxdpzAu8OKFrU2rZ3
+\unrestrict nbBlhSC7uS6s1NkMEOKXjuMGHIE3zjfBegJOFR2DrOfrzFrhcEkhnKcHvPRoQ7e
 

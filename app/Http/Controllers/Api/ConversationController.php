@@ -11,53 +11,60 @@ use Illuminate\Http\Request;
 
 class ConversationController extends Controller
 {
-    public function index(Request $request)
-    {
-        $userId = $request->user()->id;
+   public function index(Request $request)
+{
+    $userId = $request->user()->id;
 
-        $conversations = $request->user()
-            ->conversations()
-            ->wherePivot('is_archived', false)
+    $conversations = $request->user()
+        ->conversations()
+        ->wherePivot('is_archived', false)
+        // Les groupes sont toujours visibles ; les conversations directes
+        // n'apparaissent que si elles contiennent au moins un vrai message.
+        ->where(function ($q) {
+            $q->whereNotNull('conversations.title')
+              ->orWhereHas('messages', function ($m) {
+                  $m->whereRaw("LOWER(TRIM(body)) <> ?", ['nouvelle conversation']);
+              });
+        })
+        ->with([
+            'participants:id,name,email,avatar_path,role',
+            'participants.professionalProfile:id,user_id,avatar_path,headline',
+        ])
+        ->latest('conversations.updated_at')
+        ->get();
+
+    $conversations->each(function ($conv) use ($userId) {
+
+        // Dernier message (hors placeholder)
+        $lastMessage = Message::where('conversation_id', $conv->id)
+            ->whereRaw("LOWER(TRIM(body)) <> ?", ['nouvelle conversation'])
             ->with([
-                'participants:id,name,email,avatar_path,role',
-                'participants.professionalProfile:id,user_id,avatar_path,headline',
+                'sender:id,name,email,avatar_path,role',
+                'sender.professionalProfile:id,user_id,avatar_path',
             ])
-            ->latest('conversations.updated_at')
-            ->get();
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first();
 
-        $conversations->each(function ($conv) use ($userId) {
-            
-            // On récupère le dernier message (sauf le placeholder)
-            $lastMessage = Message::where('conversation_id', $conv->id)
-                ->whereRaw("LOWER(TRIM(body)) <> ?", ['nouvelle conversation'])
-                ->with([
-                    'sender:id,name,email,avatar_path,role',
-                    'sender.professionalProfile:id,user_id,avatar_path',
-                ])
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
-                ->first();
+        $conv->setRelation('messages', $lastMessage ? collect([$lastMessage]) : collect());
 
-            $conv->setRelation('messages', $lastMessage ? collect([$lastMessage]) : collect());
+        // Messages non lus
+        $lastReadAt = $conv->pivot->last_read_at ?? null;
+        $unreadQuery = Message::where('conversation_id', $conv->id)
+            ->where('sender_id', '!=', $userId)
+            ->whereRaw("LOWER(TRIM(body)) <> ?", ['nouvelle conversation']);
 
-            // Calcul des non-lus
-            $lastReadAt = $conv->pivot->last_read_at ?? null;
-            $unreadQuery = Message::where('conversation_id', $conv->id)
-                ->where('sender_id', '!=', $userId)
-                ->whereRaw("LOWER(TRIM(body)) <> ?", ['nouvelle conversation']);
+        if ($lastReadAt) {
+            $unreadQuery->where('created_at', '>', $lastReadAt);
+        }
 
-            if ($lastReadAt) {
-                $unreadQuery->where('created_at', '>', $lastReadAt);
-            }
+        $conv->unread_count = $unreadQuery->count();
+        $conv->is_group = $conv->participants->count() > 2 || !empty($conv->title);
+        $conv->group_title = $conv->title;
+    });
 
-            $conv->unread_count = $unreadQuery->count();
-            $conv->is_group = $conv->participants->count() > 2 || !empty($conv->title);
-            $conv->group_title = $conv->title;
-        });
-
-        return response()->json($conversations->values());
-    }
-
+    return response()->json($conversations->values());
+}
     public function show(Request $request, Conversation $conversation)
     {
         abort_unless(

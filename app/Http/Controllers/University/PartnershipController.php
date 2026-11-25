@@ -7,6 +7,7 @@ use App\Models\UniversityOpportunity;
 use App\Models\UniversityPartnership;
 use App\Models\UniversityStudent;
 use App\Services\UniversityNotifier;
+use App\Services\CollaborationNotifier; // ← ajouté
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -67,11 +68,25 @@ class PartnershipController extends BaseUniversityController
         }
 
         $p = $existing ?: new UniversityPartnership(['university_id' => $uni->id, 'company_id' => $data['company_id']]);
-        $p->fill(['status' => 'pending', 'initiated_by' => 'university', 'message' => $data['message'] ?? null, 'started_at' => null, 'ended_at' => null])->save();
+        $p->fill([
+            'status'       => 'pending',
+            'initiated_by' => 'university',
+            'message'      => $data['message'] ?? null,
+            'started_at'   => null,
+            'ended_at'     => null,
+        ])->save();
 
         $company = Company::find($data['company_id']);
-        UniversityNotifier::send($company?->getAttribute('user_id'), 'university_partnership_request',
-            'Invitation de partenariat', "{$uni->name} souhaite devenir partenaire de votre entreprise.", ['partnership_id' => $p->id]);
+        UniversityNotifier::send(
+            $company?->getAttribute('user_id'),
+            'university_partnership_request',
+            'Invitation de partenariat',
+            "{$uni->name} souhaite devenir partenaire de votre entreprise.",
+            ['partnership_id' => $p->id]
+        );
+
+        // ✅ Notification collaboration côté entreprise (invitation reçue)
+        CollaborationNotifier::partnershipInvite($p, $uni);
 
         return response()->json(['partnership_id' => $p->id], 201);
     }
@@ -87,16 +102,33 @@ class PartnershipController extends BaseUniversityController
         ]);
 
         match ($data['action']) {
-            'accept'  => $p->status === 'pending' && $p->initiated_by === 'company' ? $p->update(['status' => 'active', 'started_at' => now()]) : abort(422, 'Action impossible.'),
-            'decline' => $p->status === 'pending' ? $p->update(['status' => 'declined']) : abort(422, 'Action impossible.'),
-            'end'     => $p->status === 'active' ? $p->update(['status' => 'ended', 'ended_at' => now()]) : abort(422, 'Action impossible.'),
+            'accept'  => $p->status === 'pending' && $p->initiated_by === 'company'
+                            ? $p->update(['status' => 'active', 'started_at' => now()])
+                            : abort(422, 'Action impossible.'),
+            'decline' => $p->status === 'pending'
+                            ? $p->update(['status' => 'declined'])
+                            : abort(422, 'Action impossible.'),
+            'end'     => $p->status === 'active'
+                            ? $p->update(['status' => 'ended', 'ended_at' => now()])
+                            : abort(422, 'Action impossible.'),
             'note'    => $p->update(['notes' => $data['notes'] ?? null]),
         };
 
         if ($data['action'] === 'accept') {
-            UniversityNotifier::send($p->company?->getAttribute('user_id'), 'university_partnership_accepted',
-                'Partenariat confirmé', "{$uni->name} a accepté votre demande de partenariat.", ['partnership_id' => $p->id]);
+            UniversityNotifier::send(
+                $p->company?->getAttribute('user_id'),
+                'university_partnership_accepted',
+                'Partenariat confirmé',
+                "{$uni->name} a accepté votre demande de partenariat.",
+                ['partnership_id' => $p->id]
+            );
         }
+
+        // ✅ Notification collaboration à chaque changement de statut (accept/decline/end)
+        if (in_array($data['action'], ['accept', 'decline', 'end'], true)) {
+            CollaborationNotifier::partnershipUpdated($p, $uni, $p->status);
+        }
+
         return ['ok' => true];
     }
 }

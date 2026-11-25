@@ -76,7 +76,10 @@ import UniversityHub from "./pages/university/UniversityHub";
 import UniversityDashboard from "./pages/university/UniversityDashboard";
 import UniversityResources from "./pages/university/UniversityResources";
 import UniversityCollaborations from "./pages/university/UniversityCollaborations";
-import CompanyUniversityResources from "./components/university/CompanyUniversityResources";
+import UniversityRequestDetail from "./pages/university/UniversityRequestDetail";
+import ConventionDetail from "./pages/ConventionDetail";
+import CompanyUniversities from "./pages/CompanyUniversities";
+
 
 /* ============================================================
    GUARDS & LOADING
@@ -352,7 +355,8 @@ function App() {
         <Route path="/university" element={<UniHubPage><UniversityHub /></UniHubPage>} />
         <Route path="/university/resources" element={<UniPage><UniversityResources /></UniPage>} />
         <Route path="/university/collaborations" element={<UniPage><UniversityCollaborations /></UniPage>} />
-
+<Route path="/university/resources/requests/:id" element={<UniPage><UniversityRequestDetail /></UniPage>} />
+<Route path="/conventions/:id" element={<ProtectedRoute><ConventionDetail /></ProtectedRoute>} />
         {/* anciennes URLs */}
         <Route path="/university/create" element={<Navigate to="/university?tab=profile" replace />} />
         <Route path="/university/profile" element={<Navigate to="/university?tab=profile" replace />} />
@@ -362,7 +366,7 @@ function App() {
         <Route path="/university/conventions" element={<Navigate to="/university/collaborations?tab=conventions" replace />} />
 
         {/* entreprise : ressources des universités */}
-        <Route path="/resource-offers/universities" element={<ProtectedRoute><AppShell><CompanyUniversityResources /></AppShell></ProtectedRoute>} />
+       <Route path="/resource-offers/universities" element={<Navigate to="/resource-offers/browse?tab=universities" replace />} />
 
         {/* ================================================== */}
 
@@ -422,7 +426,18 @@ function App() {
             </ProtectedRoute>
           }
         />
-
+<Route
+  path="/company/universities"
+  element={
+    <ProtectedRoute>
+      <RequireCompany>
+        <CompanyGuard>
+          <CompanyUniversities />
+        </CompanyGuard>
+      </RequireCompany>
+    </ProtectedRoute>
+  }
+/>
         <Route
           path="/opportunites"
           element={

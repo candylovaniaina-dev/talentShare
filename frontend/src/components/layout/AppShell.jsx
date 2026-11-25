@@ -191,7 +191,6 @@ export default function AppShell({ children }) {
 
   const nav = navByRole[user?.role] || navByRole.employee;
 
-  // 2. AJOUT DU BRANDING UNIVERSITÉ
   const uniBrand = useUniversityBranding(user);
   const shellUser = useMemo(
     () => (user?.role === "university" && uniBrand ? { ...user, logo_path: uniBrand.logo_path, name: uniBrand.name || user.name } : user),
@@ -597,7 +596,6 @@ export default function AppShell({ children }) {
           </p>
 
           <div className="relative mt-2 flex items-center gap-3">
-            {/* 3. REMPLACEMENT DE user PAR shellUser */}
             <UserAvatar user={shellUser} size={42} />
 
             <div className="min-w-0 flex-1">
@@ -701,11 +699,11 @@ export default function AppShell({ children }) {
       )}
 
       <div
-        className={`flex min-h-screen min-w-0 flex-col px-3 pb-3 pt-3 transition-[margin] duration-300 lg:pl-0 lg:pr-4 ${
+        className={`flex min-h-screen min-w-0 flex-col px-3 pb-3 pt-3 transition-[margin] duration-300 lg:pl-0 lg:pr-3 ${
           collapsed ? "lg:ml-[84px]" : "lg:ml-[272px]"
         }`}
       >
-        <header className="sticky top-3 z-30 rounded-2xl bg-white/80 shadow-[0_10px_35px_rgba(15,60,60,0.08)] ring-1 ring-white backdrop-blur-xl dark:bg-[#131E47]/90 dark:ring-white/5">
+        <header className="sticky top-3 z-30 w-full rounded-2xl bg-white/95 shadow-[0_10px_35px_rgba(15,60,60,0.08)] ring-1 ring-white backdrop-blur-xl dark:bg-[#131E47]/95 dark:ring-white/5">
           <div className="relative flex min-h-[68px] items-center justify-between gap-3 px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
               <button
@@ -842,7 +840,6 @@ export default function AppShell({ children }) {
                   aria-haspopup="menu"
                   className="flex items-center gap-2 rounded-xl border border-[#E4EBF1] bg-white p-1.5 pr-2 transition hover:border-[#16B8B1] hover:bg-[#16B8B1]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-white/5 dark:hover:border-[#16B8B1]/50 dark:hover:bg-[#16B8B1]/10"
                 >
-                  {/* 3. REMPLACEMENT DE user PAR shellUser */}
                   <UserAvatar user={shellUser} size={32} />
 
                   <ChevronDown
@@ -866,7 +863,6 @@ export default function AppShell({ children }) {
                     >
                       {/* En-tête du menu */}
                       <div className="mb-1 flex items-center gap-3 border-b border-slate-100 px-4 pb-3 pt-2 dark:border-white/10">
-                        {/* 3. REMPLACEMENT DE user PAR shellUser */}
                         <UserAvatar user={shellUser} size={40} />
 
                         <div className="min-w-0">

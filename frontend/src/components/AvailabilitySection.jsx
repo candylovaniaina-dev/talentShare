@@ -1,16 +1,25 @@
-import React, { useState } from "react";
-import {
-  Plus, Trash2, Edit, Calendar as CalendarIcon, List, MapPin, Clock,
-  LayoutGrid, CheckCircle2, History, Repeat2, ChevronRight,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import AvailabilityCalendar from "./AvailabilityCalendar";
 import { Card, SectionTitle, EmptyState, GhostButton } from "./ui/Card";
+import ConfirmModal, { SuccessModal, ErrorModal } from "./ConfirmModal";
+
+function useJakartaFont() {
+  useEffect(() => {
+    if (document.getElementById("jakarta-font")) return;
+    const l = document.createElement("link");
+    l.id = "jakarta-font";
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l);
+  }, []);
+}
 
 const STATUS_CONFIG = {
-  available: { label: "Disponible", tone: "teal" },
-  partially_available: { label: "Partiellement disponible", tone: "amber" },
-  unavailable: { label: "Non disponible", tone: "rose" },
-  on_mission: { label: "En mission", tone: "blue" },
+  available: { label: "Disponible", dot: "bg-[#16B8B1]", pill: "bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#5fd6d0]", bar: "bg-[#16B8B1]" },
+  partially_available: { label: "Partiellement disponible", dot: "bg-amber-400", pill: "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300", bar: "bg-amber-400" },
+  unavailable: { label: "Non disponible", dot: "bg-rose-400", pill: "bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300", bar: "bg-rose-400" },
+  on_mission: { label: "En mission", dot: "bg-[#3478E8]", pill: "bg-[#3478E8]/10 text-[#3478E8] dark:text-[#7ea6f0]", bar: "bg-[#3478E8]" },
 };
 
 const TYPE_LABELS = {
@@ -33,43 +42,23 @@ const UNIT_LABELS = {
   days_per_week: "j/sem",
 };
 
-const TONE_STYLES = {
-  teal: {
-    border: "border-[#B8F0DF] dark:border-emerald-500/30",
-    background: "bg-[#F0FCF8] dark:bg-emerald-500/10",
-    dot: "bg-[#0F9F87]",
-    text: "text-[#087F70] dark:text-emerald-300",
-    badge: "border-[#B8F0DF] bg-[#E7FAF4] text-[#087F70] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300",
-    icon: "bg-[#E7FAF4] text-[#087F70] dark:bg-emerald-500/10 dark:text-emerald-300",
-  },
-  amber: {
-    border: "border-amber-200 dark:border-amber-500/30",
-    background: "bg-amber-50/70 dark:bg-amber-500/10",
-    dot: "bg-amber-400",
-    text: "text-amber-700 dark:text-amber-300",
-    badge: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300",
-    icon: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-  },
-  rose: {
-    border: "border-rose-200 dark:border-rose-500/30",
-    background: "bg-rose-50/60 dark:bg-rose-500/10",
-    dot: "bg-rose-400",
-    text: "text-rose-700 dark:text-rose-300",
-    badge: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300",
-    icon: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
-  },
-  blue: {
-    border: "border-blue-200 dark:border-blue-500/30",
-    background: "bg-blue-50/60 dark:bg-blue-500/10",
-    dot: "bg-blue-600",
-    text: "text-blue-700 dark:text-blue-300",
-    badge: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300",
-    icon: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
-  },
+const DAY = 86400000;
+
+const dayStart = (v) => {
+  const d = new Date(v);
+  d.setHours(0, 0, 0, 0);
+  return d;
 };
 
 export default function AvailabilitySection({ profile, onOpenModal, onDelete }) {
+  useJakartaFont();
+
   const [view, setView] = useState("list");
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [error, setError] = useState(null);
+
   const windows = profile?.availability_windows || [];
 
   const today = new Date();
@@ -83,16 +72,31 @@ export default function AvailabilitySection({ profile, onOpenModal, onDelete }) 
     .filter((w) => new Date(w.end_at) < today)
     .sort((a, b) => new Date(b.start_at) - new Date(a.start_at));
 
-  const viewButtonClass = (active) =>
-    `inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold transition ${
+  const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await onDelete(toDelete.id);
+      setToDelete(null);
+      setDeleted(true);
+    } catch (e) {
+      setToDelete(null);
+      setError(e?.response?.data?.message || "La disponibilité n'a pas pu être supprimée. Réessayez dans un instant.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const tab = (active) =>
+    `-mb-px border-b-2 px-1 pb-3 text-[13px] font-medium transition ${
       active
-        ? "bg-[#12364D] text-white shadow-sm dark:bg-emerald-600 dark:text-white"
-        : "text-slate-500 hover:bg-white hover:text-[#12364D] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+        ? "border-[#16B8B1] text-[#0B2235] dark:text-white"
+        : "border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
     }`;
 
   return (
     <Card className="border-none bg-transparent shadow-none dark:bg-transparent">
-      <div className="space-y-5">
+      <div className="space-y-5 font-['Plus_Jakarta_Sans',sans-serif]">
         <SectionTitle
           title="Disponibilités"
           action={
@@ -102,39 +106,20 @@ export default function AvailabilitySection({ profile, onOpenModal, onDelete }) 
           }
         />
 
-        {/* Résumé et changement de vue */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4 dark:border-white/10 dark:bg-[#112A3A]">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#087F70] shadow-sm ring-1 ring-slate-100 dark:bg-white/10 dark:text-emerald-300 dark:ring-white/10">
-              <CalendarIcon size={20} />
-            </div>
-
-            <div>
-              <p className="text-sm font-bold text-[#12364D] dark:text-white">Votre planning</p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {windows.length} période{windows.length !== 1 ? "s" : ""} renseignée{windows.length !== 1 ? "s" : ""}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-[#0B1F33]">
-            <button
-              type="button"
-              onClick={() => setView("list")}
-              aria-pressed={view === "list"}
-              className={viewButtonClass(view === "list")}
-            >
-              <List size={15} /> Liste
+        {/* Onglets soulignés + résumé automatique */}
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 dark:border-white/10">
+          <div className="flex gap-6">
+            <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} className={tab(view === "list")}>
+              Liste
             </button>
-            <button
-              type="button"
-              onClick={() => setView("calendar")}
-              aria-pressed={view === "calendar"}
-              className={viewButtonClass(view === "calendar")}
-            >
-              <LayoutGrid size={15} /> Calendrier
+            <button type="button" onClick={() => setView("calendar")} aria-pressed={view === "calendar"} className={tab(view === "calendar")}>
+              Calendrier
             </button>
           </div>
+          <p className="pb-3 text-[12px] text-slate-400">
+            {windows.length} période{windows.length !== 1 ? "s" : ""}
+            {upcoming.length > 0 && ` · ${upcoming.length} à venir`}
+          </p>
         </div>
 
         {windows.length === 0 ? (
@@ -145,9 +130,8 @@ export default function AvailabilitySection({ profile, onOpenModal, onDelete }) 
               <button
                 type="button"
                 onClick={() => onOpenModal("availability")}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#12364D] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#1A3266] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="rounded-full bg-[#16B8B1] px-5 py-2.5 text-[12.5px] font-semibold text-[#0B2235] transition hover:bg-[#0F9691] hover:text-white"
               >
-                <Plus size={15} className="text-[#6EE7C8]" />
                 Ajouter une période
               </button>
             }
@@ -155,54 +139,43 @@ export default function AvailabilitySection({ profile, onOpenModal, onDelete }) 
         ) : view === "calendar" ? (
           <AvailabilityCalendar windows={windows} onDayClick={(window) => onOpenModal("availability", window)} />
         ) : (
-          <div className="space-y-7">
+          <div className="space-y-8">
             {upcoming.length > 0 && (
               <section>
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E7FAF4] text-[#087F70] dark:bg-emerald-500/10 dark:text-emerald-300">
-                      <CheckCircle2 size={17} />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-[#12364D] dark:text-white">À venir</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Vos périodes actuelles et futures</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full border border-[#B8F0DF] bg-[#E7FAF4] px-2.5 py-1 text-xs font-semibold text-[#087F70] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    {upcoming.length}
-                  </span>
-                </div>
-                <div className="space-y-3">
+                <h3 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">À venir</h3>
+
+                {/* Pipeline vertical */}
+                <ol className="relative space-y-4 pl-6">
+                  <span className="absolute bottom-2 left-[7px] top-2 w-px bg-gradient-to-b from-[#16B8B1]/60 via-slate-200 to-transparent dark:via-white/10" aria-hidden="true" />
                   {upcoming.map((window) => (
-                    <WindowCard key={window.id} w={window} onEdit={() => onOpenModal("availability", window)} onDelete={() => onDelete(window.id)} />
+                    <WindowCard
+                      key={window.id}
+                      w={window}
+                      timeline
+                      onEdit={() => onOpenModal("availability", window)}
+                      onDelete={() => setToDelete(window)}
+                    />
                   ))}
-                </div>
+                </ol>
               </section>
             )}
 
             {past.length > 0 && (
               <section className="border-t border-slate-100 pt-5 dark:border-white/10">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300">
-                      <History size={17} />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-[#12364D] dark:text-white">Historique</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Vos disponibilités précédentes</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">
-                    {past.length}
-                  </span>
-                </div>
-                <div className="space-y-3">
+                <h3 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Historique</h3>
+                <ul className="space-y-3">
                   {past.slice(0, 3).map((window) => (
-                    <WindowCard key={window.id} w={window} onEdit={() => onOpenModal("availability", window)} onDelete={() => onDelete(window.id)} compact />
+                    <WindowCard
+                      key={window.id}
+                      w={window}
+                      compact
+                      onEdit={() => onOpenModal("availability", window)}
+                      onDelete={() => setToDelete(window)}
+                    />
                   ))}
-                </div>
+                </ul>
                 {past.length > 3 && (
-                  <p className="mt-3 text-center text-xs text-slate-400 dark:text-slate-500">
+                  <p className="mt-3 text-center text-[12px] text-slate-400">
                     {past.length - 3} autre{past.length - 3 > 1 ? "s" : ""} période{past.length - 3 > 1 ? "s" : ""} dans l'historique
                   </p>
                 )}
@@ -211,13 +184,32 @@ export default function AvailabilitySection({ profile, onOpenModal, onDelete }) 
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={!!toDelete}
+        onClose={() => !deleting && setToDelete(null)}
+        onConfirm={confirmDelete}
+        title="Supprimer cette disponibilité ?"
+        description="Cette période sera retirée de votre planning et ne sera plus visible des recruteurs. Cette action est définitive."
+        confirmText="Supprimer"
+        variant="danger"
+        loading={deleting}
+      />
+
+      <SuccessModal
+        open={deleted}
+        title="Disponibilité supprimée"
+        text="La période a bien été retirée de votre planning."
+        onClose={() => setDeleted(false)}
+      />
+
+      <ErrorModal open={!!error} title="Suppression impossible" text={error} onClose={() => setError(null)} />
     </Card>
   );
 }
 
-function WindowCard({ w, onEdit, onDelete, compact = false }) {
+function WindowCard({ w, onEdit, onDelete, compact = false, timeline = false }) {
   const config = STATUS_CONFIG[w.status] || STATUS_CONFIG.available;
-  const colors = TONE_STYLES[config.tone];
 
   const formatDate = (value) => {
     const date = new Date(value);
@@ -225,72 +217,111 @@ function WindowCard({ w, onEdit, onDelete, compact = false }) {
     return date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
   };
 
-  const startDate = formatDate(w.start_at);
-  const endDate = formatDate(w.end_at);
+  const start = dayStart(w.start_at);
+  const end = dayStart(w.end_at);
+  const now = dayStart(new Date());
+
+  const inProgress = start <= now && end >= now;
+  const total = Math.max(1, Math.round((end - start) / DAY) + 1);
+  const elapsed = Math.min(total, Math.max(0, Math.round((now - start) / DAY) + 1));
+  const percent = Math.round((elapsed / total) * 100);
+  const startsIn = Math.round((start - now) / DAY);
+
+  // Libellé automatique de l'état temporel
+  const when = compact
+    ? "Terminée"
+    : inProgress
+      ? `En cours · ${total - elapsed} j restant${total - elapsed > 1 ? "s" : ""}`
+      : startsIn === 1
+        ? "Débute demain"
+        : `Débute dans ${startsIn} jours`;
+
   const workloadUnit = UNIT_LABELS[w.workload_unit] || "%";
-  const location = LOCATION_LABELS[w.location_type] || w.location_type || "Non précisée";
+  const location = LOCATION_LABELS[w.location_type] || w.location_type || null;
+
+  const rows = [
+    ["Période", `${formatDate(w.start_at)} → ${formatDate(w.end_at)}`],
+    w.workload_value != null && w.workload_value !== "" && ["Charge", `${w.workload_value} ${workloadUnit}`],
+    (location || w.location_city) && ["Lieu", `${location || ""}${w.location_city ? `${location ? " · " : ""}${w.location_city}` : ""}`],
+  ].filter(Boolean);
+
+  const Tag = timeline ? "li" : "li";
 
   return (
-    <article className={`group overflow-hidden rounded-2xl border ${colors.border} bg-white transition duration-200 hover:shadow-[0_10px_30px_rgba(15,30,69,0.08)] dark:bg-[#0B1F33] dark:hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)]`}>
-      <div className={`flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 ${compact ? "bg-slate-50/70 dark:bg-white/5" : colors.background}`}>
-        <div className="flex min-w-0 items-center gap-3">
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors.icon}`}>
-            <CalendarIcon size={19} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${colors.badge}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${colors.dot}`} />
-                {config.label}
-              </span>
-              {w.is_recurring && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">
-                  <Repeat2 size={11} /> Récurrent
-                </span>
-              )}
-            </div>
-            <p className="mt-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
-              {TYPE_LABELS[w.type] || w.type || "Type non précisé"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <button type="button" onClick={onEdit} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-[#6EE7C8] hover:bg-[#F0FCF8] hover:text-[#087F70] dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300">
-            <Edit size={14} /> Modifier
-          </button>
-          <button type="button" onClick={onDelete} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300 dark:hover:border-rose-500/50 dark:hover:bg-rose-500/10 dark:hover:text-rose-300">
-            <Trash2 size={15} />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
-        <InfoItem icon={CalendarIcon} label="Période" value={<span className="leading-relaxed">{startDate}<span className="mx-1 text-slate-400 dark:text-slate-500">→</span>{endDate}</span>} />
-        <InfoItem icon={Clock} label="Charge de travail" value={w.workload_value != null && w.workload_value !== "" ? `${w.workload_value} ${workloadUnit}` : "Non précisée"} />
-        <InfoItem icon={MapPin} label="Localisation" value={<span className="leading-relaxed">{location}{w.location_city ? ` · ${w.location_city}` : ""}</span>} />
-      </div>
-
-      {!compact && w.notes && (
-        <div className="border-t border-slate-100 px-4 py-3 dark:border-white/10">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Notes</p>
-          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-slate-300">{w.notes}</p>
-        </div>
+    <Tag className="relative">
+      {timeline && (
+        <span
+          className={`absolute -left-6 top-5 flex h-[15px] w-[15px] items-center justify-center rounded-full bg-white ring-2 ring-white dark:bg-[#0D192D] dark:ring-[#0D192D]`}
+          aria-hidden="true"
+        >
+          <span className={`h-[11px] w-[11px] rounded-full ${config.dot} ${inProgress ? "ring-4 ring-[#16B8B1]/25" : ""}`} />
+        </span>
       )}
-    </article>
-  );
-}
 
-function InfoItem({ icon: Icon, label, value }) {
-  return (
-    <div className="flex min-w-0 items-start gap-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-500 ring-1 ring-slate-100 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">
-        <Icon size={16} />
-      </div>
-      <div className="min-w-0 flex-1 pt-0.5">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">{label}</p>
-        <div className="mt-1 break-words text-xs font-semibold text-[#12364D] dark:text-white">{value}</div>
-      </div>
-    </div>
+      <article
+        className={`group overflow-hidden rounded-2xl border border-slate-200/70 bg-white transition duration-200 hover:border-[#16B8B1]/40 hover:shadow-[0_14px_34px_-22px_rgba(11,34,53,0.4)] dark:border-white/10 dark:bg-[#0F2A40] ${
+          compact ? "opacity-80 hover:opacity-100" : ""
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium ${config.pill}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${config.dot}`} />
+              {config.label}
+            </span>
+            {w.type && <span className="text-[12px] text-slate-400">{TYPE_LABELS[w.type] || w.type}</span>}
+            {w.is_recurring && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-medium text-slate-500 dark:bg-white/10 dark:text-slate-300">Récurrent</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onEdit}
+              className="rounded-full px-3 py-1.5 text-[12px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-[#0F9691] dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              Modifier
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="rounded-full px-3 py-1.5 text-[12px] font-medium text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+            >
+              Supprimer
+            </button>
+          </div>
+        </div>
+
+        <dl className="grid gap-x-6 gap-y-2.5 px-4 pb-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-3">
+          {rows.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">{k}</dt>
+              <dd className="mt-0.5 break-words text-[12.5px] font-medium text-[#0B2235] dark:text-white">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Progression automatique */}
+        {!compact && (
+          <div className="border-t border-slate-100 px-4 py-3 sm:px-5 dark:border-white/10">
+            <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
+              <span className={inProgress ? "font-medium text-[#0F9691] dark:text-[#5fd6d0]" : "text-slate-400"}>{when}</span>
+              {inProgress && <span className="text-slate-400">{percent}%</span>}
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+              <div className={`h-full rounded-full ${config.bar}`} style={{ width: `${inProgress ? percent : 0}%` }} />
+            </div>
+          </div>
+        )}
+
+        {!compact && w.notes && (
+          <div className="border-t border-slate-100 px-4 py-3 sm:px-5 dark:border-white/10">
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Notes</p>
+            <p className="mt-1 whitespace-pre-wrap text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">{w.notes}</p>
+          </div>
+        )}
+      </article>
+    </Tag>
   );
 }

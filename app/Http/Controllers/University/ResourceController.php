@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\University;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\University\Concerns\PublicUrl;
 use App\Models\Company;
+use App\Models\Portfolio;
 use App\Models\UniversityConvention;
 use App\Models\UniversityMember;
 use App\Models\UniversityPartnership;
@@ -18,30 +20,42 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 /**
- * Besoins en ressources.
- *  - Côté université : publier des ressources (groupes d'étudiants + compétences), répondre aux besoins
- *    des entreprises, traiter les demandes reçues (processus automatique à l'acceptation).
- *  - Côté entreprise : consulter les ressources publiées et manifester son intérêt.
+ * Besoins en ressources (université + entreprise).
+ * Emplacement : app/Http/Controllers/University/ResourceController.php
  */
 class ResourceController extends BaseUniversityController
 {
+    use PublicUrl;
+
     private const TYPES = ['stage', 'alternance', 'premier_emploi', 'mission', 'autre'];
+
+    private array $slugs = [];
+
+    private function withStudents(): array
+    {
+        return [
+            'students.program',
+            'students.user:id,avatar_path',
+            'students.user.professionalProfile:id,user_id,avatar_path',
+        ];
+    }
 
     /* ------------------------------------------------------------------ */
     /* Côté université                                                     */
     /* ------------------------------------------------------------------ */
 
-    /** Mes ressources publiées, avec étudiants, compétences et demandes en attente. */
     public function index(Request $r)
     {
         $uid = $this->uni($r)->id;
 
-        $offers = UniversityResourceOffer::with(['students.program:id,name', 'targetCompany'])
+        $offers = UniversityResourceOffer::with(array_merge($this->withStudents(), ['targetCompany']))
             ->withCount(['interests as pending_interests' => fn ($q) => $q->where('status', 'pending')])
             ->where('university_id', $uid)
             ->when($r->filled('status'), fn ($q) => $q->where('status', $r->query('status')))
             ->orderByRaw("case status when 'published' then 0 when 'filled' then 1 else 2 end")
             ->orderByDesc('created_at')->get();
+
+        $this->loadSlugs($offers);
 
         return ['offers' => $offers->map(fn ($o) => $this->offerCard($o, true))];
     }
@@ -70,6 +84,13 @@ class ResourceController extends BaseUniversityController
             'student_ids.*.exists'  => 'Seuls les étudiants vérifiés par votre établissement peuvent être proposés.',
         ]);
 
+        // ✅ Un étudiant déjà proposé ne peut pas être publié une seconde fois.
+        $already = array_intersect(array_map('intval', $data['student_ids']), $this->engagedStudentIds($uni->id));
+        if ($already) {
+            $names = UniversityStudent::whereIn('id', $already)->pluck('full_name')->implode(', ');
+            abort(422, "Déjà proposé dans une ressource : {$names}.");
+        }
+
         $offer = UniversityResourceOffer::create([
             'university_id'       => $uni->id,
             'title'               => $data['title'],
@@ -86,14 +107,13 @@ class ResourceController extends BaseUniversityController
         ]);
         $offer->students()->sync($data['student_ids']);
 
-        // Diffusion automatique : l'entreprise ciblée, sinon toutes les entreprises partenaires actives
         $count = count($data['student_ids']);
         $companyIds = $offer->target_company_id
             ? collect([$offer->target_company_id])
             : UniversityPartnership::where('university_id', $uni->id)->where('status', 'active')->pluck('company_id');
 
         Company::whereIn('id', $companyIds)->get()->each(fn ($c) => UniversityNotifier::send(
-            $c->getAttribute('user_id'), 'university_resource_published',
+            $this->companyOwnerId($c), 'university_resource_published',
             'Nouvelle ressource disponible',
             "{$uni->name} propose {$count} étudiant" . ($count > 1 ? 's' : '') . " : {$offer->title}.",
             ['offer_id' => $offer->id]
@@ -127,31 +147,65 @@ class ResourceController extends BaseUniversityController
         return response()->noContent();
     }
 
-    /** Demandes reçues des entreprises. */
+    /** Liste des demandes reçues (avec photos des étudiants + logo de l'entreprise). */
     public function requests(Request $r)
     {
         $uid = $this->uni($r)->id;
-        $rows = UniversityResourceInterest::with(['company', 'offer.students:id'])
+        $rows = UniversityResourceInterest::with(array_merge(['company'], array_map(fn ($x) => 'offer.' . $x, $this->withStudents())))
             ->whereHas('offer', fn ($q) => $q->where('university_id', $uid))
             ->when($r->filled('status'), fn ($q) => $q->where('status', $r->query('status')))
             ->orderByRaw("case status when 'pending' then 0 else 1 end")
             ->orderByDesc('created_at')->get();
 
-        return ['requests' => $rows->map(fn ($i) => [
-            'id'         => $i->id,
-            'status'     => $i->status,
-            'message'    => $i->message,
-            'start_date' => optional($i->start_date)->format('Y-m-d'),
-            'created_at' => $i->created_at,
-            'company'    => $this->companyCard($i->company),
-            'offer'      => ['id' => $i->offer->id, 'title' => $i->offer->title, 'type' => $i->offer->type, 'students_count' => $i->offer->students->count()],
-        ])];
+        return ['requests' => $rows->map(fn ($i) => $this->requestRow($i))];
+    }
+
+    /** ✅ Détail d'une demande (page dédiée). */
+    public function requestShow(Request $r, int $id)
+    {
+        $uni = $this->uni($r);
+        $i = UniversityResourceInterest::with(array_merge(['company', 'offer.targetCompany'], array_map(fn ($x) => 'offer.' . $x, $this->withStudents())))
+            ->whereHas('offer', fn ($q) => $q->where('university_id', $uni->id))->findOrFail($id);
+
+        $this->loadSlugs(collect([$i->offer]));
+
+        $conventions = $i->status === 'accepted'
+            ? UniversityConvention::where('university_id', $uni->id)->where('company_id', $i->company_id)
+                ->where('title', $i->offer->title)->get(['id', 'student_id', 'status', 'started_at'])
+            : collect();
+
+        return ['request' => $this->requestRow($i) + [
+            'offer_full'  => $this->offerCard($i->offer, true),
+            'conventions' => $conventions,
+        ]];
+    }
+
+    private function requestRow(UniversityResourceInterest $i): array
+    {
+        $o = $i->offer;
+        return [
+            'id'           => $i->id,
+            'status'       => $i->status,
+            'message'      => $i->message,
+            'start_date'   => optional($i->start_date)->format('Y-m-d'),
+            'created_at'   => $i->created_at,
+            'responded_at' => $i->responded_at,
+            'company'      => $this->companyCard($i->company),
+            'offer'        => [
+                'id' => $o->id, 'title' => $o->title, 'type' => $o->type,
+                'students_count'  => $o->students->count(),
+                'duration_months' => $o->duration_months,
+                'available_from'  => optional($o->available_from)->format('Y-m-d'),
+            ],
+            'students' => $o->students->take(8)->map(fn ($s) => [
+                'id' => $s->id, 'name' => $s->full_name, 'program' => $s->program?->name,
+                'level' => $s->level, 'avatar_url' => $this->studentAvatar($s),
+            ])->values(),
+        ];
     }
 
     /**
-     * Acceptation / refus d'une demande.
-     * À l'acceptation, le processus est automatique : partenariat activé, étudiants placés,
-     * conventions en brouillon, notifications, ressource marquée « pourvue », autres demandes refusées.
+     * Acceptation / refus d'une demande (processus automatique à l'acceptation).
      */
     public function respond(Request $r, int $id)
     {
@@ -165,7 +219,7 @@ class ResourceController extends BaseUniversityController
 
         $company = $interest->company;
         $companyName = $company?->getAttribute('name') ?? 'l\'entreprise';
-        $companyUserId = $company?->getAttribute('user_id');
+        $companyUserId = $this->companyOwnerId($company);
 
         if ($data['action'] === 'decline') {
             $interest->update(['status' => 'declined', 'responded_at' => now()]);
@@ -174,23 +228,21 @@ class ResourceController extends BaseUniversityController
             return ['ok' => true, 'status' => 'declined'];
         }
 
-        $summary = DB::transaction(function () use ($interest, $uni, $company, $companyName, $r) {
+        $summary = DB::transaction(function () use ($interest, $uni, $companyName, $r) {
             $offer = $interest->offer;
             $start = $interest->start_date ?: $offer->available_from;
 
             $interest->update(['status' => 'accepted', 'responded_at' => now()]);
 
-            // 1. Partenariat actif (créé ou réactivé)
             $partnership = UniversityPartnership::firstOrNew(['university_id' => $uni->id, 'company_id' => $interest->company_id]);
             $newPartner = $partnership->status !== 'active';
             if ($newPartner) {
                 $partnership->fill(['status' => 'active', 'initiated_by' => $partnership->initiated_by ?: 'company', 'started_at' => now(), 'ended_at' => null])->save();
             }
 
-            // 2. Étudiants placés + 3. conventions brouillon
             $placement = $offer->type === 'premier_emploi' ? 'employed' : 'internship';
             $conventionType = ['stage' => 'internship', 'alternance' => 'alternance'][$offer->type] ?? 'other';
-            $conventions = 0;
+            $conventionIds = [];
             $students = $offer->students()->where('verification_status', 'verified')->get();
 
             foreach ($students as $s) {
@@ -202,10 +254,13 @@ class ResourceController extends BaseUniversityController
                     'placement_start'        => $start,
                 ]);
 
-                $exists = UniversityConvention::where('university_id', $uni->id)->where('student_id', $s->id)
-                    ->where('company_id', $interest->company_id)->where('title', $offer->title)->exists();
-                if (! $exists) {
-                    UniversityConvention::create([
+                $existing = UniversityConvention::where('university_id', $uni->id)->where('student_id', $s->id)
+                    ->where('company_id', $interest->company_id)->where('title', $offer->title)->first();
+
+                if ($existing) {
+                    $conventionIds[] = $existing->id;
+                } else {
+                    $conv = UniversityConvention::create([
                         'university_id' => $uni->id,
                         'student_id'    => $s->id,
                         'company_id'    => $interest->company_id,
@@ -217,33 +272,36 @@ class ResourceController extends BaseUniversityController
                         'notes'         => 'Générée automatiquement depuis la ressource « ' . $offer->title . ' ».',
                         'created_by'    => $r->user()->id,
                     ]);
-                    $conventions++;
+                    $conventionIds[] = $conv->id;
                 }
 
                 UniversityNotifier::send($s->user_id, 'university_student_placed', 'Une entreprise vous accueille',
                     "{$companyName} a retenu votre profil pour « {$offer->title} ».", ['offer_id' => $offer->id]);
             }
 
-            // 4. Ressource pourvue + autres demandes refusées
             $offer->update(['status' => 'filled']);
             $others = UniversityResourceInterest::with('company')->where('offer_id', $offer->id)
                 ->where('id', '!=', $interest->id)->where('status', 'pending')->get();
             foreach ($others as $o) {
                 $o->update(['status' => 'declined', 'responded_at' => now()]);
-                UniversityNotifier::send($o->company?->getAttribute('user_id'), 'university_resource_declined', 'Ressource déjà attribuée',
+                UniversityNotifier::send($this->companyOwnerId($o->company), 'university_resource_declined', 'Ressource déjà attribuée',
                     "« {$offer->title} » a été attribuée à une autre entreprise.", ['offer_id' => $offer->id]);
             }
 
-            return ['students' => $students->count(), 'conventions' => $conventions, 'partnership_created' => $newPartner, 'declined_others' => $others->count()];
+            return [
+                'students' => $students->count(), 'conventions' => count($conventionIds),
+                'convention_ids' => $conventionIds,
+                'partnership_created' => $newPartner, 'declined_others' => $others->count(),
+            ];
         });
 
         UniversityNotifier::send($companyUserId, 'university_resource_accepted', 'Demande acceptée',
-            "{$uni->name} a accepté votre demande pour « {$interest->offer->title} » : {$summary['students']} étudiant(s) vous sont attribués.", ['offer_id' => $interest->offer_id]);
+            "{$uni->name} a accepté votre demande pour « {$interest->offer->title} » : {$summary['students']} étudiant(s) vous sont attribués.",
+            ['offer_id' => $interest->offer_id, 'convention_id' => $summary['convention_ids'][0] ?? null]);
 
         return ['ok' => true, 'status' => 'accepted', 'summary' => $summary];
     }
 
-    /** Besoins publiés par les entreprises (table resource_requests du projet, lue de façon défensive). */
     public function needs(Request $r)
     {
         if (! Schema::hasTable('resource_requests')) {
@@ -276,26 +334,49 @@ class ResourceController extends BaseUniversityController
 
     private function myCompany(Request $r): Company
     {
-        abort_unless($r->user()->role === 'company', 403, 'Réservé aux comptes entreprise.');
-        return Company::where('user_id', $r->user()->id)->firstOrFail();
+        $user = $r->user();
+        abort_unless($user->role === 'company', 403, 'Réservé aux comptes entreprise.');
+
+        $company = Company::where('owner_user_id', $user->id)->first()
+            ?? $user->memberCompanies()->first();
+
+        abort_if(! $company, 404, 'Aucune entreprise n\'est associée à votre compte.');
+
+        return $company;
+    }
+
+    private function companyOwnerId(?Company $c): ?int
+    {
+        return $c?->getAttribute('owner_user_id');
     }
 
     public function companyBrowse(Request $r)
     {
         $c = $this->myCompany($r);
 
-        $offers = UniversityResourceOffer::with(['university', 'students.program:id,name'])
-            ->where('status', 'published')
-            ->where(fn ($q) => $q->whereNull('target_company_id')->orWhere('target_company_id', $c->id))
+        $offers = UniversityResourceOffer::with(array_merge(['university'], $this->withStudents()))
+            ->where(function ($q) use ($c) {
+                // Offres ouvertes pour moi…
+                $q->where(fn ($p) => $p->where('status', 'published')
+                        ->where(fn ($t) => $t->whereNull('target_company_id')->orWhere('target_company_id', $c->id)))
+                  // …ou offres sur lesquelles j'ai une demande en cours / acceptée
+                  ->orWhereHas('interests', fn ($w) => $w->where('company_id', $c->id)->whereIn('status', ['pending', 'accepted']));
+            })
             ->when($r->filled('type'), fn ($q) => $q->where('type', $r->query('type')))
             ->orderByDesc('created_at')->limit(60)->get();
 
-        $mine = UniversityResourceInterest::where('company_id', $c->id)->whereIn('offer_id', $offers->pluck('id'))->pluck('status', 'offer_id');
+        $this->loadSlugs($offers);
 
-        return ['offers' => $offers->map(function ($o) use ($mine) {
+        $mine = UniversityResourceInterest::where('company_id', $c->id)->whereIn('offer_id', $offers->pluck('id'))->pluck('status', 'offer_id');
+        $conventions = UniversityConvention::where('company_id', $c->id)->whereIn('title', $offers->pluck('title'))
+            ->orderBy('id')->pluck('id', 'title');
+
+        return ['offers' => $offers->map(function ($o) use ($mine, $conventions) {
             $card = $this->offerCard($o, false);
-            $card['university'] = $o->university?->only(['id', 'name', 'city', 'logo_path']);
+            $card['university'] = ($o->university ? $o->university->only(['id', 'name', 'city']) : null)
+                + ['logo_url' => $this->publicUrl($o->university?->getAttribute('logo_path'))];
             $card['my_interest'] = $mine[$o->id] ?? null;
+            $card['my_convention_id'] = ($mine[$o->id] ?? null) === 'accepted' ? ($conventions[$o->title] ?? null) : null;
             return $card;
         })];
     }
@@ -313,7 +394,7 @@ class ResourceController extends BaseUniversityController
         $interest->fill(['message' => $data['message'] ?? null, 'start_date' => $data['start_date'] ?? null, 'status' => 'pending', 'responded_at' => null])->save();
 
         $name = $c->getAttribute('name') ?? 'Une entreprise';
-        $recipients = collect([$offer->university?->user_id])
+        $recipients = collect([$offer->university?->getAttribute('owner_user_id')])
             ->merge(UniversityMember::where('university_id', $offer->university_id)->where('status', 'active')->pluck('user_id'))
             ->filter()->unique();
         foreach ($recipients as $uid) {
@@ -344,7 +425,24 @@ class ResourceController extends BaseUniversityController
         return [];
     }
 
-    /** Carte d'une ressource ; $full = vue université (noms complets), sinon vue entreprise (prénom + initiale). */
+    private function loadSlugs($offers): void
+    {
+        $this->slugs = [];
+        try {
+            $profileIds = $offers
+                ->flatMap(fn ($o) => $o->students->map(fn ($s) => $s->user?->professionalProfile?->id))
+                ->filter()->unique()->values();
+
+            if ($profileIds->isNotEmpty()) {
+                $this->slugs = Portfolio::whereIn('professional_profile_id', $profileIds)
+                    ->where('visibility', 'public')
+                    ->pluck('public_slug', 'professional_profile_id')->all();
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Portfolios des ressources : ' . $e->getMessage());
+        }
+    }
+
     private function offerCard(UniversityResourceOffer $o, bool $full): array
     {
         $skills = collect($o->skills ?? []);
@@ -352,13 +450,19 @@ class ResourceController extends BaseUniversityController
             $mine = $s->user_id ? StudentSnapshot::for($s)['skills'] : [];
             $skills = $skills->merge(array_slice($mine, 0, 6));
             $parts = preg_split('/\s+/', trim($s->full_name));
+            $profile = $s->user?->professionalProfile;
+            $avatar = $profile?->avatar_path ?: $s->user?->avatar_path;
+
             return [
-                'id'      => $s->id,
-                'name'    => $full ? $s->full_name : (($parts[0] ?? '') . (count($parts) > 1 ? ' ' . mb_substr(end($parts), 0, 1) . '.' : '')),
-                'program' => $s->program?->name,
-                'level'   => $s->level,
-                'user_id' => $s->user_id,
-                'skills'  => array_slice($mine, 0, 5),
+                'id'             => $s->id,
+                'name'           => $full ? $s->full_name : (($parts[0] ?? '') . (count($parts) > 1 ? ' ' . mb_substr(end($parts), 0, 1) . '.' : '')),
+                'program'        => $s->program?->name,
+                'level'          => $s->level,
+                'user_id'        => $s->user_id,
+                'skills'         => array_slice($mine, 0, 5),
+                'avatar_path'    => $avatar,
+                'avatar_url'     => $this->publicUrl($avatar),   // ✅ URL absolue : la photo s'affiche
+                'portfolio_slug' => $profile ? ($this->slugs[$profile->id] ?? null) : null,
             ];
         })->values();
 
@@ -375,7 +479,7 @@ class ResourceController extends BaseUniversityController
             'students_count'  => $o->students->count(),
             'students'        => $students,
             'skills'          => $skills->filter()->unique()->take(14)->values(),
-            'target_company'  => $this->companyCard($o->targetCompany),
+            'target_company'  => $this->companyCard($o->targetCompany ?? null),
             'pending_interests' => (int) ($o->pending_interests ?? 0),
         ];
     }

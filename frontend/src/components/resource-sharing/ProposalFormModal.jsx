@@ -1,11 +1,12 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
   Handshake, Loader2, Paperclip, Save, Send, Trash2, AlertTriangle, FileText, X,
-  ChevronLeft, ChevronRight, Check, UploadCloud, Wifi, Building2, CalendarRange, MessageSquareText, FolderOpen,
+  ChevronLeft, ChevronRight, Check, UploadCloud, Wifi, Building2, CalendarRange,
+  MessageSquareText, FolderOpen,
 } from "lucide-react";
 import api from "../../services/api";
 import {
-  Field, inputCls, fmtDate, durationLabel, toInputDate, apiError,
+  Field, inputCls, fmtDate, durationLabel, toInputDate, apiError, fontCls,
 } from "./shared";
 
 const MAX_FILES = 5;
@@ -36,14 +37,24 @@ const Chip = ({ children, onClick, active = false }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-95 ${
+    className={`rounded-full border px-3 py-1.5 text-xs font-bold transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
       active
-        ? "border-[#16B8B1] bg-[#16B8B1]/15 text-[#0F8F8A] dark:text-[#5EE0DA]"
-        : "border-slate-200 bg-white/70 text-slate-600 hover:border-[#16B8B1]/60 hover:text-[#0F8F8A] dark:border-slate-700 dark:bg-transparent dark:text-slate-300"
+        ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]"
+        : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/60 hover:text-[#0F9691] dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:text-[#7CF0EA]"
     }`}
   >
     {children}
   </button>
+);
+
+const Panel = ({ children, className = "" }) => (
+  <div className={`rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.03] ${className}`}>
+    {children}
+  </div>
+);
+
+const Label = ({ children }) => (
+  <p className="mb-2 text-xs font-extrabold text-[#0B1F33] dark:text-slate-200">{children}</p>
 );
 
 export default function ProposalFormModal({ offer, companies = [], proposal = null, onClose, onSaved }) {
@@ -189,55 +200,60 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
   };
 
   const isLast = step === STEPS.length - 1;
-  const messageHint = messageOk ? "Parfait, c'est assez détaillé." : `Encore ${20 - messageLen} caractère${20 - messageLen > 1 ? "s" : ""} pour pouvoir envoyer.`;
+  const messageHint = messageOk
+    ? "Parfait, c'est assez détaillé."
+    : `Encore ${20 - messageLen} caractère${20 - messageLen > 1 ? "s" : ""} pour pouvoir envoyer.`;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#071522]/60 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <style>{`
-        @keyframes pf-in-right { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-        @keyframes pf-in-left  { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+        @keyframes pf-in-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+        @keyframes pf-in-left  { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
         @keyframes pf-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
-        .pf-in-right { animation: pf-in-right .28s ease-out both; }
-        .pf-in-left  { animation: pf-in-left .28s ease-out both; }
+        .pf-in-right { animation: pf-in-right .26s ease-out both; }
+        .pf-in-left  { animation: pf-in-left .26s ease-out both; }
         .pf-pop { animation: pf-pop .3s ease-out both; }
         @media (prefers-reduced-motion: reduce) { .pf-in-right, .pf-in-left, .pf-pop { animation: none; } }
       `}</style>
 
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-xl shadow-slate-900/10 dark:bg-[#131E47]"
+        className={`${fontCls} flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(7,21,34,0.5)] dark:border-white/10 dark:bg-[#0F2536]`}
         onClick={(e) => e.stopPropagation()}
-        style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+        role="dialog"
+        aria-modal="true"
       >
-        {/* EN-TÊTE DOUX + ÉTAPES */}
-        <div className="bg-gradient-to-br from-[#E8F7F6] to-[#F3F8FB] px-6 pb-4 pt-5 dark:from-[#0B1F33] dark:to-[#131E47]">
+        {/* EN-TÊTE COMPACT */}
+        <div className="border-b border-slate-100 px-5 pb-3 pt-4 dark:border-white/10">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-[#16B8B1] shadow-sm dark:bg-[#16B8B1]/20">
-              <Handshake size={20} />
-            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+              <Handshake size={17} />
+            </span>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-base font-bold text-slate-800 dark:text-white">
+              <h2 className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">
                 {editing ? "Modifier le brouillon" : "Proposer une collaboration"}
               </h2>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-300">
-                {offer.profile?.user?.name || "Salarié"} · {offer.company?.name || ""}
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                {offer.profile?.user?.name || "Salarié"}{offer.company?.name ? ` · ${offer.company.name}` : ""}
               </p>
             </div>
-            <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-bold text-[#0F8F8A] dark:bg-white/10 dark:text-[#5EE0DA]">
+            <span className="hidden rounded-full bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] sm:inline">
               {completion}% complété
             </span>
-            <button type="button" onClick={onClose} aria-label="Fermer"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white/80 dark:text-white dark:hover:bg-white/10">
-              <X size={18} />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              <X size={16} />
             </button>
           </div>
 
-          {/* Barre de progression */}
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/70 dark:bg-white/10">
-            <div className="h-full rounded-full bg-[#16B8B1] transition-all duration-500" style={{ width: `${completion}%` }} />
-          </div>
-
-          {/* Stepper cliquable */}
-          <div className="mt-3 flex items-center justify-between gap-1">
+          {/* Étapes */}
+          <div className="mt-3 flex items-center gap-1 rounded-2xl bg-slate-100/80 p-1 dark:bg-white/5">
             {STEPS.map((s, i) => {
               const Icon = s.icon;
               const done = i < step && stepValid[i];
@@ -249,12 +265,23 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                   type="button"
                   disabled={!reachable}
                   onClick={() => go(i)}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                    current ? "bg-white text-slate-800 shadow-sm dark:bg-white/10 dark:text-white" : "text-slate-500 hover:bg-white/50 dark:text-slate-300 dark:hover:bg-white/5"
+                  aria-current={current ? "step" : undefined}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    current
+                      ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+                      : "text-slate-500 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-white/5"
                   }`}
                 >
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full ${done ? "pf-pop bg-[#16B8B1] text-white" : current ? "bg-[#16B8B1]/20 text-[#0F8F8A] dark:text-[#5EE0DA]" : "bg-slate-200/70 text-slate-500 dark:bg-white/10"}`}>
-                    {done ? <Check size={13} strokeWidth={3} /> : <Icon size={13} />}
+                  <span
+                    className={`flex h-5 w-5 items-center justify-center rounded-full ${
+                      done
+                        ? "pf-pop bg-[#16B8B1] text-[#0B1F33]"
+                        : current
+                        ? "bg-[#16B8B1]/20 text-[#0F9691] dark:bg-[#0B1F33]/15 dark:text-[#0B1F33]"
+                        : "bg-slate-200/80 text-slate-500 dark:bg-white/10"
+                    }`}
+                  >
+                    {done ? <Check size={11} strokeWidth={3.5} /> : <Icon size={11} />}
                   </span>
                   <span className="hidden sm:inline">{s.label}</span>
                 </button>
@@ -263,8 +290,13 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
           </div>
         </div>
 
+        {/* PROGRESSION FINE */}
+        <div className="h-0.5 w-full bg-slate-100 dark:bg-white/10">
+          <div className="h-full bg-[#16B8B1] transition-all duration-500" style={{ width: `${completion}%` }} />
+        </div>
+
         {/* CONTENU DE L'ÉTAPE */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           <div key={step} className={`space-y-5 ${dir > 0 ? "pf-in-right" : "pf-in-left"}`}>
 
             {/* ÉTAPE 1 : BESOIN */}
@@ -278,12 +310,19 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                   </Field>
                 )}
                 <Field label="Contexte du besoin" hint="Ce que le salarié ferait chez vous.">
-                  <textarea rows={5} value={form.description} onChange={(e) => set("description", e.target.value)} className={inputCls}
-                    placeholder="Nous cherchons un renfort pour la refonte de notre plateforme..." />
+                  <textarea
+                    rows={5}
+                    value={form.description}
+                    onChange={(e) => set("description", e.target.value)}
+                    className={inputCls}
+                    placeholder="Nous cherchons un renfort pour la refonte de notre plateforme..."
+                  />
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-slate-400">Pour démarrer :</span>
-                  {DESCRIPTION_STARTERS.map((t) => <Chip key={t} onClick={() => append("description", t)}>+ {t.replace(" : ", "")}</Chip>)}
+                  {DESCRIPTION_STARTERS.map((t) => (
+                    <Chip key={t} onClick={() => append("description", t)}>+ {t.replace(" : ", "")}</Chip>
+                  ))}
                 </div>
               </>
             )}
@@ -292,50 +331,87 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
             {step === 1 && (
               <>
                 <div>
-                  <p className="mb-2 text-xs font-bold text-slate-700 dark:text-slate-300">Durée rapide</p>
+                  <Label>Durée rapide</Label>
                   <div className="flex flex-wrap gap-2">
-                    {[["2 semaines", 14], ["1 mois", 30], ["3 mois", 90], ["6 mois", 180]].map(([l, d]) => <Chip key={l} onClick={() => applyDuration(d)}>{l}</Chip>)}
-                    <Chip onClick={() => setForm((f) => ({ ...f, start_at: offerStart, end_at: offerEnd }))}>Toute la disponibilité</Chip>
+                    {[["2 semaines", 14], ["1 mois", 30], ["3 mois", 90], ["6 mois", 180]].map(([l, d]) => (
+                      <Chip key={l} onClick={() => applyDuration(d)}>{l}</Chip>
+                    ))}
+                    <Chip onClick={() => setForm((f) => ({ ...f, start_at: offerStart, end_at: offerEnd }))}>
+                      Toute la disponibilité
+                    </Chip>
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Début souhaité" required><input type="date" min={offerStart} max={offerEnd} value={form.start_at} onChange={(e) => set("start_at", e.target.value)} className={inputCls} /></Field>
-                  <Field label="Fin souhaitée" required><input type="date" min={form.start_at || offerStart} max={offerEnd} value={form.end_at} onChange={(e) => set("end_at", e.target.value)} className={inputCls} /></Field>
+                  <Field label="Début souhaité" required>
+                    <input type="date" min={offerStart} max={offerEnd} value={form.start_at} onChange={(e) => set("start_at", e.target.value)} className={inputCls} />
+                  </Field>
+                  <Field label="Fin souhaitée" required>
+                    <input type="date" min={form.start_at || offerStart} max={offerEnd} value={form.end_at} onChange={(e) => set("end_at", e.target.value)} className={inputCls} />
+                  </Field>
                 </div>
 
-                {/* Frise visuelle de la disponibilité */}
-                <div className="rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
-                  <div className="relative h-3 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                {/* Frise de disponibilité */}
+                <Panel>
+                  <div className="relative h-2.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
                     {timeline && (
-                      <div className="absolute top-0 h-full rounded-full bg-[#16B8B1] transition-all duration-500"
-                        style={{ left: `${timeline.left}%`, width: `${timeline.width}%` }} />
+                      <div
+                        className="absolute top-0 h-full rounded-full bg-[#16B8B1] transition-all duration-500"
+                        style={{ left: `${timeline.left}%`, width: `${timeline.width}%` }}
+                      />
                     )}
                   </div>
-                  <p className={`mt-2.5 flex items-center gap-1.5 text-xs ${outOfRange || reversed ? "text-rose-600" : "text-slate-500 dark:text-slate-400"}`}>
-                    {outOfRange || reversed
-                      ? <><AlertTriangle size={13} /> {reversed ? "La fin précède le début." : `La période doit rester entre le ${fmtDate(offerStart)} et le ${fmtDate(offerEnd)}.`}</>
-                      : <>Disponible du {fmtDate(offerStart)} au {fmtDate(offerEnd)}{periodOk ? ` — votre durée : ${durationLabel(form.start_at, form.end_at)}` : ""}</>}
+                  <p className={`mt-2.5 flex items-center gap-1.5 text-xs font-medium ${outOfRange || reversed ? "text-rose-600" : "text-slate-500 dark:text-slate-400"}`}>
+                    {outOfRange || reversed ? (
+                      <>
+                        <AlertTriangle size={13} />
+                        {reversed
+                          ? "La fin précède le début."
+                          : `La période doit rester entre le ${fmtDate(offerStart)} et le ${fmtDate(offerEnd)}.`}
+                      </>
+                    ) : (
+                      <>
+                        Disponible du {fmtDate(offerStart)} au {fmtDate(offerEnd)}
+                        {periodOk ? ` — votre durée : ${durationLabel(form.start_at, form.end_at)}` : ""}
+                      </>
+                    )}
                   </p>
-                </div>
+                </Panel>
 
                 <div>
                   <div className="mb-2 flex items-baseline justify-between">
-                    <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Charge de travail</p>
-                    <span className="text-2xl font-extrabold text-[#0F8F8A] dark:text-[#5EE0DA]">{form.workload_percent}%</span>
+                    <p className="text-xs font-extrabold text-[#0B1F33] dark:text-slate-200">Charge de travail</p>
+                    <span className="text-2xl font-extrabold text-[#0F9691] dark:text-[#7CF0EA]">{form.workload_percent}%</span>
                   </div>
-                  <input type="range" min={10} max={100} step={5} value={form.workload_percent} onChange={(e) => set("workload_percent", e.target.value)} className="w-full accent-[#16B8B1]" />
+                  <input
+                    type="range" min={10} max={100} step={5}
+                    value={form.workload_percent}
+                    onChange={(e) => set("workload_percent", e.target.value)}
+                    className="w-full accent-[#16B8B1]"
+                  />
                   <div className="mt-2 flex gap-2">
-                    {[25, 50, 75, 100].map((p) => <Chip key={p} active={Number(form.workload_percent) === p} onClick={() => set("workload_percent", p)}>{p}%</Chip>)}
+                    {[25, 50, 75, 100].map((p) => (
+                      <Chip key={p} active={Number(form.workload_percent) === p} onClick={() => set("workload_percent", p)}>{p}%</Chip>
+                    ))}
                   </div>
                 </div>
 
-                <button type="button" onClick={() => set("remote", !form.remote)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition ${form.remote ? "border-[#16B8B1]/50 bg-[#16B8B1]/10" : "border-slate-200 dark:border-slate-700"}`}>
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${form.remote ? "bg-[#16B8B1] text-white" : "bg-slate-100 text-slate-400 dark:bg-white/10"}`}><Wifi size={16} /></span>
-                  <span className="flex-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <button
+                  type="button"
+                  onClick={() => set("remote", !form.remote)}
+                  aria-pressed={form.remote}
+                  className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
+                    form.remote ? "border-[#16B8B1]/50 bg-[#E8F8F7] dark:bg-[#16B8B1]/10" : "border-slate-200 dark:border-white/10"
+                  }`}
+                >
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${form.remote ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-slate-100 text-slate-400 dark:bg-white/10"}`}>
+                    <Wifi size={16} />
+                  </span>
+                  <span className="flex-1 text-xs font-bold text-[#0B1F33] dark:text-slate-200">
                     Le salarié travaillera (en partie) à distance
-                    <span className="block font-normal text-slate-500 dark:text-slate-400">{form.remote ? "Oui, télétravail possible" : "Non, sur site uniquement"}</span>
+                    <span className="block font-medium text-slate-500 dark:text-slate-400">
+                      {form.remote ? "Oui, télétravail possible" : "Non, sur site uniquement"}
+                    </span>
                   </span>
                   <span className={`relative h-6 w-11 rounded-full transition ${form.remote ? "bg-[#16B8B1]" : "bg-slate-300 dark:bg-slate-600"}`}>
                     <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.remote ? "left-[22px]" : "left-0.5"}`} />
@@ -346,7 +422,9 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                   <input type="date" min={today} value={form.expires_at} onChange={(e) => set("expires_at", e.target.value)} className={inputCls} />
                 </Field>
                 <div className="-mt-3 flex gap-2">
-                  {[["7 jours", 7], ["15 jours", 15], ["30 jours", 30]].map(([l, d]) => <Chip key={l} onClick={() => set("expires_at", addDays(today, d))}>{l}</Chip>)}
+                  {[["7 jours", 7], ["15 jours", 15], ["30 jours", 30]].map(([l, d]) => (
+                    <Chip key={l} onClick={() => set("expires_at", addDays(today, d))}>{l}</Chip>
+                  ))}
                 </div>
               </>
             )}
@@ -355,25 +433,41 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
             {step === 2 && (
               <>
                 <Field label="Message d'accompagnement" required>
-                  <textarea rows={5} value={form.message} onChange={(e) => set("message", e.target.value)} className={inputCls}
-                    placeholder="Présentez votre entreprise et expliquez pourquoi ce profil correspond à votre besoin..." />
+                  <textarea
+                    rows={5}
+                    value={form.message}
+                    onChange={(e) => set("message", e.target.value)}
+                    className={inputCls}
+                    placeholder="Présentez votre entreprise et expliquez pourquoi ce profil correspond à votre besoin..."
+                  />
                 </Field>
                 <div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                    <div className={`h-full rounded-full transition-all duration-300 ${messageOk ? "bg-[#16B8B1]" : "bg-amber-400"}`} style={{ width: `${Math.min(messageLen / 20, 1) * 100}%` }} />
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${messageOk ? "bg-[#16B8B1]" : "bg-amber-400"}`}
+                      style={{ width: `${Math.min(messageLen / 20, 1) * 100}%` }}
+                    />
                   </div>
-                  <p className={`mt-1.5 text-xs ${messageOk ? "text-[#0F8F8A] dark:text-[#5EE0DA]" : "text-slate-500 dark:text-slate-400"}`}>{messageHint}</p>
+                  <p className={`mt-1.5 text-xs font-medium ${messageOk ? "text-[#0F9691] dark:text-[#7CF0EA]" : "text-slate-500 dark:text-slate-400"}`}>
+                    {messageHint}
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-slate-400">Une idée d'ouverture :</span>
-                  {MESSAGE_STARTERS.map((t, i) => <Chip key={i} onClick={() => set("message", (form.message ? form.message.trimEnd() + " " : "") + t)}>{i === 0 ? "Découverte du profil" : "Renfort projet"}</Chip>)}
+                  {MESSAGE_STARTERS.map((t, i) => (
+                    <Chip key={i} onClick={() => set("message", (form.message ? form.message.trimEnd() + " " : "") + t)}>
+                      {i === 0 ? "Découverte du profil" : "Renfort projet"}
+                    </Chip>
+                  ))}
                 </div>
 
                 <Field label="Conditions particulières (optionnel)" hint="Rémunération, facturation, matériel, avantages...">
                   <textarea rows={3} value={form.conditions} onChange={(e) => set("conditions", e.target.value)} className={inputCls} />
                 </Field>
                 <div className="-mt-3 flex flex-wrap gap-2">
-                  {CONDITION_STARTERS.map((t) => <Chip key={t} onClick={() => append("conditions", t)}>+ {t.replace(" : ", "")}</Chip>)}
+                  {CONDITION_STARTERS.map((t) => (
+                    <Chip key={t} onClick={() => append("conditions", t)}>+ {t.replace(" : ", "")}</Chip>
+                  ))}
                 </div>
               </>
             )}
@@ -382,47 +476,58 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
             {step === 3 && (
               <>
                 <div>
-                  <p className="mb-2 text-xs font-bold text-slate-700 dark:text-slate-300">Documents (optionnel)</p>
+                  <Label>Documents (optionnel)</Label>
                   <div
                     onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                     onDragLeave={() => setDragOver(false)}
                     onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files); }}
                     onClick={() => inputRef.current?.click()}
                     className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${
-                      dragOver ? "scale-[1.01] border-[#16B8B1] bg-[#16B8B1]/10" : "border-slate-200 hover:border-[#16B8B1]/60 hover:bg-[#16B8B1]/5 dark:border-slate-700"
+                      dragOver
+                        ? "scale-[1.01] border-[#16B8B1] bg-[#16B8B1]/10"
+                        : "border-slate-200 hover:border-[#16B8B1]/60 hover:bg-[#16B8B1]/5 dark:border-white/10"
                     }`}
                   >
-                    <UploadCloud size={26} className="text-[#16B8B1]" />
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Glissez vos fichiers ici ou cliquez pour parcourir</p>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+                      <UploadCloud size={22} />
+                    </span>
+                    <p className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">Glissez vos fichiers ici ou cliquez pour parcourir</p>
                     <p className="text-[11px] text-slate-400">PDF, Word, Excel, image — {MAX_MB} Mo max, {MAX_FILES} fichiers</p>
                   </div>
-                  <input ref={inputRef} type="file" multiple hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt"
-                    onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+                  <input
+                    ref={inputRef} type="file" multiple hidden
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt"
+                    onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
+                  />
 
                   <div className="mt-3 space-y-2">
                     {existingDocs.map((d) => (
-                      <div key={d.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-slate-900">
+                      <div key={d.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs dark:bg-white/5">
                         <FileText size={14} className="text-[#16B8B1]" />
-                        <a href={`/storage/${d.file_path}`} target="_blank" rel="noreferrer" className="flex-1 truncate font-semibold text-slate-700 hover:underline dark:text-slate-200">
+                        <a href={`/storage/${d.file_path}`} target="_blank" rel="noreferrer" className="flex-1 truncate font-bold text-slate-700 hover:underline dark:text-slate-200">
                           {d.original_name || d.name || d.file_path.split("/").pop()}
                         </a>
-                        <button type="button" onClick={() => removeExisting(d)} className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"><Trash2 size={14} /></button>
+                        <button type="button" onClick={() => removeExisting(d)} aria-label="Supprimer le document" className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400">
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     ))}
                     {files.map((f, i) => (
-                      <div key={i} className="pf-pop flex items-center gap-2 rounded-xl bg-[#16B8B1]/10 px-3 py-2 text-xs">
+                      <div key={i} className="pf-pop flex items-center gap-2 rounded-xl bg-[#E8F8F7] px-3 py-2.5 text-xs dark:bg-[#16B8B1]/10">
                         <Paperclip size={14} className="text-[#16B8B1]" />
-                        <span className="flex-1 truncate font-semibold text-slate-700 dark:text-slate-200">{f.name}</span>
+                        <span className="flex-1 truncate font-bold text-slate-700 dark:text-slate-200">{f.name}</span>
                         <span className="text-slate-400">{(f.size / 1024 / 1024).toFixed(1)} Mo</span>
-                        <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"><Trash2 size={14} /></button>
+                        <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="Retirer le fichier" className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400">
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Récapitulatif */}
-                <div className="rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
-                  <p className="mb-3 text-xs font-bold text-slate-700 dark:text-slate-300">Avant d'envoyer</p>
+                <Panel>
+                  <Label>Avant d'envoyer</Label>
                   <ul className="space-y-2 text-xs">
                     {[
                       [companyOk, "Entreprise d'accueil choisie", 0],
@@ -430,53 +535,69 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                       [messageOk, messageOk ? "Message d'accompagnement rédigé" : "Message de 20 caractères minimum", 2],
                     ].map(([ok, label, target]) => (
                       <li key={label}>
-                        <button type="button" onClick={() => go(target)} className="flex w-full items-center gap-2 text-left">
-                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${ok ? "bg-[#16B8B1] text-white" : "bg-amber-100 text-amber-600"}`}>
-                            {ok ? <Check size={12} strokeWidth={3} /> : <AlertTriangle size={11} />}
+                        <button type="button" onClick={() => go(target)} className="flex w-full items-center gap-2.5 text-left">
+                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${ok ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-amber-100 text-amber-600"}`}>
+                            {ok ? <Check size={12} strokeWidth={3.5} /> : <AlertTriangle size={11} />}
                           </span>
-                          <span className={ok ? "text-slate-600 dark:text-slate-300" : "font-semibold text-amber-700 dark:text-amber-300"}>{label}</span>
+                          <span className={ok ? "font-medium text-slate-600 dark:text-slate-300" : "font-bold text-amber-700 dark:text-amber-300"}>
+                            {label}
+                          </span>
                         </button>
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Panel>
               </>
             )}
 
-            {error && <p className="rounded-2xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
+            {error && (
+              <p className="rounded-2xl bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                {error}
+              </p>
+            )}
           </div>
         </div>
 
         {/* PIED DE MODALE */}
-        <div className="flex items-center gap-2 border-t border-slate-100 bg-white px-6 py-4 dark:border-white/5 dark:bg-transparent">
+        <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
           {step > 0 ? (
-            <button type="button" onClick={() => go(step - 1)} disabled={!!busy}
-              className="flex items-center gap-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-              <ChevronLeft size={16} /> Retour
+            <button
+              type="button" onClick={() => go(step - 1)} disabled={!!busy}
+              className="flex items-center gap-1 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
+            >
+              <ChevronLeft size={15} /> Retour
             </button>
           ) : (
-            <button type="button" onClick={onClose} disabled={!!busy}
-              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+            <button
+              type="button" onClick={onClose} disabled={!!busy}
+              className="rounded-xl px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
+            >
               Annuler
             </button>
           )}
 
           <div className="flex-1" />
 
-          <button type="button" onClick={() => save("draft")} disabled={!!busy}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800">
+          <button
+            type="button" onClick={() => save("draft")} disabled={!!busy}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/5"
+          >
             {busy === "draft" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Brouillon
           </button>
 
           {isLast ? (
-            <button type="button" onClick={() => save("sent")} disabled={!!busy || !canSend}
-              className="flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#16B8B1]/30 transition hover:bg-[#14A39C] active:scale-[.98] disabled:opacity-50">
+            <button
+              type="button" onClick={() => save("sent")} disabled={!!busy || !canSend}
+              className="flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2.5 text-xs font-bold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white active:scale-[.98] disabled:opacity-50"
+            >
               {busy === "sent" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Envoyer la proposition
             </button>
           ) : (
-            <button type="button" onClick={() => go(step + 1)} disabled={!stepValid[step]}
-              className="flex items-center gap-1 rounded-xl bg-[#16B8B1] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#16B8B1]/30 transition hover:bg-[#14A39C] active:scale-[.98] disabled:opacity-40">
-              Continuer <ChevronRight size={16} />
+            <button
+              type="button" onClick={() => go(step + 1)} disabled={!stepValid[step]}
+              className="flex items-center gap-1 rounded-xl bg-[#0B1F33] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#123A50] active:scale-[.98] disabled:opacity-40 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#36D0C8]"
+            >
+              Continuer <ChevronRight size={15} />
             </button>
           )}
         </div>

@@ -5,13 +5,11 @@ import api from "../services/api";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../context/AuthContext";
 import {
-  Briefcase,
   MapPin,
   Home,
   Loader2,
   Clock,
   Search,
-  Filter,
   X,
   Heart,
   MessageCircle,
@@ -19,9 +17,9 @@ import {
   CheckCircle,
   AlertCircle,
   FileText,
-  ExternalLink,
   ArrowUpRight,
   Building2,
+  Newspaper,
   SlidersHorizontal,
 } from "lucide-react";
 
@@ -41,6 +39,7 @@ export default function Actualite() {
   const [filterRemote, setFilterRemote] = useState(false);
   const [applyOffer, setApplyOffer] = useState(null);
   const [commentOffer, setCommentOffer] = useState(null);
+  const [success, setSuccess] = useState(null); // { title, text }
 
   const load = async (overrides = {}) => {
     setLoading(true);
@@ -82,53 +81,47 @@ export default function Actualite() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-6xl space-y-6 pb-8">
-        {/* Page header */}
-        <section className="relative overflow-hidden rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-6 sm:p-8">
+      <div className="mx-auto max-w-6xl space-y-6 pb-8 font-['Plus_Jakarta_Sans',sans-serif]">
+        {/* Page header : sobre, avec le nombre d'offres en ligne */}
+        <section className="relative overflow-hidden rounded-[28px] border border-[var(--border-app)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
 
-          <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400">
-                <Briefcase size={13} />
-                Espace opportunités
-              </span>
-
-              <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--text-app)] sm:text-3xl">
-                Actualité des offres
-              </h1>
-
-              <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
-                Trouvez des stages, des alternances et des opportunités
-                professionnelles adaptées à votre parcours.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3">
-              <Briefcase size={17} className="text-emerald-400" />
+          <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-start gap-3">
+              <span className="mt-1.5 h-7 w-1 rounded-full bg-emerald-500" />
               <div>
-                <p className="text-lg font-bold text-[var(--text-app)]">
-                  {loading ? "…" : offers.length}
-                </p>
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  offres affichées
+                <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-[var(--text-app)] sm:text-[32px]">
+                  Actualité des offres
+                </h1>
+
+                <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
+                  Trouvez des stages, des alternances et des opportunités
+                  professionnelles adaptées à votre parcours.
                 </p>
               </div>
             </div>
+
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-2 text-xs font-semibold text-[var(--text-muted)]">
+              <Newspaper size={14} className="text-emerald-400" />
+              <span className="text-sm font-extrabold text-[var(--text-app)]">
+                {loading ? "…" : offers.length}
+              </span>
+              offres affichées
+            </span>
           </div>
         </section>
 
         {/* Search and filters */}
-        <section className="rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-4 sm:p-5">
+        <section className="rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <SlidersHorizontal size={16} className="text-emerald-400" />
-            <h2 className="text-sm font-bold text-[var(--text-app)]">
+            <h2 className="text-sm font-bold tracking-tight text-[var(--text-app)]">
               Rechercher une opportunité
             </h2>
           </div>
 
           <form onSubmit={submitSearch} className="flex flex-col gap-3 lg:flex-row">
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-3.5 py-3 transition focus-within:border-emerald-500/50 focus-within:ring-2 focus-within:ring-emerald-500/10">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 transition focus-within:border-emerald-500/50 focus-within:ring-4 focus-within:ring-emerald-500/10">
               <Search size={17} className="shrink-0 text-[var(--text-faint)]" />
 
               <input
@@ -144,7 +137,7 @@ export default function Actualite() {
                   type="button"
                   onClick={clearSearch}
                   aria-label="Effacer la recherche"
-                  className="rounded-md p-1 text-[var(--text-faint)] transition hover:bg-rose-500/10 hover:text-rose-400"
+                  className="rounded-full p-1 text-[var(--text-faint)] transition hover:bg-rose-500/10 hover:text-rose-400"
                 >
                   <X size={15} />
                 </button>
@@ -155,7 +148,7 @@ export default function Actualite() {
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
               aria-label="Type d'offre"
-              className="rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-3.5 py-3 text-sm text-[var(--text-app)] focus:border-emerald-500/50 focus:outline-none"
+              className="rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm text-[var(--text-app)] focus:border-emerald-500/50 focus:outline-none"
             >
               <option value="">Tous les types</option>
               {Object.entries(OFFER_TYPES).map(([key, label]) => (
@@ -165,7 +158,7 @@ export default function Actualite() {
               ))}
             </select>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-3.5 py-3 text-sm text-[var(--text-app)] transition hover:border-emerald-500/30">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm text-[var(--text-app)] transition hover:border-emerald-500/30">
               <input
                 type="checkbox"
                 checked={filterRemote}
@@ -178,7 +171,7 @@ export default function Actualite() {
 
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-bold text-[#0B1F33] shadow-[0_10px_24px_-10px_rgba(16,185,129,.8)] transition hover:bg-emerald-400"
             >
               <Search size={15} />
               Rechercher
@@ -188,19 +181,19 @@ export default function Actualite() {
 
         {/* Offers */}
         {loading ? (
-          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)]">
+          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)]">
             <Loader2 className="animate-spin text-emerald-400" size={32} />
             <p className="text-sm text-[var(--text-muted)]">
               Chargement des opportunités…
             </p>
           </div>
         ) : offers.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border-app)] bg-[var(--bg-surface)] px-6 py-14 text-center">
+          <div className="rounded-3xl border border-dashed border-[var(--border-app)] bg-[var(--bg-surface)] px-6 py-16 text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] text-[var(--text-faint)]">
-              <Briefcase size={25} />
+              <Newspaper size={25} />
             </span>
 
-            <h2 className="mt-4 font-bold text-[var(--text-app)]">
+            <h2 className="mt-4 font-extrabold tracking-tight text-[var(--text-app)]">
               Aucune offre trouvée
             </h2>
 
@@ -220,14 +213,14 @@ export default function Actualite() {
                   filterRemote: false,
                 });
               }}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-2.5 text-sm font-semibold text-[var(--text-app)] transition hover:border-emerald-500/40"
+              className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-5 py-2.5 text-sm font-semibold text-[var(--text-app)] transition hover:border-emerald-500/40"
             >
               <X size={14} />
               Réinitialiser les filtres
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="mx-auto max-w-3xl space-y-4">
             {offers.map((offer) => (
               <OfferCard
                 key={offer.id}
@@ -246,7 +239,10 @@ export default function Actualite() {
           onClose={() => setApplyOffer(null)}
           onSuccess={() => {
             setApplyOffer(null);
-            showToast("Candidature envoyée avec succès.", "success");
+            setSuccess({
+              title: "Candidature envoyée",
+              text: "Votre candidature a bien été transmise à l'entreprise.",
+            });
           }}
         />
       )}
@@ -257,8 +253,19 @@ export default function Actualite() {
           onClose={() => setCommentOffer(null)}
           onSuccess={() => {
             setCommentOffer(null);
-            showToast("Commentaire envoyé avec succès.", "success");
+            setSuccess({
+              title: "Commentaire publié",
+              text: "Votre commentaire a bien été envoyé.",
+            });
           }}
+        />
+      )}
+
+      {success && (
+        <SuccessDialog
+          title={success.title}
+          text={success.text}
+          onClose={() => setSuccess(null)}
         />
       )}
     </AppShell>
@@ -344,18 +351,18 @@ function OfferCard({ offer, onApply, onComment }) {
   return (
     <article
       id={`offer-${offer.id}`}
-      className="group rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-5 transition duration-200 hover:border-emerald-500/30 hover:shadow-xl hover:shadow-black/5 sm:p-6"
+      className="group rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-5 transition duration-200 hover:border-emerald-500/30 hover:shadow-[0_24px_48px_-28px_rgba(0,0,0,.4)] sm:p-6"
     >
       {/* Company header */}
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3.5">
         {company?.logo_path ? (
           <img
             src={`/storage/${company.logo_path}`}
             alt={company.name || "Logo de l'entreprise"}
-            className="h-12 w-12 shrink-0 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] object-cover"
+            className="h-12 w-12 shrink-0 rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] object-cover"
           />
         ) : (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-lg font-bold text-emerald-400">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-lg font-bold text-emerald-400">
             {company?.name?.charAt(0)?.toUpperCase() || (
               <Building2 size={19} />
             )}
@@ -363,11 +370,11 @@ function OfferCard({ offer, onApply, onComment }) {
         )}
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-[var(--text-app)]">
+          <p className="truncate text-sm font-bold tracking-tight text-[var(--text-app)]">
             {company?.name || "Entreprise"}
           </p>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-faint)]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-faint)]">
             <span className="inline-flex items-center gap-1">
               <Clock size={12} />
               {timeAgo(offer.created_at)}
@@ -388,23 +395,19 @@ function OfferCard({ offer, onApply, onComment }) {
             )}
           </div>
         </div>
-
-        <span className="hidden rounded-full border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-2.5 py-1 text-[10px] font-medium text-[var(--text-muted)] sm:inline-flex">
-          TalentShare
-        </span>
       </div>
 
       {/* Offer content */}
       <div className="mt-5">
-        <span className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-400">
+        <span className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-400">
           {OFFER_TYPES[offer.offer_type] || offer.offer_type || "Opportunité"}
         </span>
 
-        <h2 className="mt-3 text-lg font-bold leading-snug text-[var(--text-app)] sm:text-xl">
+        <h2 className="mt-3 text-lg font-extrabold leading-snug tracking-tight text-[var(--text-app)] sm:text-xl">
           {offer.title}
         </h2>
 
-        <p className="mt-2 whitespace-pre-line text-sm leading-6 text-[var(--text-muted)]">
+        <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[var(--text-muted)]">
           {offer.description}
         </p>
       </div>
@@ -425,7 +428,7 @@ function OfferCard({ offer, onApply, onComment }) {
           type="button"
           onClick={handleLike}
           disabled={liking}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
+          className={`inline-flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
             liked
               ? "bg-rose-500/10 text-rose-400"
               : "text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-rose-400"
@@ -442,7 +445,7 @@ function OfferCard({ offer, onApply, onComment }) {
         <button
           type="button"
           onClick={onComment}
-          className="inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-emerald-400"
+          className="inline-flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-emerald-400"
         >
           <MessageCircle size={15} />
           Commenter
@@ -451,7 +454,7 @@ function OfferCard({ offer, onApply, onComment }) {
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-blue-400"
+          className="inline-flex items-center justify-center gap-2 rounded-full px-2 py-2.5 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-blue-400"
         >
           <Send size={15} />
           Partager
@@ -463,7 +466,7 @@ function OfferCard({ offer, onApply, onComment }) {
         <button
           type="button"
           onClick={onApply}
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400"
+          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-sm font-bold text-[#0B1F33] shadow-[0_10px_24px_-12px_rgba(16,185,129,.8)] transition hover:bg-emerald-400"
         >
           Postuler à cette offre
           <ArrowUpRight size={16} />
@@ -478,8 +481,6 @@ function OfferCard({ offer, onApply, onComment }) {
 ============================================ */
 
 function ApplyModal({ offer, onClose, onSuccess }) {
-  const { showToast } = useToast();
-
   const [form, setForm] = useState({
     cover_letter: "",
     portfolio_id: "",
@@ -545,7 +546,7 @@ function ApplyModal({ offer, onClose, onSuccess }) {
   if (loading) {
     return (
       <ModalBackdrop onClose={onClose}>
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-8">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-[var(--border-app)] bg-[var(--bg-surface)] p-8 font-['Plus_Jakarta_Sans',sans-serif]">
           <Loader2 className="animate-spin text-emerald-400" size={30} />
           <p className="text-sm text-[var(--text-muted)]">
             Préparation du formulaire…
@@ -558,15 +559,15 @@ function ApplyModal({ offer, onClose, onSuccess }) {
   return (
     <ModalBackdrop onClose={onClose}>
       <div
-        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-[28px] border border-[var(--border-app)] bg-[var(--bg-surface)] font-['Plus_Jakarta_Sans',sans-serif] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border-app)] p-5 sm:p-6">
           <div className="min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+            <span className="text-xs font-bold text-emerald-400">
               Candidature
             </span>
-            <h2 className="mt-1 text-lg font-bold text-[var(--text-app)]">
+            <h2 className="mt-1 text-lg font-extrabold tracking-tight text-[var(--text-app)]">
               {offer.title}
             </h2>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
@@ -578,7 +579,7 @@ function ApplyModal({ offer, onClose, onSuccess }) {
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-lg p-2 text-[var(--text-faint)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-app)]"
+            className="rounded-full p-2 text-[var(--text-faint)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-app)]"
           >
             <X size={18} />
           </button>
@@ -586,14 +587,14 @@ function ApplyModal({ offer, onClose, onSuccess }) {
 
         <form onSubmit={submit} className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-400">
+            <div className="flex items-start gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3.5 text-sm text-rose-400">
               <AlertCircle size={16} className="mt-0.5 shrink-0" />
               <p>{error}</p>
             </div>
           )}
 
           {!profile && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-400">
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-3.5 text-sm text-amber-400">
               <AlertCircle size={16} className="mt-0.5 shrink-0" />
               <div>
                 <p>Vous n'avez pas encore de profil professionnel.</p>
@@ -619,12 +620,12 @@ function ApplyModal({ offer, onClose, onSuccess }) {
                 setForm({ ...form, cover_letter: e.target.value })
               }
               placeholder="Présentez votre motivation et expliquez pourquoi cette opportunité vous intéresse..."
-              className="w-full resize-y rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm leading-6 text-[var(--text-app)] placeholder:text-[var(--text-faint)] focus:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/10"
+              className="w-full resize-y rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm leading-6 text-[var(--text-app)] placeholder:text-[var(--text-faint)] focus:border-emerald-500/50 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
             />
           </div>
 
           {portfolio && (
-            <div className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3">
+            <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-3.5">
               <CheckCircle size={18} className="shrink-0 text-emerald-400" />
               <div>
                 <p className="text-sm font-semibold text-emerald-400">
@@ -638,7 +639,7 @@ function ApplyModal({ offer, onClose, onSuccess }) {
           )}
 
           {profile?.cv_path && (
-            <div className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3">
+            <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-3.5">
               <FileText size={18} className="shrink-0 text-emerald-400" />
               <div>
                 <p className="text-sm font-semibold text-emerald-400">
@@ -655,7 +656,7 @@ function ApplyModal({ offer, onClose, onSuccess }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[var(--border-app)] px-4 py-2.5 text-sm font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)]"
+              className="rounded-full border border-[var(--border-app)] px-5 py-2.5 text-sm font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)]"
             >
               Annuler
             </button>
@@ -663,7 +664,7 @@ function ApplyModal({ offer, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={saving || !profile}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 size={15} className="animate-spin" />
@@ -715,15 +716,15 @@ function CommentModal({ offer, onClose, onSuccess }) {
   return (
     <ModalBackdrop onClose={onClose}>
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface)] shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-[28px] border border-[var(--border-app)] bg-[var(--bg-surface)] font-['Plus_Jakarta_Sans',sans-serif] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border-app)] p-5 sm:p-6">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+            <span className="text-xs font-bold text-emerald-400">
               Communauté
             </span>
-            <h2 className="mt-1 text-lg font-bold text-[var(--text-app)]">
+            <h2 className="mt-1 text-lg font-extrabold tracking-tight text-[var(--text-app)]">
               Commenter l'offre
             </h2>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
@@ -735,7 +736,7 @@ function CommentModal({ offer, onClose, onSuccess }) {
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-lg p-2 text-[var(--text-faint)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-app)]"
+            className="rounded-full p-2 text-[var(--text-faint)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-app)]"
           >
             <X size={18} />
           </button>
@@ -743,7 +744,7 @@ function CommentModal({ offer, onClose, onSuccess }) {
 
         <form onSubmit={submit} className="space-y-4 p-5 sm:p-6">
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-400">
+            <div className="flex items-start gap-2 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3.5 text-sm text-rose-400">
               <AlertCircle size={15} className="mt-0.5 shrink-0" />
               {error}
             </div>
@@ -755,14 +756,14 @@ function CommentModal({ offer, onClose, onSuccess }) {
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Écrivez votre commentaire..."
-            className="w-full resize-y rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm leading-6 text-[var(--text-app)] placeholder:text-[var(--text-faint)] focus:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/10"
+            className="w-full resize-y rounded-2xl border border-[var(--border-app)] bg-[var(--bg-surface-hover)] px-4 py-3 text-sm leading-6 text-[var(--text-app)] placeholder:text-[var(--text-faint)] focus:border-emerald-500/50 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
           />
 
           <div className="flex flex-col-reverse gap-2 border-t border-[var(--border-app)] pt-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[var(--border-app)] px-4 py-2.5 text-sm font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)]"
+              className="rounded-full border border-[var(--border-app)] px-5 py-2.5 text-sm font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)]"
             >
               Annuler
             </button>
@@ -770,7 +771,7 @@ function CommentModal({ offer, onClose, onSuccess }) {
             <button
               type="submit"
               disabled={saving || !content.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 size={15} className="animate-spin" />
@@ -781,6 +782,44 @@ function CommentModal({ offer, onClose, onSuccess }) {
             </button>
           </div>
         </form>
+      </div>
+    </ModalBackdrop>
+  );
+}
+
+/* ============================================
+   MODAL : Succès
+============================================ */
+
+function SuccessDialog({ title, text, onClose }) {
+  return (
+    <ModalBackdrop onClose={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-sm rounded-[28px] border border-[var(--border-app)] bg-[var(--bg-surface)] p-7 text-center font-['Plus_Jakarta_Sans',sans-serif] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 ring-8 ring-emerald-500/5">
+          <CheckCircle size={30} />
+        </span>
+
+        <h2 className="mt-5 text-lg font-extrabold tracking-tight text-[var(--text-app)]">
+          {title}
+        </h2>
+
+        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
+          {text}
+        </p>
+
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-emerald-500 px-5 py-3 text-sm font-bold text-[#0B1F33] transition hover:bg-emerald-400"
+        >
+          Terminé
+        </button>
       </div>
     </ModalBackdrop>
   );

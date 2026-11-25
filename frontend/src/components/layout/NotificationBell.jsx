@@ -20,6 +20,7 @@ import {
   Inbox,
   LoaderCircle,
   RefreshCw,
+  GraduationCap, // ✅ AJOUT
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -55,9 +56,31 @@ const ICONS = {
   offer_commented: { icon: MessageCircle, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500" },
   request_liked: { icon: Heart, color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-500" },
   request_commented: { icon: MessageCircle, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500" },
-  // ✅ AJOUTS ICI
+
+  // ✅ AJOUTS — Marché des talents
   talent_waitlist_joined: { icon: Clock, color: "text-violet-600 dark:text-violet-400", bg: "bg-violet-500" },
   talent_unavailable: { icon: AlertCircle, color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-500" },
+
+  // 🎓 MODULE UNIVERSITÉ ↔ ENTREPRISE ↔ ÉTUDIANT
+  // Côté ENTREPRISE
+  university_partnership_invite:    { icon: GraduationCap, color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500" },
+  company_partnership_accepted:     { icon: CheckCircle,   color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500" },
+  company_partnership_declined:     { icon: XCircle,       color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-500" },
+  company_partnership_ended:        { icon: Clock,         color: "text-slate-600 dark:text-slate-400", bg: "bg-slate-500" },
+  university_opportunity_published: { icon: Sparkles,      color: "text-violet-600 dark:text-violet-400", bg: "bg-violet-500" },
+
+  // Côté UNIVERSITÉ
+  university_partnership_request:   { icon: Handshake,     color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500" },
+  university_partnership_accepted:  { icon: CheckCircle,   color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500" },
+  university_partnership_declined:  { icon: XCircle,       color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-500" },
+  university_partnership_ended:     { icon: Clock,         color: "text-slate-600 dark:text-slate-400", bg: "bg-slate-500" },
+university_opportunity_applied: { icon: UserPlus, color: "text-teal-600", bg: "bg-teal-500" },
+university_candidate_update: { icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-500" },
+university_application_update: { icon: FileText, color: "text-blue-600", bg: "bg-blue-500" },
+university_candidate_forwarded: { icon: UserCheck, color: "text-violet-600", bg: "bg-violet-500" },
+  // Côté ÉTUDIANT
+  university_opportunity:           { icon: GraduationCap, color: "text-teal-600 dark:text-teal-400", bg: "bg-teal-500" },
+
   default: { icon: Bell, color: "text-slate-600 dark:text-slate-400", bg: "bg-slate-500" },
 };
 
@@ -270,13 +293,13 @@ export default function NotificationBell() {
       }
     }
 
-    // 2) Lien fourni par le backend (messages, missions, candidatures...)
+    // 2) Lien fourni par le backend (messages, missions, candidatures, université...)
     if (notification.action_url) {
       navigate(notification.action_url);
       return true;
     }
 
-    // ✅ NOUVEAU : Redirection pour le marché des talents (liste d'attente, indisponibilité)
+    // ✅ Marché des talents (liste d'attente, indisponibilité)
     if (type.startsWith("talent_")) {
       navigate(notification.data?.url || "/resource-offers/browse");
       return true;
@@ -305,7 +328,7 @@ export default function NotificationBell() {
       (type.startsWith("proposal_") && Boolean(notification.subject_id)) ||
       (type.startsWith("mission_") && Boolean(notification.subject_id)) ||
       type === "new_message" ||
-      type.startsWith("talent_") // ✅ AJOUTÉ ICI
+      type.startsWith("talent_")
     );
   };
 
