@@ -37,7 +37,13 @@ import Missions from "./pages/Missions";
 import MissionDetail from "./pages/MissionDetail";
 import JobOffers from "./pages/JobOffers";
 import Messages from "./pages/Messages";
-import AdminVerifications from "./pages/AdminVerifications";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminOrganizations from "./pages/admin/AdminOrganizations";
+import AdminVerifications from "./pages/admin/AdminVerifications";
+import AdminModeration from "./pages/admin/AdminModeration";
+import AdminSkills from "./pages/admin/AdminSkills";
+import AdminAudit from "./pages/admin/AdminAudit";
 import Explore from "./pages/Explore";
 import ExploreDashboard from "./pages/ExploreDashboard";
 import MyActivity from "./pages/MyActivity";
@@ -79,7 +85,8 @@ import UniversityCollaborations from "./pages/university/UniversityCollaboration
 import UniversityRequestDetail from "./pages/university/UniversityRequestDetail";
 import ConventionDetail from "./pages/ConventionDetail";
 import CompanyUniversities from "./pages/CompanyUniversities";
-
+import Talents from "./pages/Talents";
+import ResourceRequestCandidates from "./pages/ResourceRequestCandidates";
 
 /* ============================================================
    GUARDS & LOADING
@@ -234,11 +241,33 @@ const UniHubPage = ({ children }) => (
 );
 
 /* ============================================================
+   ADMIN GUARD
+============================================================ */
+
+function AdminGuard({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <RouteLoading />;
+  return user?.role === "admin" ? children : <Navigate to="/dashboard" replace />;
+}
+
+const AdminPageLayout = ({ children }) => (
+  <ProtectedRoute><AdminGuard><AppShell>{children}</AppShell></AdminGuard></ProtectedRoute>
+);
+
+/* ============================================================
    DASHBOARD SWITCH
 ============================================================ */
 
 function DashboardSwitch() {
   const { user } = useAuth();
+
+  if (user?.role === "admin") {
+    return (
+      <AdminPageLayout>
+        <AdminDashboard />
+      </AdminPageLayout>
+    );
+  }
 
   return user?.role === "university" ? (
     <UniPage>
@@ -488,10 +517,14 @@ function App() {
           }
         />
 
-        <Route
-          path="/resource-requests/:id/candidates"
-          element={<CandidatesRedirect />}
-        />
+       <Route
+  path="/resource-requests/:id/candidates"
+  element={
+    <ProtectedRoute>
+      <ResourceRequestCandidates />
+    </ProtectedRoute>
+  }
+/>
 
         <Route
           path="/resource-requests/:id"
@@ -581,14 +614,14 @@ function App() {
           }
         />
 
-        <Route
-          path="/admin/verifications"
-          element={
-            <ProtectedRoute>
-              <AdminVerifications />
-            </ProtectedRoute>
-          }
-        />
+        {/* ============ ESPACE ADMIN ============ */}
+        <Route path="/admin" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/admin/users" element={<AdminPageLayout><AdminUsers /></AdminPageLayout>} />
+        <Route path="/admin/organizations" element={<AdminPageLayout><AdminOrganizations /></AdminPageLayout>} />
+        <Route path="/admin/verifications" element={<AdminPageLayout><AdminVerifications /></AdminPageLayout>} />
+        <Route path="/admin/moderation" element={<AdminPageLayout><AdminModeration /></AdminPageLayout>} />
+        <Route path="/admin/skills" element={<AdminPageLayout><AdminSkills /></AdminPageLayout>} />
+        <Route path="/admin/audit" element={<AdminPageLayout><AdminAudit /></AdminPageLayout>} />
 
         <Route
           path="/help"
@@ -683,7 +716,14 @@ function App() {
         />
 
         <Route path="/appearance" element={<Appearance />} />
-
+        <Route
+          path="/all-talents"
+          element={
+            <ProtectedRoute>
+              <Talents />
+            </ProtectedRoute>
+          }
+        />
         {/* Route inconnue */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

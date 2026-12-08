@@ -8,6 +8,9 @@ import api from "../../services/api";
 import {
   Field, inputCls, fmtDate, durationLabel, toInputDate, apiError, fontCls,
 } from "./shared";
+import { BACKDROP, CloseButton, PANEL, useDialog } from "../requests/RequestKit";
+// 1. Ajout de l'import
+import CompanyPicker from "./CompanyPicker";
 
 const MAX_FILES = 5;
 const MAX_MB = 10;
@@ -39,8 +42,8 @@ const Chip = ({ children, onClick, active = false }) => (
     onClick={onClick}
     className={`rounded-full border px-3 py-1.5 text-xs font-bold transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
       active
-        ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]"
-        : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/60 hover:text-[#0F9691] dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:text-[#7CF0EA]"
+        ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B3445]"
+        : "border-[#0B3445]/10 bg-white/75 text-[#0B3445]/70 hover:border-[#16B8B1]/60 hover:text-[#0F9691] dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:text-[#5EE0DA]"
     }`}
   >
     {children}
@@ -48,13 +51,13 @@ const Chip = ({ children, onClick, active = false }) => (
 );
 
 const Panel = ({ children, className = "" }) => (
-  <div className={`rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.03] ${className}`}>
+  <div className={`rounded-2xl border border-[#0B3445]/10 bg-[#F2F7FA]/70 p-4 dark:border-white/10 dark:bg-white/[0.03] ${className}`}>
     {children}
   </div>
 );
 
 const Label = ({ children }) => (
-  <p className="mb-2 text-xs font-extrabold text-[#0B1F33] dark:text-slate-200">{children}</p>
+  <p className="mb-2 text-xs font-extrabold text-[#0B3445] dark:text-slate-200">{children}</p>
 );
 
 export default function ProposalFormModal({ offer, companies = [], proposal = null, onClose, onSaved }) {
@@ -83,6 +86,7 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
   const [files, setFiles] = useState([]);
   const [existingDocs, setExistingDocs] = useState(proposal?.documents || []);
   const [busy, setBusy] = useState(null);
+  const dialogRef = useDialog({ onClose, busy: !!busy });
   const [error, setError] = useState("");
   const inputRef = useRef(null);
 
@@ -205,10 +209,7 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
     : `Encore ${20 - messageLen} caractère${20 - messageLen > 1 ? "s" : ""} pour pouvoir envoyer.`;
 
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#071522]/60 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center sm:p-5">
       <style>{`
         @keyframes pf-in-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
         @keyframes pf-in-left  { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
@@ -218,42 +219,40 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
         .pf-pop { animation: pf-pop .3s ease-out both; }
         @media (prefers-reduced-motion: reduce) { .pf-in-right, .pf-in-left, .pf-pop { animation: none; } }
       `}</style>
+      {/* MODIFICATION : Fond derrière le modal */}
+      <button type="button" aria-label="Fermer" onClick={() => !busy && onClose()} className="absolute inset-0 h-full w-full cursor-default bg-[#BBDFFF]/35 backdrop-blur-sm" />
 
       <div
-        className={`${fontCls} flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(7,21,34,0.5)] dark:border-white/10 dark:bg-[#0F2536]`}
-        onClick={(e) => e.stopPropagation()}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`${fontCls} relative z-10 flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[30px] outline-none sm:rounded-[30px] ${PANEL} !bg-[#EAF8FF]`}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="proposal-form-title"
       >
-        {/* EN-TÊTE COMPACT */}
-        <div className="border-b border-slate-100 px-5 pb-3 pt-4 dark:border-white/10">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
-              <Handshake size={17} />
+        {/* EN-TÊTE : identité, avancement, étapes */}
+        <div className="relative overflow-hidden border-b border-[#0B3445]/[0.07] px-5 pb-3.5 pt-4 dark:border-white/10 sm:px-6">
+          <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-14 h-32 w-64 rounded-full bg-gradient-to-r from-[#A8EDE8]/70 to-[#BBDFFF]/50 blur-3xl dark:from-[#16B8B1]/20 dark:to-[#4678D2]/15" />
+          <div className="relative flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90">
+              <Handshake size={18} />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">
+              <h2 id="proposal-form-title" className="truncate text-[15px] font-extrabold tracking-tight text-[#0B3445] dark:text-white">
                 {editing ? "Modifier le brouillon" : "Proposer une collaboration"}
               </h2>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs font-medium text-[#0B3445]/60 dark:text-slate-400">
                 {offer.profile?.user?.name || "Salarié"}{offer.company?.name ? ` · ${offer.company.name}` : ""}
               </p>
             </div>
-            <span className="hidden rounded-full bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] sm:inline">
+            <span className="hidden rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691] dark:bg-[#16B8B1]/20 dark:text-[#5EE0DA] sm:inline">
               {completion}% complété
             </span>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fermer"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
-            >
-              <X size={16} />
-            </button>
+            <CloseButton onClick={onClose} disabled={!!busy} />
           </div>
 
           {/* Étapes */}
-          <div className="mt-3 flex items-center gap-1 rounded-2xl bg-slate-100/80 p-1 dark:bg-white/5">
+          <div role="list" className="relative mt-3.5 flex items-center gap-1 rounded-2xl bg-white/60 p-1.5 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
             {STEPS.map((s, i) => {
               const Icon = s.icon;
               const done = i < step && stepValid[i];
@@ -263,13 +262,14 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                 <button
                   key={s.key}
                   type="button"
+                  role="listitem"
                   disabled={!reachable}
                   onClick={() => go(i)}
                   aria-current={current ? "step" : undefined}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-2 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:cursor-not-allowed disabled:opacity-40 ${
                     current
-                      ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
-                      : "text-slate-500 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-white/5"
+                      ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]"
+                      : "text-[#0B3445]/60 hover:bg-white/80 hover:text-[#0F9691] dark:text-slate-300 dark:hover:bg-white/10"
                   }`}
                 >
                   <span
@@ -277,8 +277,8 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                       done
                         ? "pf-pop bg-[#16B8B1] text-[#0B1F33]"
                         : current
-                        ? "bg-[#16B8B1]/20 text-[#0F9691] dark:bg-[#0B1F33]/15 dark:text-[#0B1F33]"
-                        : "bg-slate-200/80 text-slate-500 dark:bg-white/10"
+                        ? "bg-white/50 text-[#0B1F33]"
+                        : "bg-[#0B3445]/10 text-[#0B3445]/60 dark:bg-white/10"
                     }`}
                   >
                     {done ? <Check size={11} strokeWidth={3.5} /> : <Icon size={11} />}
@@ -291,8 +291,8 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
         </div>
 
         {/* PROGRESSION FINE */}
-        <div className="h-0.5 w-full bg-slate-100 dark:bg-white/10">
-          <div className="h-full bg-[#16B8B1] transition-all duration-500" style={{ width: `${completion}%` }} />
+        <div className="h-0.5 w-full bg-[#0B3445]/[0.06] dark:bg-white/10">
+          <div className="h-full bg-gradient-to-r from-[#35E0D6] to-[#16B8B1] transition-all duration-500" style={{ width: `${completion}%` }} />
         </div>
 
         {/* CONTENU DE L'ÉTAPE */}
@@ -303,11 +303,8 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
             {step === 0 && (
               <>
                 {!editing && companies.length > 0 && (
-                  <Field label="Votre entreprise (qui accueille le salarié)" required>
-                    <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} className={inputCls}>
-                      {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </Field>
+                  /* 2. Remplacement du select par CompanyPicker */
+                <CompanyPicker companies={companies} value={companyId} onChange={setCompanyId} offer={offer} />
                 )}
                 <Field label="Contexte du besoin" hint="Ce que le salarié ferait chez vous.">
                   <textarea
@@ -319,7 +316,7 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                   />
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-400">Pour démarrer :</span>
+                  <span className="text-xs text-[#0B3445]/45">Pour démarrer :</span>
                   {DESCRIPTION_STARTERS.map((t) => (
                     <Chip key={t} onClick={() => append("description", t)}>+ {t.replace(" : ", "")}</Chip>
                   ))}
@@ -353,7 +350,7 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
 
                 {/* Frise de disponibilité */}
                 <Panel>
-                  <div className="relative h-2.5 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                  <div className="relative h-2.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10">
                     {timeline && (
                       <div
                         className="absolute top-0 h-full rounded-full bg-[#16B8B1] transition-all duration-500"
@@ -361,7 +358,7 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                       />
                     )}
                   </div>
-                  <p className={`mt-2.5 flex items-center gap-1.5 text-xs font-medium ${outOfRange || reversed ? "text-rose-600" : "text-slate-500 dark:text-slate-400"}`}>
+                  <p className={`mt-2.5 flex items-center gap-1.5 text-xs font-medium ${outOfRange || reversed ? "text-rose-600" : "text-[#0B3445]/60 dark:text-slate-400"}`}>
                     {outOfRange || reversed ? (
                       <>
                         <AlertTriangle size={13} />
@@ -380,8 +377,8 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
 
                 <div>
                   <div className="mb-2 flex items-baseline justify-between">
-                    <p className="text-xs font-extrabold text-[#0B1F33] dark:text-slate-200">Charge de travail</p>
-                    <span className="text-2xl font-extrabold text-[#0F9691] dark:text-[#7CF0EA]">{form.workload_percent}%</span>
+                    <p className="text-xs font-extrabold text-[#0B3445] dark:text-slate-200">Charge de travail</p>
+                    <span className="text-2xl font-extrabold text-[#0F9691] dark:text-[#5EE0DA]">{form.workload_percent}%</span>
                   </div>
                   <input
                     type="range" min={10} max={100} step={5}
@@ -401,20 +398,20 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                   onClick={() => set("remote", !form.remote)}
                   aria-pressed={form.remote}
                   className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
-                    form.remote ? "border-[#16B8B1]/50 bg-[#E8F8F7] dark:bg-[#16B8B1]/10" : "border-slate-200 dark:border-white/10"
+                    form.remote ? "border-[#16B8B1]/50 bg-[#16B8B1]/10 dark:bg-[#16B8B1]/10" : "border-[#0B3445]/10 dark:border-white/10"
                   }`}
                 >
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${form.remote ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-slate-100 text-slate-400 dark:bg-white/10"}`}>
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${form.remote ? "bg-[#16B8B1] text-[#0B3445]" : "bg-[#0B3445]/[0.06] text-[#0B3445]/45 dark:bg-white/10"}`}>
                     <Wifi size={16} />
                   </span>
-                  <span className="flex-1 text-xs font-bold text-[#0B1F33] dark:text-slate-200">
+                  <span className="flex-1 text-xs font-bold text-[#0B3445] dark:text-slate-200">
                     Le salarié travaillera (en partie) à distance
-                    <span className="block font-medium text-slate-500 dark:text-slate-400">
+                    <span className="block font-medium text-[#0B3445]/60 dark:text-slate-400">
                       {form.remote ? "Oui, télétravail possible" : "Non, sur site uniquement"}
                     </span>
                   </span>
                   <span className={`relative h-6 w-11 rounded-full transition ${form.remote ? "bg-[#16B8B1]" : "bg-slate-300 dark:bg-slate-600"}`}>
-                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${form.remote ? "left-[22px]" : "left-0.5"}`} />
+                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white/75 shadow transition-all ${form.remote ? "left-[22px]" : "left-0.5"}`} />
                   </span>
                 </button>
 
@@ -442,18 +439,18 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                   />
                 </Field>
                 <div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/[0.06] dark:bg-white/10">
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${messageOk ? "bg-[#16B8B1]" : "bg-amber-400"}`}
                       style={{ width: `${Math.min(messageLen / 20, 1) * 100}%` }}
                     />
                   </div>
-                  <p className={`mt-1.5 text-xs font-medium ${messageOk ? "text-[#0F9691] dark:text-[#7CF0EA]" : "text-slate-500 dark:text-slate-400"}`}>
+                  <p className={`mt-1.5 text-xs font-medium ${messageOk ? "text-[#0F9691] dark:text-[#5EE0DA]" : "text-[#0B3445]/60 dark:text-slate-400"}`}>
                     {messageHint}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-400">Une idée d'ouverture :</span>
+                  <span className="text-xs text-[#0B3445]/45">Une idée d'ouverture :</span>
                   {MESSAGE_STARTERS.map((t, i) => (
                     <Chip key={i} onClick={() => set("message", (form.message ? form.message.trimEnd() + " " : "") + t)}>
                       {i === 0 ? "Découverte du profil" : "Renfort projet"}
@@ -485,14 +482,14 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                     className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${
                       dragOver
                         ? "scale-[1.01] border-[#16B8B1] bg-[#16B8B1]/10"
-                        : "border-slate-200 hover:border-[#16B8B1]/60 hover:bg-[#16B8B1]/5 dark:border-white/10"
+                        : "border-[#0B3445]/10 hover:border-[#16B8B1]/60 hover:bg-[#16B8B1]/5 dark:border-white/10"
                     }`}
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
                       <UploadCloud size={22} />
                     </span>
-                    <p className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                    <p className="text-[11px] text-slate-400">PDF, Word, Excel, image — {MAX_MB} Mo max, {MAX_FILES} fichiers</p>
+                    <p className="text-xs font-bold text-[#0B3445] dark:text-slate-200">Glissez vos fichiers ici ou cliquez pour parcourir</p>
+                    <p className="text-[11px] text-[#0B3445]/45">PDF, Word, Excel, image — {MAX_MB} Mo max, {MAX_FILES} fichiers</p>
                   </div>
                   <input
                     ref={inputRef} type="file" multiple hidden
@@ -502,22 +499,22 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
 
                   <div className="mt-3 space-y-2">
                     {existingDocs.map((d) => (
-                      <div key={d.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs dark:bg-white/5">
+                      <div key={d.id} className="flex items-center gap-2 rounded-xl bg-[#F2F7FA]/80 px-3 py-2.5 text-xs dark:bg-white/5">
                         <FileText size={14} className="text-[#16B8B1]" />
-                        <a href={`/storage/${d.file_path}`} target="_blank" rel="noreferrer" className="flex-1 truncate font-bold text-slate-700 hover:underline dark:text-slate-200">
+                        <a href={`/storage/${d.file_path}`} target="_blank" rel="noreferrer" className="flex-1 truncate font-bold text-[#0B3445] hover:underline dark:text-slate-200">
                           {d.original_name || d.name || d.file_path.split("/").pop()}
                         </a>
-                        <button type="button" onClick={() => removeExisting(d)} aria-label="Supprimer le document" className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400">
+                        <button type="button" onClick={() => removeExisting(d)} aria-label="Supprimer le document" className="text-[#0B3445]/45 hover:text-rose-600 dark:hover:text-rose-400">
                           <Trash2 size={14} />
                         </button>
                       </div>
                     ))}
                     {files.map((f, i) => (
-                      <div key={i} className="pf-pop flex items-center gap-2 rounded-xl bg-[#E8F8F7] px-3 py-2.5 text-xs dark:bg-[#16B8B1]/10">
+                      <div key={i} className="pf-pop flex items-center gap-2 rounded-xl bg-[#16B8B1]/10 px-3 py-2.5 text-xs dark:bg-[#16B8B1]/10">
                         <Paperclip size={14} className="text-[#16B8B1]" />
-                        <span className="flex-1 truncate font-bold text-slate-700 dark:text-slate-200">{f.name}</span>
-                        <span className="text-slate-400">{(f.size / 1024 / 1024).toFixed(1)} Mo</span>
-                        <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="Retirer le fichier" className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400">
+                        <span className="flex-1 truncate font-bold text-[#0B3445] dark:text-slate-200">{f.name}</span>
+                        <span className="text-[#0B3445]/45">{(f.size / 1024 / 1024).toFixed(1)} Mo</span>
+                        <button type="button" onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label="Retirer le fichier" className="text-[#0B3445]/45 hover:text-rose-600 dark:hover:text-rose-400">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -536,10 +533,10 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
                     ].map(([ok, label, target]) => (
                       <li key={label}>
                         <button type="button" onClick={() => go(target)} className="flex w-full items-center gap-2.5 text-left">
-                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${ok ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-amber-100 text-amber-600"}`}>
+                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${ok ? "bg-[#16B8B1] text-[#0B3445]" : "bg-amber-100 text-amber-600"}`}>
                             {ok ? <Check size={12} strokeWidth={3.5} /> : <AlertTriangle size={11} />}
                           </span>
-                          <span className={ok ? "font-medium text-slate-600 dark:text-slate-300" : "font-bold text-amber-700 dark:text-amber-300"}>
+                          <span className={ok ? "font-medium text-[#0B3445]/70 dark:text-slate-300" : "font-bold text-amber-700 dark:text-amber-300"}>
                             {label}
                           </span>
                         </button>
@@ -559,18 +556,19 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
         </div>
 
         {/* PIED DE MODALE */}
-        <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
+        {/* MODIFICATION : Couleur du pied de modale */}
+        <div className="flex items-center gap-2 border-t border-[#0B3445]/[0.07] bg-[#D9F5F3]/70 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
           {step > 0 ? (
             <button
               type="button" onClick={() => go(step - 1)} disabled={!!busy}
-              className="flex items-center gap-1 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
+              className="flex items-center gap-1 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0B3445]/60 transition hover:bg-white/70 dark:text-slate-300 dark:hover:bg-white/5"
             >
               <ChevronLeft size={15} /> Retour
             </button>
           ) : (
             <button
               type="button" onClick={onClose} disabled={!!busy}
-              className="rounded-xl px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
+              className="rounded-xl px-3 py-2.5 text-xs font-bold text-[#0B3445]/60 transition hover:bg-white/70 dark:text-slate-300 dark:hover:bg-white/5"
             >
               Annuler
             </button>
@@ -580,7 +578,7 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
 
           <button
             type="button" onClick={() => save("draft")} disabled={!!busy}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/5"
+            className="flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2.5 text-xs font-bold text-[#0B3445] ring-1 ring-white/90 shadow-sm transition hover:bg-white hover:text-[#0F9691] disabled:opacity-50 dark:bg-white/10 dark:text-slate-200 dark:ring-white/10"
           >
             {busy === "draft" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Brouillon
           </button>
@@ -588,14 +586,14 @@ export default function ProposalFormModal({ offer, companies = [], proposal = nu
           {isLast ? (
             <button
               type="button" onClick={() => save("sent")} disabled={!!busy || !canSend}
-              className="flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2.5 text-xs font-bold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white active:scale-[.98] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-5 py-2.5 text-xs font-extrabold text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] transition hover:-translate-y-0.5 hover:brightness-95 active:scale-[.98] disabled:translate-y-0 disabled:opacity-50"
             >
               {busy === "sent" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Envoyer la proposition
             </button>
           ) : (
             <button
               type="button" onClick={() => go(step + 1)} disabled={!stepValid[step]}
-              className="flex items-center gap-1 rounded-xl bg-[#0B1F33] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#123A50] active:scale-[.98] disabled:opacity-40 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#36D0C8]"
+              className="flex items-center gap-1 rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-5 py-2.5 text-xs font-extrabold text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] transition hover:brightness-95 active:scale-[.98] disabled:opacity-40"
             >
               Continuer <ChevronRight size={15} />
             </button>

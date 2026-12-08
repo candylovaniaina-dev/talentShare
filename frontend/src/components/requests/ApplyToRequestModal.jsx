@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from "react";
 import {
-  X, Building2, AlertCircle, Send, FileText, UserRound, Wand2, MapPin, Wifi,
-  CalendarDays, Banknote, Check, UploadCloud, RotateCcw,
+  Building2, AlertCircle, Send, FileText, UserRound, Wand2, MapPin, Wifi,
+  CalendarDays, Banknote, Check, UploadCloud, RotateCcw, X, ListChecks, Layers,
 } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
-import { JAKARTA, JakartaStyle, GlassBadge, MetaPill, ProgressBlock } from "../explorer/CardKit";
+import {
+  Avatar, BACKDROP, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, CARD, CHIP, FIELD, FONT, GlassBadge, INK, INSET, LABEL, MUTED,
+  MetaPill, ModalHeader, PANEL, ProgressBlock, RequestStyle, SUB, cx, fileUrl, useDialog,
+} from "./RequestKit";
+
+/* Emplacement : src/components/requests/ApplyToRequestModal.jsx
+ * Candidature (talent) ou offre (entreprise) à une demande de ressource.
+ * Grande modale en deux colonnes : formulaire à gauche, récapitulatif + checklist à droite. */
 
 const MAX_CV = 5 * 1024 * 1024;
 const TONES = [
@@ -19,6 +26,14 @@ const skillName = (s) => (typeof s === "string" ? s : s?.name || "");
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : null);
 const fmtNum = (n) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n));
 const readDraft = (key) => { try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; } };
+
+const FieldError = ({ children }) =>
+  children ? (
+    <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-300">
+      <AlertCircle size={13} className="mt-0.5 shrink-0" />
+      {children}
+    </p>
+  ) : null;
 
 export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
   const { user } = useAuth();
@@ -34,12 +49,14 @@ export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
   const [cvFile, setCvFile] = useState(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const [errorField, setErrorField] = useState("form"); // message | cv | form
   const [tone, setTone] = useState("pro");
   const [dragging, setDragging] = useState(false);
   const [restored] = useState(() => Boolean(readDraft(draftKey)?.message));
 
-  const BASE_URL = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
-  const fileUrl = (p) => (!p ? null : /^https?:/.test(p) ? p : `${BASE_URL}/storage/${p}`);
+  const dialogRef = useDialog({ onClose, busy: sending });
+
+  const fail = (msg, field = "form") => { setError(msg); setErrorField(field); };
 
   const senderLogo = isRecruiter ? fileUrl(senderCompany?.logo_path) : fileUrl(senderProfile?.avatar_path || user?.avatar_path);
   const senderName = isRecruiter ? senderCompany?.name : (user?.name || "Mon profil");
@@ -62,14 +79,6 @@ export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
       else localStorage.setItem(draftKey, JSON.stringify({ message, conditions }));
     } catch { /* stockage indisponible */ }
   }, [message, conditions, draftKey]);
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [onClose]);
 
   /* ------------------------- Génération de brouillon ----------------------- */
   const buildDraft = (t) => {
@@ -113,8 +122,8 @@ export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
 
   const pickFile = (file) => {
     if (!file) return;
-    if (!/\.(pdf|docx?)$/i.test(file.name)) { setError("Format accepté : PDF, DOC ou DOCX."); return; }
-    if (file.size > MAX_CV) { setError("Le CV ne doit pas dépasser 5 Mo."); return; }
+    if (!/\.(pdf|docx?)$/i.test(file.name)) { fail("Format accepté : PDF, DOC ou DOCX.", "cv"); return; }
+    if (file.size > MAX_CV) { fail("Le CV ne doit pas dépasser 5 Mo.", "cv"); return; }
     setError(null);
     setCvFile(file);
   };
@@ -122,8 +131,9 @@ export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
   /* --------------------------------- Envoi -------------------------------- */
   const submit = async (e) => {
     e?.preventDefault();
+    if (sending) return;
     if (message.trim().length < 20) {
-      setError("La lettre d'accompagnement doit contenir au moins 20 caractères.");
+      fail("La lettre d'accompagnement doit contenir au moins 20 caractères.", "message");
       return;
     }
 
@@ -142,7 +152,7 @@ export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
       } else {
         const profileId = senderProfile?.id;
         if (!profileId) {
-          setError("Complétez d'abord votre profil professionnel avant de postuler.");
+          fail("Complétez d'abord votre profil professionnel avant de postuler.");
           return;
         }
         const formData = new FormData();
@@ -159,180 +169,224 @@ export default function ApplyToRequestModal({ request, onClose, onSuccess }) {
       onSuccess();
     } catch (err) {
       const errors = err.response?.data?.errors;
-      setError(errors ? Object.values(errors).flat().join(" · ") : err.response?.data?.message || "Impossible d'envoyer la proposition.");
+      fail(errors ? Object.values(errors).flat().join(" · ") : err.response?.data?.message || "Impossible d'envoyer la proposition.");
     } finally {
       setSending(false);
     }
   };
 
-  const inputClass = "w-full rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0B1F33] dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-[#112A3A]";
-  const labelClass = "mb-2 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200";
-  const chipClass = "rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:bg-white/5 dark:text-slate-300";
+  const requestTitle = request.title || "Demande de ressource";
 
   return (
-    <div className={`${JAKARTA} fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6`} role="dialog" aria-modal="true">
-      <JakartaStyle />
-      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[#0B1F33]/60 backdrop-blur-md dark:bg-black/80" />
+    <div className={cx(FONT, "fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-5")}>
+      <RequestStyle />
+      <button type="button" aria-label="Fermer" onClick={() => !sending && onClose()} className={cx("rq-fade absolute inset-0 h-full w-full cursor-default", BACKDROP)} />
 
-      <div className="tsc-in relative z-10 flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_100px_rgba(6,20,31,0.4)] dark:border-white/10 dark:bg-[#112A3A]">
-
-        {/* ------------------------------ EN-TÊTE ------------------------------ */}
-        <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] px-5 pb-6 pt-6 text-white sm:px-7">
-          <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-[#16B8B1]/30 blur-3xl" />
-          <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
-
-          <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/20 backdrop-blur-md transition hover:rotate-90 hover:bg-white/25">
-            <X size={17} />
-          </button>
-
-          <div className="relative pr-10">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7FE8E1]">{isRecruiter ? "Proposer une offre" : "Proposition de candidature"}</p>
-              <GlassBadge label={isUrgent ? "Urgent" : "Ouverte"} tone={isUrgent ? "rose" : "live"} />
-            </div>
-            <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-tight sm:text-2xl">{request.title || "Demande de ressource"}</h2>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/12 py-1.5 pl-1.5 pr-3 text-xs font-semibold ring-1 ring-white/20 backdrop-blur-md">
-                {senderLogo ? (
-                  <img src={senderLogo} alt={senderName} className="h-6 w-6 rounded-full bg-white object-contain p-0.5" />
-                ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20">{isRecruiter ? <Building2 size={12} /> : <UserRound size={12} />}</span>
-                )}
-                {senderName}
-              </span>
-              {location && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium ring-1 ring-white/10"><MapPin size={12} />{location}</span>}
-              {isRemote && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium ring-1 ring-white/10"><Wifi size={12} />Télétravail</span>}
-            </div>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="apply-title"
+        tabIndex={-1}
+        className={cx("rq-pop relative z-10 flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[30px] outline-none sm:rounded-[30px]", PANEL)}
+      >
+        <ModalHeader
+          eyebrow={isRecruiter ? "Proposer une offre" : "Candidature"}
+          title={requestTitle}
+          titleId="apply-title"
+          onClose={onClose}
+          closeDisabled={sending}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <GlassBadge label={isUrgent ? "Urgent" : "Ouverte"} tone={isUrgent ? "rose" : "live"} />
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-xs font-bold text-[#0B3445] ring-1 ring-white/90 dark:bg-white/10 dark:text-white dark:ring-white/10">
+              <Avatar src={senderLogo} name={senderName} size={24} round="rounded-full" fit="contain" icon={isRecruiter ? Building2 : UserRound} />
+              {isRecruiter ? "Au nom de " : "Postuler en tant que "}{senderName}
+            </span>
+            {location && <MetaPill icon={MapPin}>{location}</MetaPill>}
+            {isRemote && <MetaPill icon={Wifi}>Télétravail</MetaPill>}
           </div>
-        </header>
+        </ModalHeader>
 
-        {/* ------------------------------ FORMULAIRE --------------------------- */}
         <form
           onSubmit={submit}
           onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submit(e); }}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-7">
-            {/* Résumé de la demande */}
-            {(budget || period || skills.length > 0) && (
-              <div className="rounded-2xl bg-[#F4F7FB] p-4 dark:bg-white/5">
-                <div className="flex flex-wrap gap-2">
-                  {budget && <MetaPill icon={Banknote} tone="amber">{budget}</MetaPill>}
-                  {period && <MetaPill icon={CalendarDays}>{period}</MetaPill>}
-                </div>
-                {skills.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-                    {skills.slice(0, 8).map((s) => <span key={s} className="text-[12.5px] font-semibold text-[#0F9691] dark:text-[#16B8B1]">{s}</span>)}
+          <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
+              {/* ============ COLONNE FORMULAIRE ============ */}
+              <div className="min-w-0 space-y-6">
+                {restored && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#16B8B1]/10 px-4 py-3 text-xs font-bold text-[#0F9691] ring-1 ring-[#16B8B1]/20 dark:text-[#5EE0DA]">
+                    <span>Votre brouillon précédent a été restauré automatiquement.</span>
+                    <button type="button" onClick={clearDraft} className="inline-flex items-center gap-1 underline underline-offset-4">
+                      <RotateCcw size={12} />Repartir de zéro
+                    </button>
                   </div>
                 )}
-              </div>
-            )}
 
-            {restored && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-teal-50 px-4 py-3 text-xs font-medium text-teal-800 dark:bg-teal-500/10 dark:text-teal-200">
-                <span>Votre brouillon précédent a été restauré automatiquement.</span>
-                <button type="button" onClick={clearDraft} className="inline-flex items-center gap-1 font-bold underline underline-offset-4"><RotateCcw size={12} />Repartir de zéro</button>
-              </div>
-            )}
+                {/* Lettre */}
+                <section>
+                  <div className={LABEL}>
+                    <label htmlFor="message">Lettre d'accompagnement <span className="text-rose-500">*</span></label>
+                    <span className={cx("text-[10px] font-semibold", MUTED)}>Ctrl + Entrée pour envoyer</span>
+                  </div>
 
-            {error && (
-              <div role="alert" className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-                <AlertCircle size={18} className="mt-0.5 shrink-0" />
-                <p>{error}</p>
-              </div>
-            )}
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => generate()} className={cx(BTN_SECONDARY, "min-h-8 rounded-full px-3.5 py-1.5 text-[11px]")}>
+                      <Wand2 size={12} className="text-[#16B8B1]" /> Générer un brouillon
+                    </button>
+                    <div role="radiogroup" aria-label="Ton du message" className="flex rounded-full bg-white/60 p-0.5 ring-1 ring-white/90 dark:bg-white/10 dark:ring-white/10">
+                      {TONES.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={tone === t.id}
+                          onClick={() => setTone(t.id)}
+                          className={cx(
+                            "rounded-full px-3 py-1 text-[11px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]",
+                            tone === t.id ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-sm" : "text-[#0B3445]/60 hover:text-[#0F9691] dark:text-slate-300"
+                          )}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-            {/* Lettre */}
-            <div>
-              <div className={labelClass}>
-                <label htmlFor="message">Lettre d'accompagnement</label>
-                <span className="text-[10px] font-medium text-slate-400">Ctrl + Entrée pour envoyer</span>
+                  <textarea
+                    id="message"
+                    data-autofocus
+                    rows={8}
+                    required
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    aria-invalid={errorField === "message" && !!error}
+                    placeholder="Présentez vos motivations, ce que vous pouvez apporter…"
+                    className={cx(FIELD, "resize-y leading-6", errorField === "message" && error && "!ring-2 !ring-rose-300")}
+                  />
+                  {errorField === "message" && <FieldError>{error}</FieldError>}
+
+                  <div className="mt-3">
+                    <ProgressBlock label={`${message.length} caractères · 20 minimum`} hint={qualityLabel} value={quality} tone={qualityTone} />
+                  </div>
+
+                  {!isRecruiter && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {talentChips.map((c) => <button key={c} type="button" onClick={() => appendSentence(c)} className={CHIP}>+ {c.replace(/\.$/, "")}</button>)}
+                    </div>
+                  )}
+                </section>
+
+                {/* Conditions (entreprise) */}
+                {isRecruiter && (
+                  <section>
+                    <div className={LABEL}>
+                      <label htmlFor="conditions">Conditions de l'offre <span className={cx("font-medium", MUTED)}>(facultatif)</span></label>
+                    </div>
+                    <textarea id="conditions" rows={3} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="Durée, rémunération, lieu, horaires…" className={cx(FIELD, "resize-y leading-6")} />
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {conditionChips.map((c) => <button key={c} type="button" onClick={() => appendCondition(c)} className={CHIP}>+ {c}</button>)}
+                    </div>
+                  </section>
+                )}
+
+                {/* CV (talent) */}
+                {!isRecruiter && (
+                  <section>
+                    <div className={LABEL}><span>Curriculum vitæ <span className={cx("font-medium", MUTED)}>(facultatif)</span></span></div>
+                    <label
+                      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                      onDragLeave={() => setDragging(false)}
+                      onDrop={(e) => { e.preventDefault(); setDragging(false); pickFile(e.dataTransfer.files?.[0]); }}
+                      className={cx(
+                        "flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-4 transition focus-within:ring-4 focus-within:ring-[#16B8B1]/25",
+                        dragging ? "border-[#16B8B1] bg-[#16B8B1]/10" : "border-[#16B8B1]/35 bg-white/50 hover:border-[#16B8B1] hover:bg-white/80 dark:bg-white/5",
+                        errorField === "cv" && error && "!border-rose-300"
+                      )}
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90">
+                        {cvFile ? <FileText size={18} /> : <UploadCloud size={18} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={cx("block break-words text-sm font-extrabold", INK)}>{cvFile ? cvFile.name : "Glissez votre CV ici ou parcourez"}</span>
+                        <span className={cx("mt-0.5 block text-xs font-medium", MUTED)}>{cvFile ? `${(cvFile.size / 1024).toFixed(0)} Ko` : "PDF, DOC ou DOCX · 5 Mo maximum"}</span>
+                      </span>
+                      {cvFile && (
+                        <button type="button" aria-label="Retirer le CV" onClick={(e) => { e.preventDefault(); setCvFile(null); }} className="rounded-full p-1.5 text-slate-400 transition hover:bg-white hover:text-rose-500">
+                          <X size={14} />
+                        </button>
+                      )}
+                      <input type="file" accept=".pdf,.doc,.docx" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] || null)} />
+                    </label>
+                    {errorField === "cv" && <FieldError>{error}</FieldError>}
+                  </section>
+                )}
               </div>
 
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => generate()} className="inline-flex items-center gap-1.5 rounded-full bg-[#0B1F33] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#0F9691] dark:bg-[#16B8B1] dark:text-[#0B1F33]">
-                  <Wand2 size={12} /> Générer un brouillon
-                </button>
-                <div className="flex rounded-full bg-slate-100 p-0.5 dark:bg-white/10">
-                  {TONES.map((t) => (
-                    <button key={t.id} type="button" onClick={() => setTone(t.id)} className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${tone === t.id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 dark:text-slate-300"}`}>{t.label}</button>
-                  ))}
-                </div>
-              </div>
+              {/* ============ COLONNE RÉCAPITULATIF ============ */}
+              <aside className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
+                {(budget || period || skills.length > 0) && (
+                  <section className={cx(CARD, "p-4")}>
+                    <h3 className={cx("mb-3 flex items-center gap-2 text-[13px] font-extrabold", INK)}>
+                      <Layers size={14} className="text-[#16B8B1]" /> La demande en bref
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {budget && <MetaPill icon={Banknote} tone="amber">{budget}</MetaPill>}
+                      {period && <MetaPill icon={CalendarDays}>{period}</MetaPill>}
+                    </div>
+                    {skills.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {skills.slice(0, 8).map((s) => (
+                          <span key={s} className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691] dark:bg-[#16B8B1]/15 dark:text-[#5EE0DA]">{s}</span>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
 
-              <textarea
-                id="message" rows={7} required value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Présentez vos motivations, ce que vous pouvez apporter…"
-                className={`${inputClass} resize-y leading-6`}
-              />
-              <div className="mt-3">
-                <ProgressBlock label={`${message.length} caractères · 20 minimum`} hint={qualityLabel} value={quality} tone={qualityTone} />
-              </div>
-
-              {!isRecruiter && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {talentChips.map((c) => <button key={c} type="button" onClick={() => appendSentence(c)} className={chipClass}>+ {c.replace(/\.$/, "")}</button>)}
-                </div>
-              )}
+                <section className={cx(CARD, "p-4")}>
+                  <h3 className={cx("mb-3 flex items-center gap-2 text-[13px] font-extrabold", INK)}>
+                    <ListChecks size={14} className="text-[#16B8B1]" /> Avant d'envoyer
+                  </h3>
+                  <ul className="space-y-2">
+                    {checklist.map((item) => (
+                      <li key={item.label} className={cx(INSET, "flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold", SUB)}>
+                        <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
+                          item.ok ? "bg-[#16B8B1] text-[#0B1F33]" : item.optional ? "bg-[#0B3445]/10 text-[#0B3445]/35" : "bg-amber-100 text-amber-600")}>
+                          {item.ok ? <Check size={12} strokeWidth={3} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+                        </span>
+                        {item.label}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </aside>
             </div>
-
-            {/* Conditions (entreprise) */}
-            {isRecruiter && (
-              <div>
-                <div className={labelClass}><label htmlFor="conditions">Conditions de l'offre <span className="font-medium text-slate-400">(facultatif)</span></label></div>
-                <textarea id="conditions" rows={3} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="Durée, rémunération, lieu, horaires…" className={`${inputClass} resize-y leading-6`} />
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {conditionChips.map((c) => <button key={c} type="button" onClick={() => appendCondition(c)} className={chipClass}>+ {c}</button>)}
-                </div>
-              </div>
-            )}
-
-            {/* CV (talent) */}
-            {!isRecruiter && (
-              <div>
-                <div className={labelClass}><span>Curriculum vitæ <span className="font-medium text-slate-400">(facultatif)</span></span></div>
-                <label
-                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-                  onDragLeave={() => setDragging(false)}
-                  onDrop={(e) => { e.preventDefault(); setDragging(false); pickFile(e.dataTransfer.files?.[0]); }}
-                  className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-4 transition ${dragging ? "border-[#16B8B1] bg-[#16B8B1]/10" : "border-slate-300 bg-slate-50/60 hover:border-[#16B8B1] dark:border-white/10 dark:bg-[#0B1F33]"}`}
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0F9691] shadow-sm dark:bg-white/10 dark:text-[#16B8B1]">
-                    {cvFile ? <FileText size={18} /> : <UploadCloud size={18} />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-bold text-slate-700 dark:text-white">{cvFile ? cvFile.name : "Glissez votre CV ici ou parcourez"}</span>
-                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{cvFile ? `${(cvFile.size / 1024).toFixed(0)} Ko` : "PDF, DOC ou DOCX · 5 Mo maximum"}</span>
-                  </span>
-                  {cvFile && <button type="button" onClick={(e) => { e.preventDefault(); setCvFile(null); }} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"><X size={14} /></button>}
-                  <input type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => pickFile(e.target.files?.[0] || null)} />
-                </label>
-              </div>
-            )}
-
-            {/* Checklist */}
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {checklist.map((item) => (
-                <li key={item.label} className="flex items-center gap-2.5 rounded-xl bg-[#F4F7FB] px-3 py-2.5 text-xs font-medium text-slate-600 dark:bg-white/5 dark:text-slate-300">
-                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${item.ok ? "bg-[#16B8B1] text-[#0B1F33]" : item.optional ? "bg-slate-200 text-slate-400 dark:bg-white/10" : "bg-amber-100 text-amber-600"}`}>
-                    {item.ok ? <Check size={12} strokeWidth={3} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-                  </span>
-                  {item.label}
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* ------------------------------ PIED -------------------------------- */}
-          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-            <button type="button" onClick={clearDraft} className="text-xs font-semibold text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200">Effacer le brouillon</button>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <button type="button" onClick={onClose} disabled={sending} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/5">Annuler</button>
-              <button type="submit" disabled={sending || message.trim().length < 20} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-6 py-3 text-sm font-bold text-[#0B1F33] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition hover:-translate-y-0.5 hover:bg-[#0F9691] hover:text-white disabled:translate-y-0 disabled:opacity-50">
-                {sending ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0B1F33]/30 border-t-[#0B1F33]" />Envoi…</> : <>Envoyer ma proposition <Send size={15} /></>}
-              </button>
+          <div className="shrink-0 border-t border-[#0B3445]/[0.07] bg-white/60 px-5 py-4 backdrop-blur-xl sm:px-7 dark:border-white/10 dark:bg-white/[0.03]">
+            {errorField === "form" && error && (
+              <div role="alert" className="mb-3 flex items-start gap-2.5 rounded-2xl bg-rose-50 px-4 py-3 text-[13px] font-bold text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <p>{error}</p>
+              </div>
+            )}
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <button type="button" onClick={clearDraft} disabled={sending} className={BTN_QUIET}>Effacer le brouillon</button>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <button type="button" onClick={onClose} disabled={sending} className={BTN_SECONDARY}>Annuler</button>
+                <button type="submit" disabled={sending || message.trim().length < 20} className={cx(BTN_PRIMARY, "px-6")}>
+                  {sending ? (
+                    <><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0B1F33]/30 border-t-[#0B1F33]" />Envoi…</>
+                  ) : (
+                    <>Envoyer ma proposition <Send size={15} /></>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </form>

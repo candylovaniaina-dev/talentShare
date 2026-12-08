@@ -268,7 +268,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
 } finally { setBusy(false); }
   };
 
-  const labelCls = "text-[12px] font-semibold text-[#526B83] dark:text-slate-400";
+  const labelCls = "text-[12px] font-semibold text-[#0B3445]/60 dark:text-slate-400";
   const programNames = useMemo(() => uniq(allRows.map(progOf)), [allRows]);
 
   return (
@@ -290,8 +290,8 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
           {/* ============ 1 · ÉTUDIANTS ============ */}
           <section className="flex min-h-0 flex-col">
             <div className="mb-3 flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0B1F33] text-[11px] font-bold text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]">1</span>
-              <h4 className="text-[13.5px] font-bold text-[#0B1F33] dark:text-white">Qui proposez-vous ?</h4>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0B3445] text-[11px] font-bold text-white dark:bg-[#16B8B1] dark:text-[#0B3445]">1</span>
+              <h4 className="text-[13.5px] font-bold text-[#0B3445] dark:text-white">Qui proposez-vous ?</h4>
               <button type="button" onClick={toggleAll} className="ml-auto text-[12px] font-semibold text-[#0F9691] hover:underline">
                 {allOn ? "Tout désélectionner" : "Tout sélectionner"}
               </button>
@@ -304,7 +304,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                 <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
                   {wanted.length > 0 && (
                     <button type="button" onClick={pickBest}
-                      className="min-w-[150px] shrink-0 rounded-xl bg-gradient-to-br from-[#0B1F33] to-[#0F4A55] px-3 py-2 text-left text-white ring-1 ring-[#16B8B1]/40 transition hover:brightness-110">
+                      className="min-w-[150px] shrink-0 rounded-xl bg-gradient-to-br from-[#0B3445] to-[#0F4A55] px-3 py-2 text-left text-white ring-1 ring-[#16B8B1]/40 transition hover:brightness-110">
                       <span className="flex items-center gap-1.5 text-[12.5px] font-bold">Meilleurs profils</span>
                       <span className="text-[11px] text-white/60">Selon la demande reçue</span>
                     </button>
@@ -314,8 +314,8 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                     return (
                       <button key={g.name} type="button" onClick={() => toggleGroup(g.list)} aria-pressed={full}
                         className={cx("min-w-[150px] shrink-0 rounded-xl px-3 py-2 text-left ring-1 transition",
-                          full ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:ring-white/10 dark:hover:bg-white/5")}>
-                        <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B1F33] dark:text-white">
+                          full ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-white/90 hover:bg-white/90 dark:ring-white/10 dark:hover:bg-white/5")}>
+                        <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B3445] dark:text-white">
                           {full && <Check size={13} className="text-[#0F9691]" />}<span className="max-w-[130px] truncate">{g.name}</span>
                         </span>
                         <span className="text-[11px] text-slate-400">{g.list.length} étudiant{g.list.length > 1 ? "s" : ""}</span>
@@ -336,7 +336,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                 {["", ...programNames].map((p) => (
                   <button key={p || "all"} type="button" onClick={() => setProgFilter(p)}
                     className={cx("rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition",
-                      progFilter === p ? "bg-[#0B1F33] text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "bg-slate-100 text-[#526B83] hover:bg-[#16B8B1]/12 hover:text-[#0F9691] dark:bg-white/10 dark:text-slate-300")}>
+                      progFilter === p ? "bg-[#0B3445] text-white dark:bg-[#16B8B1] dark:text-[#0B3445]" : "bg-slate-100 text-[#0B3445]/60 hover:bg-[#16B8B1]/12 hover:text-[#0F9691] dark:bg-white/10 dark:text-slate-300")}>
                     {p || "Toutes les filières"}
                   </button>
                 ))}
@@ -346,17 +346,17 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
             <div className="mt-3 max-h-[340px] flex-1 space-y-1.5 overflow-y-auto pr-1">
               {loading && !students ? <p className="py-8 text-center text-[12.5px] text-slate-400">Chargement…</p>
                 : studentsError && !students ? <p className="rounded-xl bg-rose-50 px-4 py-8 text-center text-[12.5px] text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">Impossible de charger les étudiants. Réessayez dans un instant.</p>
-                : rows.length === 0 ? <p className="rounded-xl bg-[#F3F6FC] px-4 py-8 text-center text-[12.5px] text-slate-400 dark:bg-white/5">{allRows.length === 0 ? "Aucun étudiant vérifié. Certifiez d'abord vos étudiants depuis l'onglet Profil." : "Aucun résultat pour cette recherche."}</p>
+                : rows.length === 0 ? <p className="rounded-xl bg-white/60 px-4 py-8 text-center text-[12.5px] text-slate-400 dark:bg-white/5">{allRows.length === 0 ? "Aucun étudiant vérifié. Certifiez d'abord vos étudiants depuis l'onglet Profil." : "Aucun résultat pour cette recherche."}</p>
                 : rows.map(({ s, match }) => {
                   const on = !!picked[s.id];
                   const sk = studentSkills(s).slice(0, 2);
                   return (
                     <div key={s.id}
-                      className={cx("flex items-center gap-1 rounded-xl ring-1 transition", on ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:ring-white/10 dark:hover:bg-white/5")}>
+                      className={cx("flex items-center gap-1 rounded-xl ring-1 transition", on ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-white/90 hover:bg-white/90 dark:ring-white/10 dark:hover:bg-white/5")}>
                       <button type="button" onClick={() => toggle(s)} aria-pressed={on} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left">
                         <Avatar name={s.full_name} src={avatarOf(s)} size={36} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{s.full_name}</p>
+                          <p className="truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{s.full_name}</p>
                           <p className="truncate text-[11.5px] text-slate-400">{[s.program?.name, s.level].filter(Boolean).join(" · ") || "—"}</p>
                           {sk.length > 0 && <p className="mt-0.5 truncate text-[11px] text-[#0F9691]">{sk.join(" · ")}</p>}
                         </div>
@@ -366,11 +366,11 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                           </span>
                         )}
                         {match > 0 && <span className="shrink-0 rounded-full bg-[#16B8B1]/12 px-2 py-0.5 text-[10.5px] font-bold text-[#0F9691]">{match}%</span>}
-                        <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", on ? "bg-[#16B8B1] text-white" : "ring-1 ring-slate-300 dark:ring-white/20")}>{on && <Check size={12} strokeWidth={3} />}</span>
+                        <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", on ? "bg-[#16B8B1] text-white" : "ring-1 ring-[#0B3445]/15 dark:ring-white/20")}>{on && <Check size={12} strokeWidth={3} />}</span>
                       </button>
                       {s.portfolio_slug && (
                         <a href={portfolioUrl(s.portfolio_slug)} target="_blank" rel="noreferrer" title="Voir le portfolio" aria-label={`Voir le portfolio de ${s.full_name}`}
-                          className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#16B8B1]/12 hover:text-[#0F9691]">
+                          className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-[#16B8B1]/12 hover:text-[#0F9691]">
                          
                         </a>
                       )}
@@ -384,8 +384,8 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
           {/* ============ 2 · ANNONCE ============ */}
           <section className="space-y-4">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0B1F33] text-[11px] font-bold text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]">2</span>
-              <h4 className="text-[13.5px] font-bold text-[#0B1F33] dark:text-white">Ce que verront les entreprises</h4>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0B3445] text-[11px] font-bold text-white dark:bg-[#16B8B1] dark:text-[#0B3445]">2</span>
+              <h4 className="text-[13.5px] font-bold text-[#0B3445] dark:text-white">Ce que verront les entreprises</h4>
             </div>
 
             {/* Type */}
@@ -396,7 +396,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                 return (
                   <button key={t} type="button" onClick={() => setF((s) => ({ ...s, type: t }))} aria-pressed={on}
                     className={cx("flex flex-col items-center gap-1.5 rounded-xl px-1.5 py-2.5 text-center text-[11.5px] font-semibold leading-tight ring-1 transition",
-                      on ? "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]" : "text-[#526B83] ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/5")}>
+                      on ? "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]" : "text-[#0B3445]/60 ring-white/90 hover:bg-white/90 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/5")}>
                     <Icon size={17} />{LABELS.resType[t]}
                   </button>
                 );
@@ -404,7 +404,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
             </div>
 
             {/* Aperçu en direct */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F33] via-[#0F3A4A] to-[#0E6B6B] p-5 text-white">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B3445] via-[#12364D] to-[#16B8B1] p-5 text-white">
               <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#16B8B1]/30 blur-3xl" />
               <div className="relative flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold"><TypeIcon size={12} />{LABELS.resType[f.type]}</span>
@@ -440,7 +440,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                     <div key={name} className="flex items-center gap-2 text-[11.5px]">
                       <span className="w-28 shrink-0 truncate text-white/70">{name}</span>
                       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                        <span className="block h-full rounded-full bg-gradient-to-r from-[#7BE9D3] to-[#16B8B1] transition-all duration-500" style={{ width: `${(count / pickedList.length) * 100}%` }} />
+                        <span className="block h-full rounded-full bg-gradient-to-r from-[#5EE0DA] to-[#16B8B1] transition-all duration-500" style={{ width: `${(count / pickedList.length) * 100}%` }} />
                       </span>
                       <span className="w-4 text-right font-semibold">{count}</span>
                     </div>
@@ -451,18 +451,18 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
 
             {/* Portfolios joints */}
             {pickedList.length > 0 && (
-              <div className="rounded-2xl border border-[#E4EBF1] p-4 dark:border-white/10">
+              <div className="rounded-2xl border border-[#0B3445]/10 p-4 dark:border-white/10">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B1F33] dark:text-white">
+                  <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#0B3445] dark:text-white">
                     <FolderOpen size={14} className="text-[#0F9691]" />Portfolios joints à l'annonce
                   </p>
                   <span className="text-[11.5px] text-slate-400">{withPortfolio.length} sur {pickedList.length}</span>
                 </div>
                 <ul className="max-h-[170px] space-y-1.5 overflow-y-auto pr-1">
                   {pickedList.map((s) => (
-                    <li key={s.id} className="flex items-center gap-2.5 rounded-xl bg-[#F3F6FC] px-2.5 py-2 dark:bg-white/5">
+                    <li key={s.id} className="flex items-center gap-2.5 rounded-xl bg-white/60 px-2.5 py-2 dark:bg-white/5">
                       <Avatar name={s.full_name} src={avatarOf(s)} size={28} />
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[#0B1F33] dark:text-white">{s.full_name}</span>
+                      <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[#0B3445] dark:text-white">{s.full_name}</span>
                       {s.portfolio_slug ? (
                         <a href={portfolioUrl(s.portfolio_slug)} target="_blank" rel="noreferrer"
                           className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#0F9691] hover:underline">
@@ -495,9 +495,9 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                         <button key={id} type="button" disabled={disabled} aria-pressed={on}
                           onClick={() => { setAudience(id); if (id === "all") setF((s) => ({ ...s, target_company_id: "" })); }}
                           className={cx("flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-left ring-1 transition disabled:cursor-not-allowed disabled:opacity-50",
-                            on ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:ring-white/10 dark:hover:bg-white/5")}>
+                            on ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-white/90 hover:bg-white/90 dark:ring-white/10 dark:hover:bg-white/5")}>
                           <Icon size={16} className={cx("mt-0.5 shrink-0", on ? "text-[#0F9691]" : "text-slate-400")} />
-                          <span><span className="block text-[12.5px] font-bold text-[#0B1F33] dark:text-white">{title}</span><span className="block text-[11px] text-slate-400">{hint}</span></span>
+                          <span><span className="block text-[12.5px] font-bold text-[#0B3445] dark:text-white">{title}</span><span className="block text-[11px] text-slate-400">{hint}</span></span>
                         </button>
                       );
                     })}
@@ -513,16 +513,16 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
             </div>
 
             {/* Ajustements */}
-            <div className="rounded-2xl ring-1 ring-[#E4EBF1] dark:ring-white/10">
+            <div className="rounded-2xl ring-1 ring-white/90 dark:ring-white/10">
               <button type="button" onClick={() => setShowDetails((v) => !v)} aria-expanded={showDetails}
                 className="flex w-full items-center gap-2 px-4 py-3 text-left">
-                <span className="text-[13px] font-bold text-[#0B1F33] dark:text-white">Ajuster les détails</span>
+                <span className="text-[13px] font-bold text-[#0B3445] dark:text-white">Ajuster les détails</span>
                 <span className="text-[11.5px] text-slate-400">rempli automatiquement</span>
                 <ChevronDown size={16} className={cx("ml-auto text-slate-400 transition", showDetails && "rotate-180")} />
               </button>
 
               {showDetails && (
-                <div className="space-y-4 border-t border-[#E4EBF1] p-4 dark:border-white/10">
+                <div className="space-y-4 border-t border-[#0B3445]/10 p-4 dark:border-white/10">
                   <div>
                     <span className={cx(labelCls, "mb-1.5 block")}>Intitulé</span>
                     <Input value={f.title} onChange={(e) => edit("title", e.target.value)} placeholder="5 étudiants en développement web, stage de 3 mois" />
@@ -530,7 +530,7 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
 
                   <div>
                     <span className={cx(labelCls, "mb-1.5 block")}>Compétences proposées</span>
-                    <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#E4EBF1] p-2 focus-within:border-[#16B8B1] focus-within:ring-2 focus-within:ring-[#16B8B1]/20 dark:border-white/10">
+                    <div className="flex flex-wrap gap-1.5 rounded-xl border border-[#0B3445]/10 p-2 focus-within:border-[#16B8B1] focus-within:ring-2 focus-within:ring-[#16B8B1]/20 dark:border-white/10">
                       {f.skills.map((s) => (
                         <span key={s} className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/12 px-2.5 py-1 text-[12px] font-semibold text-[#0F9691]">
                           {s}<button type="button" aria-label={`Retirer ${s}`} onClick={() => edit("skills", f.skills.filter((x) => x !== s))}><X size={12} /></button>
@@ -542,11 +542,11 @@ export default function PublishResourceModal({ open, onClose, preset, onPublishe
                           else if (e.key === "Backspace" && !skillInput && f.skills.length) edit("skills", f.skills.slice(0, -1));
                         }}
                         onBlur={() => skillInput && addSkill(skillInput)}
-                        className="min-w-[120px] flex-1 bg-transparent px-1.5 py-1 text-[13px] text-[#102A43] outline-none placeholder:text-slate-400 dark:text-white" />
+                        className="min-w-[120px] flex-1 bg-transparent px-1.5 py-1 text-[13px] text-[#0B3445] outline-none placeholder:text-slate-400 dark:text-white" />
                     </div>
                     {suggestions.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
-                        {suggestions.map((s) => <button key={s} type="button" onClick={() => addSkill(s)} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11.5px] font-medium text-[#526B83] transition hover:bg-[#16B8B1]/12 hover:text-[#0F9691] dark:bg-white/10 dark:text-slate-300">+ {s}</button>)}
+                        {suggestions.map((s) => <button key={s} type="button" onClick={() => addSkill(s)} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11.5px] font-medium text-[#0B3445]/60 transition hover:bg-[#16B8B1]/12 hover:text-[#0F9691] dark:bg-white/10 dark:text-slate-300">+ {s}</button>)}
                       </div>
                     )}
                   </div>

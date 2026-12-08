@@ -476,13 +476,7 @@ export default function ApplicationDetail() {
       >
         <div className="mx-auto max-w-7xl space-y-6">
           {/* Retour */}
-          <Link
-            to="/applications"
-            className={`inline-flex items-center gap-2 rounded-lg text-sm font-bold text-slate-500 transition hover:text-[#0B2235] dark:text-slate-400 dark:hover:text-white ${focusRing}`}
-          >
-            <ArrowLeft size={16} /> Mes candidatures
-          </Link>
-
+         
           {isTrial && (
             <div className="ad-rise rounded-3xl border border-violet-200 bg-violet-50 p-5 dark:border-violet-500/20 dark:bg-violet-500/10">
               <div className="flex items-start gap-4">

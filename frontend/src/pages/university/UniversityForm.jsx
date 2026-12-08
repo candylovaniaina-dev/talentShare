@@ -24,7 +24,7 @@ function Recenter({ center }) {
 
 export function LocationMap({ pos, onPick, height = 320 }) {
   return (
-    <div style={{ height }} className="overflow-hidden rounded-3xl shadow-inner ring-1 ring-[#E4EBF1] dark:ring-white/10">
+    <div style={{ height }} className="overflow-hidden rounded-3xl shadow-inner ring-1 ring-white/90 dark:ring-white/10">
       <MapContainer center={pos || DEFAULT_CENTER} zoom={pos ? 15 : 6} scrollWheelZoom={!!onPick} className="h-full w-full">
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         {onPick && <ClickToPlace onPick={onPick} />}
@@ -79,10 +79,10 @@ const PHONE_REGEX = /^(?:\+261|0)\s?(?:3[23478]|20)\s?\d{2}\s?\d{3}\s?\d{2}$/;
 function Section({ icon: Icon, title, hint, children }) {
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex items-center gap-3.5 border-b border-[#E4EBF1] bg-gradient-to-r from-[#16B8B1]/[0.07] to-transparent px-5 py-4 sm:px-6 dark:border-white/10">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]"><Icon size={18} /></span>
+      <div className="flex items-center gap-3.5 border-b border-[#0B3445]/10 bg-gradient-to-r from-[#16B8B1]/[0.07] to-transparent px-5 py-4 sm:px-6 dark:border-white/10">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#5EE0DA]"><Icon size={18} /></span>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white">{title}</h3>
+          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B3445] dark:text-white">{title}</h3>
           {hint && <p className="text-[12px] leading-snug text-slate-400">{hint}</p>}
         </div>
       </div>
@@ -189,14 +189,14 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
       <div className={cx("grid gap-4", !compact && "xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]")}>
         <div className="space-y-4">
           <Section icon={Building2} title="Identité de l'établissement" hint="Ces informations sont visibles par les entreprises et les étudiants.">
-            <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-[#F3F6FC] p-4 dark:bg-white/5">
+            <div className="mb-6 flex flex-wrap items-center gap-5 rounded-3xl bg-white/60 p-4 dark:bg-white/5">
               <button type="button" onClick={() => fileRef.current?.click()} aria-label="Choisir un logo"
-                className="group relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[28px] bg-white ring-2 ring-dashed ring-[#16B8B1]/50 transition hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1] dark:bg-white/5">
+                className="group relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[28px] bg-white/75 ring-2 ring-dashed ring-[#16B8B1]/50 transition hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1] dark:bg-white/5">
                 {logoSrc ? <img src={logoSrc} alt="Logo" className="h-full w-full object-cover" /> : <ImagePlus size={26} className="text-[#16B8B1]" />}
               </button>
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickLogo} />
               <div>
-                <p className="text-[14px] font-bold tracking-tight text-[#0B1F33] dark:text-white">Logo</p>
+                <p className="text-[14px] font-bold tracking-tight text-[#0B3445] dark:text-white">Logo</p>
                 <p className="text-[12px] text-slate-400">PNG, JPG ou SVG — 3 Mo maximum.</p>
                 <Btn type="button" variant="soft" size="sm" className="mt-2.5" onClick={() => fileRef.current?.click()}>{logoSrc ? "Changer le logo" : "Ajouter un logo"}</Btn>
               </div>
@@ -251,7 +251,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
               </Field>
 
               <Field label="Adresse (quartier, rue)" className="sm:col-span-2"><Input value={f.address} onChange={set("address")} placeholder="Ex. Tanambao, Rue du 26 Juin" /></Field>
-              <Field label="Pays" className="sm:col-span-2"><Input value={f.country} onChange={set("country")} readOnly className="bg-slate-50 dark:bg-white/5 cursor-not-allowed" /></Field>
+              <Field label="Pays" className="sm:col-span-2"><Input value={f.country} onChange={set("country")} readOnly className="bg-white/50 dark:bg-white/5 cursor-not-allowed" /></Field>
             </div>
             <div className="mt-5"><LocationMap pos={pos} onPick={setPos} height={280} /></div>
             <div className="mt-3 grid grid-cols-2 gap-3">
@@ -262,7 +262,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
           </Section>
 
           {!compact && (
-            <Card className="relative flex items-center gap-4 overflow-hidden bg-gradient-to-br from-[#0B1F33] to-[#0F3B4A] p-5 text-white ring-0">
+            <Card className="relative flex items-center gap-4 overflow-hidden bg-gradient-to-br from-[#0B3445] to-[#0F3B4A] p-5 text-white ring-0">
               <span className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#16B8B1]/20 blur-2xl" />
               <Avatar name={f.name || "?"} src={logoPreview ? undefined : initial?.logo_path} size={56} round="rounded-2xl" />
               <div className="relative min-w-0">
@@ -274,7 +274,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
         </div>
       </div>
 
-      <div className={cx("mt-6 flex flex-wrap justify-end gap-2.5", compact && "sticky bottom-0 -mx-1 bg-white/90 px-1 py-3 backdrop-blur dark:bg-[#131E47]/90")}>
+      <div className={cx("mt-6 flex flex-wrap justify-end gap-2.5", compact && "sticky bottom-0 -mx-1 bg-white/90 px-1 py-3 backdrop-blur dark:bg-white/[0.06]/90")}>
         {onCancel && <Btn variant="ghost" onClick={onCancel}>Annuler</Btn>}
         <Btn onClick={submit} loading={submitting} className="min-w-[200px]">{submitLabel}</Btn>
       </div>

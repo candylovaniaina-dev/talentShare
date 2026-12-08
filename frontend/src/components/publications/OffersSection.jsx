@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
-import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   Plus, Users, MapPin, CalendarDays, Laptop, Pencil, Trash2, FileText,
-  Building2, X, Clock, Banknote, Check,
+  Building2, Clock, Banknote, GraduationCap, RotateCcw, ShieldCheck, Timer,
 } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import CreateResourceOfferModal from "./CreateResourceOfferModal";
 import CreateJobOfferModal from "./CreateJobOfferModal";
+import { asArray, fmtDate, timestamp, initials, ConfirmDialog } from "./PublicationsUI";
 import {
-  asArray, fmtDate, timestamp, Button, SearchInput, SelectField,
-  ViewToggle, StatusBadge, MetaItem, Figure, Pipeline, ConfirmDialog,
-  ListSkeleton, EmptyPanel,
-} from "./PublicationsUI";
+  PubStyle, Btn, IconTile, StatusPill, TypeBadge, Chip, Toolbar,
+  SearchBox, FilterPills, SortSelect, ViewSwitch, ResultCount, Lifecycle,
+  Skeleton, Empty, SuccessOverlay, DetailModal, HeaderBadge, InfoTile,
+  MetricStrip, PriceBlock, grad, TEAL, fmtAmount, daysLeft,
+} from "./PublicationsKit";
 
 const OFFER_TYPES = {
   internship: "Stage", apprenticeship: "Alternance", fixed_term: "CDD",
@@ -21,23 +22,33 @@ const OFFER_TYPES = {
   junior_mission: "Mission junior", freelance: "Freelance", student_project: "Projet étudiant",
 };
 
+/* Couleur et icône propres à chaque type de contrat — nuances turquoise / bleu pétrole / navy */
+const TYPE_STYLE = {
+  internship: { icon: GraduationCap, from: "#36CFC9", to: "#0F9691" },
+  apprenticeship: { icon: RotateCcw, from: "#16B8B1", to: "#0E7180" },
+  fixed_term: { icon: CalendarDays, from: "#3B8FB5", to: "#0E7180" },
+  permanent: { icon: ShieldCheck, from: "#17405F", to: "#102D43" },
+  first_job: { icon: ShieldCheck, from: "#17405F", to: "#102D43" },
+};
+const typeStyle = (t) => TYPE_STYLE[t] || { icon: FileText, ...TEAL };
+
 const MISSION_TYPES = {
   full_time: "Temps plein", part_time: "Temps partiel",
   freelance: "Freelance", mission: "Mission", loan: "Mise à disposition",
 };
 
 const JOB_STATUS = {
-  draft: { label: "Brouillon", style: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300", dot: "bg-slate-400" },
-  published: { label: "Publiée", style: "bg-[#16B8B1]/10 text-[#0F9691] dark:bg-[#16B8B1]/20 dark:text-[#16B8B1]", dot: "bg-[#16B8B1]" },
-  closed: { label: "Clôturée", style: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400", dot: "bg-rose-500" },
-  expired: { label: "Expirée", style: "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400", dot: "bg-slate-400" },
+  draft: { label: "Brouillon", tone: "slate" },
+  published: { label: "Publiée", tone: "teal" },
+  closed: { label: "Clôturée", tone: "slate" },
+  expired: { label: "Expirée", tone: "slate" },
 };
 
 const RESOURCE_STATUS = {
   ...JOB_STATUS,
-  mission_pending: { label: "Mission en attente", style: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-400", dot: "bg-amber-500" },
-  mission_planned: { label: "Mission acceptée", style: "bg-[#0B1F33]/10 text-[#0B1F33] dark:bg-white/10 dark:text-white", dot: "bg-[#0B1F33]" },
-  mission_active: { label: "Mission en cours", style: "bg-[#16B8B1]/10 text-[#0F9691] dark:bg-[#16B8B1]/20 dark:text-[#16B8B1]", dot: "bg-[#16B8B1]" },
+  mission_pending: { label: "Mission en attente", tone: "navy" },
+  mission_planned: { label: "Mission acceptée", tone: "navy" },
+  mission_active: { label: "Mission en cours", tone: "teal" },
 };
 
 const LIFECYCLE = [
@@ -55,26 +66,25 @@ const statusGroup = (o) => {
 };
 
 const STATUS_FILTERS = [
-  { id: "all", label: "Tous les statuts" }, { id: "published", label: "Publiées" },
+  { id: "all", label: "Tous" }, { id: "published", label: "Publiées" },
   { id: "draft", label: "Brouillons" }, { id: "mission", label: "Missions" },
-  { id: "closed", label: "Clôturées / expirées" },
+  { id: "closed", label: "Clôturées" },
 ];
 
 const SORT_OPTIONS = [
   { id: "recent", label: "Plus récentes" }, { id: "title", label: "Titre (A–Z)" },
 ];
 
-// Affichage automatique des montants : 400000 -> 400 000
-const fmtAmount = (v) => {
-  const n = parseInt(v, 10);
-  return Number.isNaN(n) ? String(v) : n.toLocaleString("fr-FR");
+const salaryParts = (min, max) => {
+  if (min && max) return { value: `${fmtAmount(min)} – ${fmtAmount(max)}`, unit: "Ar/mois" };
+  if (min) return { value: `Dès ${fmtAmount(min)}`, unit: "Ar/mois" };
+  if (max) return { value: `Jusqu'à ${fmtAmount(max)}`, unit: "Ar/mois" };
+  return null;
 };
 
 const salaryRange = (min, max) => {
-  if (min && max) return `${fmtAmount(min)} – ${fmtAmount(max)} Ar/mois`;
-  if (min) return `Dès ${fmtAmount(min)} Ar/mois`;
-  if (max) return `Jusqu'à ${fmtAmount(max)} Ar/mois`;
-  return null;
+  const p = salaryParts(min, max);
+  return p ? `${p.value} ${p.unit}` : null;
 };
 
 const logoUrl = (company) => {
@@ -134,13 +144,6 @@ export default function OffersSection({ mode = "jobs", onStats }) {
     });
   }, [offers, onStats]);
 
-  // Fermeture automatique de l'écran de succès
-  useEffect(() => {
-    if (!success) return undefined;
-    const t = setTimeout(() => setSuccess(null), 2400);
-    return () => clearTimeout(t);
-  }, [success]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = offers.filter((o) => {
@@ -155,6 +158,12 @@ export default function OffersSection({ mode = "jobs", onStats }) {
         : timestamp(b) - timestamp(a) || b.id - a.id
     );
   }, [offers, statusFilter, query, sort]);
+
+  const counts = useMemo(() => {
+    const c = { all: offers.length, published: 0, draft: 0, mission: 0, closed: 0 };
+    offers.forEach((o) => { c[statusGroup(o)] += 1; });
+    return c;
+  }, [offers]);
 
   const confirmDelete = async () => {
     const { id } = pending;
@@ -191,63 +200,56 @@ export default function OffersSection({ mode = "jobs", onStats }) {
 
   const hasActiveFilters = query || statusFilter !== "all";
   const resetFilters = () => { setQuery(""); setStatusFilter("all"); };
-  const statusOptions = isJobs ? STATUS_FILTERS.filter((s) => s.id !== "mission") : STATUS_FILTERS;
+  const statusOptions = (isJobs ? STATUS_FILTERS.filter((s) => s.id !== "mission") : STATUS_FILTERS)
+    .map((s) => ({ ...s, count: counts[s.id] }));
 
-  const canCreate = isCompany && (!isJobs || company);
+  const canCreate = false;
   const createLabel = isJobs ? "Publier une offre" : "Gérer mon vivier";
 
   return (
-    <div className="space-y-5 font-['Plus_Jakarta_Sans',sans-serif]">
-      {/* Barre d'outils */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-3.5 lg:flex-row lg:items-center dark:border-white/10 dark:bg-[#131E47]">
-        <div className="flex items-center gap-2.5">
-          <ViewToggle value={view} onChange={setView} />
-          <SearchInput value={query} onChange={setQuery} placeholder={isJobs ? "Rechercher un recrutement…" : "Rechercher une ressource…"} />
-        </div>
-        <div className="flex items-center gap-2.5">
-          <SelectField value={statusFilter} onChange={setStatusFilter} options={statusOptions} label="Filtrer par statut" />
-          <SelectField value={sort} onChange={setSort} options={SORT_OPTIONS} label="Trier" />
-        </div>
-        <p className="text-xs font-semibold text-slate-500 lg:ml-2 dark:text-slate-400">
-          {filtered.length} sur {offers.length}
-        </p>
+    <div className="space-y-4 font-['Plus_Jakarta_Sans',sans-serif]">
+      <PubStyle />
 
-        {canCreate && !isJobs && (
-          <Button variant="primary" size="md" icon={Plus} onClick={openCreate} className="lg:ml-auto">
-            {createLabel}
-          </Button>
-        )}
-      </div>
+      {/* Barre d'outils */}
+      <Toolbar>
+        <SearchBox value={query} onChange={setQuery} placeholder={isJobs ? "Rechercher un recrutement…" : "Rechercher une ressource…"} />
+        <div className="min-w-0 xl:flex-1">
+          <FilterPills options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ResultCount shown={filtered.length} total={offers.length} />
+          <SortSelect value={sort} onChange={setSort} options={SORT_OPTIONS} label="Trier" />
+          <ViewSwitch value={view} onChange={setView} />
+        </div>
+      </Toolbar>
 
       {loading ? (
-        <ListSkeleton label="Chargement" />
+        <Skeleton count={3} />
       ) : filtered.length === 0 ? (
         hasActiveFilters ? (
-          <EmptyPanel icon={FileText} title="Aucun résultat" text="Modifiez vos critères ou réinitialisez les filtres.">
-            <Button variant="secondary" size="md" onClick={resetFilters}>Réinitialiser les filtres</Button>
-          </EmptyPanel>
+          <Empty icon={FileText} title="Aucun résultat" text="Modifiez vos critères ou réinitialisez les filtres.">
+            <Btn variant="secondary" size="md" onClick={resetFilters}>Réinitialiser les filtres</Btn>
+          </Empty>
         ) : (
-          <EmptyPanel
+          <Empty
             icon={isJobs ? FileText : Users}
             title={isJobs ? "Aucune offre de recrutement" : "Aucune ressource partagée"}
             text={isJobs
               ? "Publiez un stage, une alternance ou un recrutement permanent : les talents pourront postuler."
               : "Proposez un de vos salariés disponibles aux autres entreprises du réseau."}
           >
-            {canCreate && !isJobs && (
-              <Button variant="primary" size="md" icon={Plus} onClick={openCreate}>
-                {createLabel}
-              </Button>
+            {canCreate && (
+              <Btn variant="primary" size="md" icon={Plus} onClick={openCreate}>{createLabel}</Btn>
             )}
-          </EmptyPanel>
+          </Empty>
         )
       ) : (
-        <div className={view === "grid" ? "grid gap-4 md:grid-cols-2" : "space-y-3"}>
-          {filtered.map((offer) =>
+        <div className={view === "grid" ? "grid gap-4 md:grid-cols-2 2xl:grid-cols-3" : "space-y-3.5"}>
+          {filtered.map((offer, i) =>
             isJobs ? (
-              <JobOfferCard key={`job-${offer.id}`} offer={offer} grid={view === "grid"} isCompany={isCompany} onOpen={() => setSelectedOffer(offer)} onDelete={() => setPending({ id: offer.id, title: offer.title })} />
+              <JobOfferCard key={`job-${offer.id}`} index={i} offer={offer} grid={view === "grid"} isCompany={isCompany} onOpen={() => setSelectedOffer(offer)} onDelete={() => setPending({ id: offer.id, title: offer.title })} />
             ) : (
-              <ResourceOfferCard key={`res-${offer.id}`} offer={offer} grid={view === "grid"} onOpen={() => setSelectedOffer(offer)} onDelete={() => setPending({ id: offer.id, title: offer.title })} onEdit={openEdit} />
+              <ResourceOfferCard key={`res-${offer.id}`} index={i} offer={offer} grid={view === "grid"} onOpen={() => setSelectedOffer(offer)} onDelete={() => setPending({ id: offer.id, title: offer.title })} onEdit={openEdit} />
             )
           )}
         </div>
@@ -275,43 +277,7 @@ export default function OffersSection({ mode = "jobs", onStats }) {
 }
 
 /* ============================================
-   Modal de succès
-============================================ */
-function SuccessOverlay({ title, text, onClose }) {
-  return createPortal(
-    <div
-      role="status"
-      onClick={onClose}
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-[#06141F]/70 p-6 backdrop-blur-sm font-['Plus_Jakarta_Sans',sans-serif]"
-    >
-      <style>{`
-        @keyframes ts-pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-        @keyframes ts-bar{from{width:0}to{width:100%}}
-        @media (prefers-reduced-motion:reduce){.ts-anim{animation:none!important}}
-      `}</style>
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="ts-anim w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-2xl dark:bg-[#131E47]"
-        style={{ animation: "ts-pop .3s ease-out both" }}
-      >
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#16B8B1]/15">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#16B8B1] text-white shadow-lg shadow-[#16B8B1]/30">
-            <Check size={22} strokeWidth={3} />
-          </span>
-        </span>
-        <h2 className="mt-5 text-lg font-bold tracking-tight text-[#0B1F33] dark:text-white">{title}</h2>
-        <p className="mt-1.5 text-sm leading-6 text-slate-500 dark:text-slate-400">{text}</p>
-        <div className="mt-6 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-          <span className="ts-anim block h-full rounded-full bg-[#16B8B1]" style={{ animation: "ts-bar 2.4s linear both" }} />
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-/* ============================================
-   Modal de détail
+   Panneau de détail
 ============================================ */
 function OfferDetailModal({ offer, onClose }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -320,206 +286,273 @@ function OfferDetailModal({ offer, onClose }) {
   const statusCfg = (isJob ? JOB_STATUS : RESOURCE_STATUS)[statusKeyValue];
   const typeLabel = isJob ? OFFER_TYPES[offer.offer_type] || offer.offer_type : MISSION_TYPES[offer.mission_type] || offer.mission_type;
   const logo = logoUrl(offer.company);
+  const accent = isJob ? typeStyle(offer.offer_type) : TEAL;
+  const salary = salaryRange(offer.salary_min, offer.salary_max);
+  const left = daysLeft(offer.application_deadline);
 
   const infoItems = [];
 
   if (isJob && offer.duration_text) {
-    infoItems.push({ label: "Durée du contrat", value: offer.duration_text, icon: Clock });
+    infoItems.push({ label: "Durée du contrat", value: offer.duration_text, icon: Clock, tone: "violet" });
   }
   if (offer.city || offer.location_city) {
-    infoItems.push({ label: "Localisation", value: offer.city || offer.location_city, icon: MapPin });
+    infoItems.push({ label: "Localisation", value: offer.city || offer.location_city, icon: MapPin, tone: "teal" });
   }
-  if (isJob && (offer.salary_min || offer.salary_max)) {
-    infoItems.push({ label: "Rémunération", value: salaryRange(offer.salary_min, offer.salary_max), icon: Banknote });
+  if (isJob && salary) {
+    infoItems.push({ label: "Rémunération", value: salary, icon: Banknote, tone: "teal" });
   } else if (!isJob && offer.daily_rate) {
-    infoItems.push({ label: "Tarif", value: `${fmtAmount(offer.daily_rate)} € / jour`, icon: Banknote });
+    infoItems.push({ label: "Tarif", value: `${fmtAmount(offer.daily_rate)} € / jour`, icon: Banknote, tone: "teal" });
   }
   if (!isJob && offer.start_at && offer.end_at) {
-    infoItems.push({ label: "Période", value: `${fmtDate(offer.start_at)} – ${fmtDate(offer.end_at)}`, icon: CalendarDays });
+    infoItems.push({ label: "Période", value: `${fmtDate(offer.start_at)} – ${fmtDate(offer.end_at)}`, icon: CalendarDays, tone: "blue" });
   }
   if (isJob && offer.application_deadline) {
-    infoItems.push({ label: "Date limite", value: fmtDate(offer.application_deadline), icon: CalendarDays });
+    infoItems.push({
+      label: "Date limite",
+      value: left !== null && left >= 0 && left <= 7 ? `${fmtDate(offer.application_deadline)} · J-${left}` : fmtDate(offer.application_deadline),
+      icon: CalendarDays,
+      tone: left !== null && left <= 7 ? "amber" : "blue",
+    });
   }
   if (offer.remote) {
-    infoItems.push({ label: "Mode de travail", value: "Télétravail possible", icon: Laptop });
+    infoItems.push({ label: "Mode de travail", value: "Télétravail possible", icon: Laptop, tone: "navy" });
   }
   if (isJob && typeof offer.applications_count === "number") {
-    infoItems.push({ label: "Candidatures", value: offer.applications_count, icon: Users });
+    infoItems.push({ label: "Candidatures", value: offer.applications_count, icon: Users, tone: "violet" });
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#06141F]/70 p-4 backdrop-blur-sm font-['Plus_Jakarta_Sans',sans-serif]" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]" onClick={(e) => e.stopPropagation()}>
-
-        <div className="relative flex shrink-0 items-start justify-between gap-4 overflow-hidden bg-gradient-to-br from-[#08192B] via-[#0B1F33] to-[#0F2F42] px-6 py-5 text-white">
-          <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-[#16B8B1]/20 blur-3xl" />
-
-          <div className="relative z-10 flex min-w-0 items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1">
-              {logo ? (
-                <img src={logo} alt={offer.company?.name} className="h-full w-full object-contain" />
-              ) : (
-                <span className="text-lg font-bold text-[#0B1F33]">{offer.company?.name?.charAt(0) || "E"}</span>
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <p className="mb-1 text-[11px] font-bold tracking-wide text-[#16B8B1]">
-                {offer.company?.name || "Entreprise"}
-              </p>
-              <h3 className="text-lg font-bold leading-tight text-white">{offer.title}</h3>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                  statusKeyValue === "published" ? "bg-[#16B8B1]/20 text-[#16B8B1]" : "bg-white/15 text-white"
-                }`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${statusKeyValue === "published" ? "bg-[#16B8B1]" : "bg-white/70"}`} />
-                  {statusCfg?.label || statusKeyValue}
-                </span>
-                {typeLabel && (
-                  <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white">
-                    {typeLabel}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <button type="button" onClick={onClose} aria-label="Fermer" className="relative z-10 shrink-0 rounded-lg bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white"><X size={18} /></button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-6">
-          {infoItems.length > 0 && (
-            <div className="mb-6 grid gap-3 sm:grid-cols-2">
-              {infoItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 dark:border-white/10 dark:bg-white/5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]">
-                      <Icon size={18} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-slate-400">{item.label}</p>
-                      <p className="break-words text-sm font-bold text-[#0B1F33] dark:text-slate-100">{item.value}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+  return (
+    <DetailModal
+      onClose={onClose}
+      accent={accent}
+      logo={
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-md ring-1 ring-slate-200/60">
+          {logo ? (
+            <img src={logo} alt={offer.company?.name} className="h-full w-full object-contain" />
+          ) : (
+            <span className="text-xl font-extrabold text-[#102D43]">{offer.company?.name?.charAt(0) || "E"}</span>
           )}
-
-          <h4 className="mb-2.5 text-sm font-bold text-[#0B1F33] dark:text-white">Description complète</h4>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 dark:border-white/10 dark:bg-[#0A1230]">
-            <p className={`whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-4"}`}>
-              {offer.description || "Aucune description fournie."}
-            </p>
-
-            {offer.description && offer.description.length > 150 && (
-              <button
-                type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="mt-3 text-sm font-bold text-[#0F9691] hover:underline dark:text-[#16B8B1]"
-              >
-                {isExpanded ? "Voir moins" : "Voir plus"}
-              </button>
-            )}
-          </div>
         </div>
-
-        <div className="flex shrink-0 items-center justify-end border-t border-slate-100 px-6 py-4 dark:border-white/10">
-          <Button variant="secondary" size="md" onClick={onClose}>Fermer</Button>
+      }
+      eyebrow={offer.company?.name || "Entreprise"}
+      title={offer.title}
+      badges={
+        <>
+          <HeaderBadge dot tone={statusKeyValue === "published" ? "live" : "plain"}>{statusCfg?.label || statusKeyValue}</HeaderBadge>
+          {typeLabel && <HeaderBadge>{typeLabel}</HeaderBadge>}
+        </>
+      }
+      footer={
+        <>
+          <span className="text-xs font-medium text-slate-400">{offer.created_at ? `Créée le ${fmtDate(offer.created_at)}` : ""}</span>
+          <Btn variant="secondary" size="md" onClick={onClose}>Fermer</Btn>
+        </>
+      }
+    >
+      {infoItems.length > 0 && (
+        <div className="mb-6 grid gap-3 sm:grid-cols-2">
+          {infoItems.map((item) => (
+            <InfoTile key={item.label} icon={item.icon} label={item.label} tone={item.tone}>{item.value}</InfoTile>
+          ))}
         </div>
+      )}
+
+      <h4 className="mb-2.5 text-sm font-extrabold text-[#102D43] dark:text-white">Description complète</h4>
+      <div className="rounded-2xl border border-white/90 bg-white/70 p-5 dark:border-white/10 dark:bg-white/5">
+        <p className={`whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-4"}`}>
+          {offer.description || "Aucune description fournie."}
+        </p>
+
+        {offer.description && offer.description.length > 150 && (
+          <button
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="mt-3 text-sm font-bold text-[#0F9691] hover:underline dark:text-[#5EE0DA]"
+          >
+            {isExpanded ? "Voir moins" : "Voir plus"}
+          </button>
+        )}
       </div>
-    </div>,
-    document.body
+    </DetailModal>
   );
 }
 
+/* ============================================
+   Cartes
+============================================ */
 const stopClick = (e) => e.stopPropagation();
 const openOnKey = (onOpen) => (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } };
 
 const cardCls =
-  "group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 " +
-  "hover:-translate-y-0.5 hover:border-[#16B8B1]/50 hover:shadow-lg hover:shadow-[#0B1F33]/5 " +
-  "focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 dark:border-white/10 dark:bg-[#131E47]";
+  "pub-card pub-rise group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/25";
 
-function JobOfferCard({ offer, grid, isCompany, onDelete, onOpen }) {
+const delayStyle = (i) => ({ animationDelay: `${Math.min(i, 8) * 50}ms` });
+
+const asideCls = (grid) =>
+  `flex cursor-default flex-col justify-center gap-4 border-t border-[#102D43]/[.07] bg-white/45 p-5 dark:border-white/10 dark:bg-white/[.03] ${grid ? "" : "lg:border-l lg:border-t-0"}`;
+
+/* Offre de recrutement :
+   gauche = contrat, entreprise, description, lieu/durée ; droite = rémunération, échéance, candidatures */
+function JobOfferCard({ offer, grid, isCompany, onDelete, onOpen, index }) {
   const count = offer.applications_count || 0;
-  const salary = salaryRange(offer.salary_min, offer.salary_max);
+  const salary = salaryParts(offer.salary_min, offer.salary_max);
+  const ts = typeStyle(offer.offer_type);
+  const left = daysLeft(offer.application_deadline);
+  const status = JOB_STATUS[offer.status] || { label: offer.status, tone: "slate" };
+  const logo = logoUrl(offer.company);
+
+  const deadlineTone = left === null ? "text-[#102D43] dark:text-white" : left < 0 ? "text-rose-600" : left <= 7 ? "text-amber-600" : "text-[#102D43] dark:text-white";
+  const deadlineText = left !== null && left < 0
+    ? "Délai dépassé"
+    : left === 0
+    ? "Dernier jour"
+    : left !== null && left <= 7
+    ? `Plus que ${left} j`
+    : fmtDate(offer.application_deadline);
+
+  const hasAside = Boolean(salary || offer.application_deadline || isCompany);
+
   return (
-    <article onClick={onOpen} role="button" tabIndex={0} onKeyDown={openOnKey(onOpen)} className={cardCls}>
-      <div className={`flex flex-1 flex-col gap-5 p-5 ${grid ? "" : "lg:flex-row lg:items-start lg:justify-between lg:gap-8"}`}>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={offer.status} config={JOB_STATUS} />
-            <span className="rounded-md bg-[#0B1F33] px-2.5 py-1 text-[11px] font-bold tracking-wide text-white">Recrutement</span>
-            <span className="text-xs font-semibold text-slate-500">{OFFER_TYPES[offer.offer_type] || offer.offer_type}</span>
-          </div>
-          <h3 className="mt-3 text-base font-bold text-[#0B1F33] transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{offer.title}</h3>
-          {offer.company && <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500"><Building2 size={14} className="text-slate-400" />{offer.company.name}</p>}
-          {offer.description && <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{offer.description}</p>}
-          {(offer.city || offer.remote || offer.duration_text || salary || offer.application_deadline) && (
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              {offer.city && <MetaItem icon={MapPin}>{offer.city}</MetaItem>}
-              {offer.duration_text && <MetaItem icon={Clock}>{offer.duration_text}</MetaItem>}
-              {salary && <MetaItem icon={Banknote}>{salary}</MetaItem>}
-              {offer.application_deadline && <MetaItem icon={CalendarDays}>Avant le {fmtDate(offer.application_deadline)}</MetaItem>}
-              {offer.remote && <MetaItem icon={Laptop}>Télétravail possible</MetaItem>}
+    <article onClick={onOpen} role="button" tabIndex={0} onKeyDown={openOnKey(onOpen)} className={cardCls} style={delayStyle(index)}>
+      <span className="absolute inset-y-0 left-0 w-1 opacity-70" style={{ background: grad(ts) }} />
+
+      <div className={grid || !hasAside ? "flex flex-1 flex-col" : "grid flex-1 lg:grid-cols-[minmax(0,1fr)_300px]"}>
+        <div className="flex min-w-0 items-start gap-4 p-5 pl-6">
+          <IconTile icon={ts.icon} accent={ts} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone={status.tone} label={status.label} live={offer.status === "published"} />
+              <TypeBadge accent={ts} icon={ts.icon}>{OFFER_TYPES[offer.offer_type] || offer.offer_type}</TypeBadge>
             </div>
-          )}
+
+            <h3 className="mt-2.5 text-base font-extrabold leading-snug text-[#102D43] transition-colors group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#5EE0DA]">
+              {offer.title}
+            </h3>
+            {offer.company && (
+              <p className="mt-1.5 inline-flex items-center gap-2 text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-slate-200/70">
+                  {logo ? <img src={logo} alt="" className="h-full w-full object-contain" /> : <Building2 size={12} className="text-slate-400" />}
+                </span>
+                {offer.company.name}
+              </p>
+            )}
+            {offer.description && <p className="mt-2.5 line-clamp-2 text-[13px] leading-6 text-slate-600 dark:text-slate-400">{offer.description}</p>}
+
+            {(offer.city || offer.remote || offer.duration_text) && (
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                {offer.city && <Chip icon={MapPin}>{offer.city}</Chip>}
+                {offer.duration_text && <Chip icon={Clock}>{offer.duration_text}</Chip>}
+                {offer.remote && <Chip icon={Laptop}>Télétravail</Chip>}
+              </div>
+            )}
+          </div>
         </div>
-        {isCompany && (
-          <div className={`flex shrink-0 gap-6 ${grid ? "border-t border-slate-100 pt-4 dark:border-white/10" : "border-t border-slate-100 pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 dark:border-white/10"}`}>
-            <Figure value={count} label={`Candidature${count > 1 ? "s" : ""}`} accent={count > 0} />
+
+        {hasAside && (
+          <div className={asideCls(grid)} onClick={stopClick}>
+            <PriceBlock label="Rémunération" value={salary?.value} unit={salary?.unit} />
+
+            {offer.application_deadline && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Date limite</p>
+                <p className={`mt-1 inline-flex items-center gap-1.5 text-sm font-bold ${deadlineTone}`}>
+                  {left !== null && left <= 7 ? <Timer size={14} /> : <CalendarDays size={14} className="text-slate-400" />}
+                  {left !== null && left >= 0 && left <= 7 ? `${deadlineText} · ${fmtDate(offer.application_deadline)}` : deadlineText}
+                </p>
+              </div>
+            )}
+
+            {isCompany && (
+              <MetricStrip
+                items={[{
+                  label: `Candidature${count > 1 ? "s" : ""} reçue${count > 1 ? "s" : ""}`,
+                  value: count,
+                  accent: count > 0,
+                  to: `/job-offers/${offer.id}/applications`,
+                  ariaLabel: "Voir les candidatures",
+                }]}
+              />
+            )}
           </div>
         )}
       </div>
+
       {isCompany && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-white/10 dark:bg-white/5" onClick={stopClick}>
-          <Button to={`/job-offers/${offer.id}/applications`} variant={count > 0 ? "soft" : "ghost"} icon={Users}>Voir les candidatures</Button>
-          <Button variant="danger" icon={Trash2} onClick={onDelete} aria-label="Supprimer cette offre">Supprimer</Button>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#102D43]/[.07] bg-white/50 px-4 py-2.5 dark:border-white/10 dark:bg-white/5" onClick={stopClick}>
+          <div className="flex items-center gap-3">
+            <Btn to={`/job-offers/${offer.id}/applications`} variant={count > 0 ? "soft" : "ghost"} icon={Users}>
+              Voir les candidatures
+              {count > 0 && <span className="rounded-full bg-[#2CC4BE] px-1.5 py-px text-[10px] font-extrabold text-[#062B33]">{count}</span>}
+            </Btn>
+            {offer.created_at && <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">Créée le {fmtDate(offer.created_at)}</span>}
+          </div>
+          <Btn variant="danger" icon={Trash2} onClick={onDelete} aria-label="Supprimer cette offre">Supprimer</Btn>
         </div>
       )}
     </article>
   );
 }
 
-function ResourceOfferCard({ offer, grid, onDelete, onEdit, onOpen }) {
+/* Ressource partagée :
+   gauche = talent, mission, période, lieu ; droite = tarif ; pied = progression du cycle de vie */
+function ResourceOfferCard({ offer, grid, onDelete, onEdit, onOpen, index }) {
   const displayKey = offer.display_status || offer.status;
   const step = LIFECYCLE.findIndex((s) => s.id === displayKey);
   const name = offer.profile?.user?.name;
+  const status = RESOURCE_STATUS[displayKey] || { label: displayKey, tone: "slate" };
+  const hasAside = Boolean(offer.daily_rate);
+
   return (
-    <article onClick={onOpen} role="button" tabIndex={0} onKeyDown={openOnKey(onOpen)} className={cardCls}>
-      <div className={`flex flex-1 flex-col gap-5 p-5 ${grid ? "" : "lg:flex-row lg:items-start lg:justify-between lg:gap-8"}`}>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={displayKey} config={RESOURCE_STATUS} />
-            <span className="rounded-md bg-[#16B8B1]/15 px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#0F9691] dark:text-[#16B8B1]">Ressource partagée</span>
-            <span className="text-xs font-semibold text-slate-500">{MISSION_TYPES[offer.mission_type] || offer.mission_type}</span>
-          </div>
-          <h3 className="mt-3 text-base font-bold text-[#0B1F33] transition group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#16B8B1]">{offer.title}</h3>
-          {name && <p className="mt-1.5 text-sm font-medium text-slate-500">{name}{offer.profile.headline && <span className="font-normal text-slate-400"> · {offer.profile.headline}</span>}</p>}
-          {offer.description && <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{offer.description}</p>}
-          {(offer.start_at || offer.location_city) && (
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              {offer.start_at && offer.end_at && <MetaItem icon={CalendarDays}>{fmtDate(offer.start_at)} – {fmtDate(offer.end_at)}</MetaItem>}
-              {offer.location_city && <MetaItem icon={MapPin}>{offer.location_city}</MetaItem>}
-            </div>
+    <article onClick={onOpen} role="button" tabIndex={0} onKeyDown={openOnKey(onOpen)} className={cardCls} style={delayStyle(index)}>
+      <div className={grid || !hasAside ? "flex flex-1 flex-col" : "grid flex-1 lg:grid-cols-[minmax(0,1fr)_240px]"}>
+        <div className="flex min-w-0 items-start gap-4 p-5">
+          {name ? (
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#36CFC9] to-[#0E7180] text-sm font-extrabold text-white shadow-md shadow-[#0E7180]/25">
+              {initials(name)}
+            </span>
+          ) : (
+            <IconTile icon={Users} accent={{ from: "#36CFC9", to: "#0E7180" }} />
           )}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill tone={status.tone} label={status.label} live={displayKey === "published" || displayKey === "mission_active"} />
+              <TypeBadge accent={TEAL}>Ressource partagée</TypeBadge>
+              {offer.mission_type && <span className="text-xs font-semibold text-slate-500">{MISSION_TYPES[offer.mission_type] || offer.mission_type}</span>}
+            </div>
+
+            <h3 className="mt-2.5 text-base font-extrabold leading-snug text-[#102D43] transition-colors group-hover:text-[#0F9691] dark:text-white dark:group-hover:text-[#5EE0DA]">
+              {offer.title}
+            </h3>
+            {name && (
+              <p className="mt-1 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+                {name}{offer.profile.headline && <span className="font-normal text-slate-400"> · {offer.profile.headline}</span>}
+              </p>
+            )}
+            {offer.description && <p className="mt-2.5 line-clamp-2 text-[13px] leading-6 text-slate-600 dark:text-slate-400">{offer.description}</p>}
+
+            {(offer.start_at || offer.location_city) && (
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                {offer.start_at && offer.end_at && <Chip icon={CalendarDays}>{fmtDate(offer.start_at)} – {fmtDate(offer.end_at)}</Chip>}
+                {offer.location_city && <Chip icon={MapPin}>{offer.location_city}</Chip>}
+              </div>
+            )}
+          </div>
         </div>
-        {offer.daily_rate && (
-          <div className={`shrink-0 ${grid ? "border-t border-slate-100 pt-4 dark:border-white/10" : "border-t border-slate-100 pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 dark:border-white/10"}`}>
-            <Figure value={`${offer.daily_rate} €`} label="par jour" accent />
+
+        {hasAside && (
+          <div className={asideCls(grid)} onClick={stopClick}>
+            <PriceBlock label="Tarif" value={`${offer.daily_rate} €`} unit="par jour" />
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-white/10 dark:bg-white/5" onClick={stopClick}>
-        <div className="min-w-0 flex-1" title="Progression">
-          {step >= 0 ? <Pipeline steps={LIFECYCLE} current={step} /> : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#102D43]/[.07] bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/5" onClick={stopClick}>
+        <div className="min-w-[220px] flex-1" title="Progression">
+          {step >= 0 ? <Lifecycle steps={LIFECYCLE} current={step} /> : null}
         </div>
         <div className="flex items-center gap-1.5">
-          <Button variant="ghost" icon={Pencil} onClick={() => onEdit(offer.id)}>Modifier</Button>
-          <Button variant="danger" icon={Trash2} onClick={onDelete} aria-label="Supprimer cette ressource">Supprimer</Button>
+          <Btn variant="ghost" icon={Pencil} onClick={() => onEdit(offer.id)}>Modifier</Btn>
+          <Btn variant="danger" icon={Trash2} onClick={onDelete} aria-label="Supprimer cette ressource">Supprimer</Btn>
         </div>
       </div>
     </article>

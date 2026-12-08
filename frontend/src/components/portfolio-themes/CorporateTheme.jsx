@@ -1,98 +1,73 @@
 import React from "react";
-import { MapPin, Mail, Phone } from "lucide-react";
-import PortfolioContent from "./PortfolioContent";
+import {
+  AquaBackdrop, Avatar, Card, SectionTitle, ContactMeta, LinksRow, Footer,
+  SkillsSection, ExperienceSection, EducationSection, ProjectsSection, LanguagesSection,
+  CertificationsSection, AvailabilitySection, getTokens, getData, DEFAULT_ACCENT,
+} from "./PortfolioContent";
 
-const STORAGE_URL = "/storage";
-
-export default function CorporateTheme({ portfolio, profile, accent = "#16B8B1" }) {
+/* CORPORATE — « Studio » : sidebar en verre, contenu structuré, niveaux en barres. */
+export default function CorporateTheme({ portfolio, profile, accent = DEFAULT_ACCENT, variant = "light" }) {
   if (!profile) return null;
+  const isDark = variant === "dark";
+  const t = getTokens(isDark);
+  const d = getData(profile);
 
-  const initials = (profile.name || "?")
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const Block = ({ title, count, children }) => (
+    <Card t={t}>
+      <SectionTitle t={t} accent={accent} count={count}>{title}</SectionTitle>
+      {children}
+    </Card>
+  );
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] font-sans text-[#102342] dark:bg-[#0B1F33] dark:text-slate-200">
-      {/* ✅ LIGNE VERTE SUPPRIMÉE ICI */}
-
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-        <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="relative isolate min-h-screen font-sans">
+      <AquaBackdrop isDark={isDark} />
+      <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
+        <div className="grid items-start gap-5 lg:grid-cols-[290px_minmax(0,1fr)]">
           {/* SIDEBAR */}
-          <aside className="h-fit overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#112A3A] lg:sticky lg:top-6">
-            <div className="border-b border-slate-200 bg-[#F9FBFC] px-5 py-5 text-center dark:border-white/10 dark:bg-[#0B1F33]">
-              {profile.avatar_path ? (
-                <img
-                  src={`${STORAGE_URL}/${profile.avatar_path}`}
-                  alt={profile.name}
-                  className="mx-auto h-20 w-20 rounded-2xl object-cover shadow-sm ring-2 ring-white dark:ring-[#0B1F33]"
-                />
-              ) : (
-                <div
-                  className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl text-xl font-bold text-white shadow-sm"
-                  style={{ backgroundColor: accent }}
-                >
-                  {initials}
-                </div>
-              )}
-
-              <h1 className="mt-3 text-base font-extrabold tracking-tight text-[#102342] dark:text-white">
-                {profile.name || "Mon portfolio"}
-              </h1>
-              {profile.headline && (
-                <p className="mt-1 text-xs font-medium leading-5" style={{ color: accent }}>
-                  {profile.headline}
-                </p>
-              )}
+          <aside className={`${t.card} overflow-hidden rounded-[28px] lg:sticky lg:top-6`}>
+            <div className="px-6 pb-5 pt-7 text-center">
+              <div className="flex justify-center">
+                <Avatar profile={profile} name={d.name} accent={accent} className="h-24 w-24 rounded-[26px]" ring={isDark ? "border-[4px] border-[#0E2A3D]" : "border-[4px] border-white"} />
+              </div>
+              <h1 className={`mt-4 text-lg font-extrabold tracking-tight ${t.ink}`}>{d.name}</h1>
+              {profile.headline && <p className="mt-1 text-xs font-bold leading-5" style={{ color: isDark ? "#5EE0DA" : "#0F9691" }}>{profile.headline}</p>}
             </div>
 
-            <div className="space-y-2.5 px-5 py-5 text-[12px] text-[#64788C] dark:text-slate-400">
-              {(profile.city || profile.country) && (
-                <div className="flex items-start gap-2">
-                  <MapPin size={14} className="mt-0.5 shrink-0 text-[#8A9BB0] dark:text-slate-500" />
-                  <span>{[profile.city, profile.country].filter(Boolean).join(", ")}</span>
-                </div>
-              )}
-              {profile.user?.email && (
-                <div className="flex items-start gap-2">
-                  <Mail size={14} className="mt-0.5 shrink-0 text-[#8A9BB0] dark:text-slate-500" />
-                  <span className="break-all">{profile.user.email}</span>
-                </div>
-              )}
-              {profile.user?.phone && (
-                <div className="flex items-start gap-2">
-                  <Phone size={14} className="mt-0.5 shrink-0 text-[#8A9BB0] dark:text-slate-500" />
-                  <span>{profile.user.phone}</span>
-                </div>
-              )}
+            <div className={`space-y-5 border-t px-5 py-5 ${t.line}`}>
+              <ContactMeta profile={profile} t={t} accent={accent} className="[&>span]:w-full [&>span]:break-all [&>span]:rounded-2xl" />
+              <LinksRow profile={profile} t={t} accent={accent} mode="list" />
             </div>
+
+            {d.languages.length > 0 && (
+              <div className={`border-t px-5 py-5 ${t.line}`}>
+                <SectionTitle t={t} accent={accent}>Langues</SectionTitle>
+                <LanguagesSection items={d.languages} t={t} accent={accent} />
+              </div>
+            )}
           </aside>
 
           {/* CONTENU */}
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-5">
             {profile.bio && (
-              <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#112A3A]">
-                <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A9BB0] dark:text-slate-500">
-                  À propos
-                </h2>
-                <p className="whitespace-pre-line text-[13px] leading-6 text-[#334B63] dark:text-slate-300">
-                  {profile.bio}
-                </p>
+              <Card t={t}>
+                <SectionTitle t={t} accent={accent}>À propos</SectionTitle>
+                <p className={`whitespace-pre-line text-sm font-medium leading-7 ${t.body}`}>{profile.bio}</p>
+              </Card>
+            )}
+            {d.experiences.length > 0 && <Block title="Expériences professionnelles" count={d.experiences.length}><ExperienceSection items={d.experiences} t={t} accent={accent} /></Block>}
+            {d.educations.length > 0 && <Block title="Formations" count={d.educations.length}><EducationSection items={d.educations} t={t} accent={accent} /></Block>}
+            {d.skills.length > 0 && <Block title="Compétences" count={d.skills.length}><SkillsSection skills={d.skills} t={t} accent={accent} mode="rows" /></Block>}
+            {d.projects.length > 0 && <Block title="Projets & réalisations" count={d.projects.length}><ProjectsSection projects={d.projects} t={t} accent={accent} cols="sm:grid-cols-2 2xl:grid-cols-3" /></Block>}
+            {(d.certifications.length > 0 || d.availability.length > 0) && (
+              <div className="grid gap-5 md:grid-cols-2">
+                {d.certifications.length > 0 && <Block title="Certifications" count={d.certifications.length}><CertificationsSection items={d.certifications} t={t} accent={accent} /></Block>}
+                {d.availability.length > 0 && <Block title="Disponibilités"><AvailabilitySection items={d.availability} t={t} accent={accent} /></Block>}
               </div>
             )}
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#112A3A]">
-              <PortfolioContent profile={profile} accent={accent} variant="light" />
-            </div>
           </div>
         </div>
-
-        <footer className="py-4 text-center text-[10px] text-[#8A9BB0] dark:text-slate-500">
-          Portfolio présenté sur TalentShare
-        </footer>
+        <Footer t={t} />
       </main>
     </div>
   );

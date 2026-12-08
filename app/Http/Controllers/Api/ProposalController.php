@@ -152,12 +152,8 @@ class ProposalController extends Controller
             $scoreResult = $matching->score($resourceRequest, $profile);
             $score = $scoreResult['total'];
             
-            $overlap = Mission::where('professional_profile_id', $profile->id)
-                ->whereIn('status', ['pending_employee', 'planned', 'active', 'trial'])
-                ->whereNotNull('supplying_company_id') 
-                ->where('start_at', '<=', $resourceRequest->end_at)
-                ->where('end_at', '>=', $resourceRequest->start_at)
-                ->exists();
+            // MODIFICATION 1 : Utilisation de blockingLoan dans store()
+            $overlap = Mission::blockingLoan($profile->id, $resourceRequest->start_at, $resourceRequest->end_at)->exists();
                 
             if ($overlap && $data['status'] === 'sent') return response()->json(['message' => 'Ce talent a déjà une mission sur cette période.', 'code' => 'mission_overlap'], 409);
         }
@@ -565,6 +561,16 @@ class ProposalController extends Controller
         if ($resourceRequest->author?->id === $request->user()->id) return response()->json(['message' => 'Vous ne pouvez pas répondre à votre propre demande.'], 403);
         $employeeProfile = \App\Models\ProfessionalProfile::find($data['employee_id']);
         if (!$employeeProfile) return response()->json(['message' => 'Ce salarié n\'existe pas.'], 404);
+
+        // MODIFICATION 2 : Contrôle d'appartenance et de chevauchement dans recruiterApply
+        $company = \App\Models\Company::find($data['proposed_by_company_id']);
+        if (!$company->employees()->where('user_id', $employeeProfile->user_id)->exists()) {
+            return response()->json(['message' => "Ce talent n'est pas un salarié de cette entreprise."], 422);
+        }
+        if (Mission::blockingLoan($employeeProfile->id, $data['start_at'] ?? $resourceRequest->start_at, $data['end_at'] ?? $resourceRequest->end_at)->exists()) {
+            return response()->json(['message' => 'Ce talent a déjà une mission sur cette période.', 'code' => 'mission_overlap'], 409);
+        }
+
         $duplicate = Proposal::where('resource_request_id', $resourceRequest->id)->where('proposed_by_company_id', $data['proposed_by_company_id'])->whereNotIn('status', ['cancelled', 'declined', 'expired'])->exists();
         if ($duplicate) return response()->json(['message' => 'Votre entreprise a déjà envoyé une proposition pour cette demande.', 'code' => 'duplicate_proposal'], 409);
 
@@ -597,6 +603,12 @@ class ProposalController extends Controller
         $offer = ResourceOffer::with(['company', 'profile.user'])->findOrFail($data['resource_offer_id']);
         if ($offer->status !== 'published') return response()->json(['message' => "Cette offre n'est plus disponible.", 'code' => 'offer_closed'], 409);
         if ($offer->company_id === $data['proposed_by_company_id']) return response()->json(['message' => 'Vous ne pouvez pas postuler à votre propre offre.'], 403);
+
+        // MODIFICATION 3 : Contrôle de chevauchement dans applyToResourceOffer
+        if (Mission::blockingLoan($offer->professional_profile_id, $data['start_at'] ?? $offer->start_at, $data['end_at'] ?? $offer->end_at)->exists()) {
+            return response()->json(['message' => 'Ce talent a déjà une mission sur cette période.', 'code' => 'mission_overlap'], 409);
+        }
+
         $duplicate = Proposal::where('resource_offer_id', $offer->id)->where('proposed_by_company_id', $data['proposed_by_company_id'])->whereNotIn('status', ['cancelled', 'declined', 'expired'])->exists();
         if ($duplicate) return response()->json(['message' => 'Votre entreprise a déjà fait une proposition pour cette offre.', 'code' => 'duplicate_proposal'], 409);
 

@@ -85,8 +85,8 @@ export default function UniversityBroadcast({ programs = [] }) {
                     className={cx(
                       "rounded-2xl border px-4 py-2.5 text-[13px] font-semibold transition",
                       active
-                        ? "border-[#16B8B1] bg-[#16B8B1]/10 text-[#0F9691] ring-4 ring-[#16B8B1]/10 dark:text-[#16B8B1]"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-transparent dark:text-slate-300"
+                        ? "border-[#16B8B1] bg-[#16B8B1]/10 text-[#0F9691] ring-4 ring-[#16B8B1]/10 dark:text-[#5EE0DA]"
+                        : "border-[#0B3445]/10 bg-white/75 text-slate-600 hover:border-[#0B3445]/15 dark:border-white/10 dark:bg-transparent dark:text-slate-300"
                     )}
                   >
                     {label}

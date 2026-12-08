@@ -4,7 +4,7 @@ import {
   Loader2, Building2, MapPin, Globe, Users, ArrowUpRight,
   Search, SlidersHorizontal, CheckCircle2, Clock3, AlertCircle,
   CalendarDays, TrendingUp, X, ChevronRight, PackageCheck,
-  Handshake,
+  Handshake, BriefcaseBusiness, Eye, Pencil, ArrowUpDown,
 } from "lucide-react";
 import api from "../../services/api";
 import PublishModal from "./PublishModal";
@@ -12,9 +12,9 @@ import OfferDetailModal from "./OfferDetailModal";
 import CreateResourceOfferModal from "../publications/CreateResourceOfferModal";
 import {
   Avatar, StateBadge, SkillChips, Empty, Skeleton, TempBadge,
-  WaiterRow, ConfirmDialog, Tabs, Meter, fmtDate, apiError,
+  WaiterRow, ConfirmDialog, Tabs, Meter, Ring, StackBar, fmtDate, apiError,
   daysUntil, toDate, relDays, btnPrimary, btnGhost, btnAccent, inputCls,
-  ModalFrame,
+  ModalFrame, glass,
 } from "./ui";
 
 /* ========================================================================== */
@@ -43,19 +43,19 @@ const FILTERS = [
 const LISTING = {
   published: {
     label: "Sur le marché",
-    cls: "bg-[#E8F8F7] text-[#0B6F6B] ring-1 ring-[#16B8B1]/25 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:ring-[#16B8B1]/25",
+    cls: "bg-[#16B8B1]/12 text-[#0B6F6B] ring-1 ring-[#16B8B1]/25 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]",
   },
   draft: {
     label: "Brouillon",
-    cls: "bg-slate-100 text-slate-600 ring-1 ring-slate-200 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10",
+    cls: "bg-[#0B3445]/[0.06] text-[#0B3445]/70 ring-1 ring-[#0B3445]/10 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10",
   },
   expired: {
     label: "Offre expirée",
-    cls: "bg-rose-50 text-rose-700 ring-1 ring-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20",
+    cls: "bg-rose-500/10 text-rose-700 ring-1 ring-rose-300/40 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20",
   },
   none: {
     label: "Non publié",
-    cls: "bg-slate-100 text-slate-500 ring-1 ring-slate-200 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10",
+    cls: "bg-[#0B3445]/[0.05] text-[#0B3445]/55 ring-1 ring-[#0B3445]/10 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10",
   },
 };
 
@@ -75,26 +75,33 @@ const progress = (m) => {
   );
 };
 
+/** Complétude du profil, calculée uniquement à partir des données reçues */
+const completeness = (e) => {
+  const checks = [
+    !!e.photo_url,
+    !!e.position,
+    (e.skills || []).length > 0,
+    !!e.has_account,
+  ];
+  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+};
+
 const act =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 disabled:cursor-not-allowed disabled:opacity-50";
 
 const actDark =
-  `${act} bg-[#0B1F33] text-white hover:bg-[#123A50] dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#36D0C8]`;
+  `${act} bg-gradient-to-b from-[#12354F] to-[#0B1F33] text-white shadow-[0_8px_18px_-10px_rgba(11,31,51,.7)] hover:from-[#164563] hover:to-[#0F2B45] dark:from-[#2BD0C9] dark:to-[#16B8B1] dark:text-[#0B1F33]`;
 
 const actLine =
-  `${act} border border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/50 hover:bg-[#E8F8F7]/60 hover:text-[#0B6F6B] dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-[#16B8B1]/40 dark:hover:bg-[#16B8B1]/10 dark:hover:text-[#7CF0EA]`;
+  `${act} border border-white/90 bg-white/70 text-[#0B3445]/80 hover:border-[#16B8B1]/50 hover:bg-white hover:text-[#0B6F6B] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-[#16B8B1]/10 dark:hover:text-[#7CF0EA]`;
 
 const actSoft =
-  `${act} bg-[#E8F8F7] text-[#0B6F6B] hover:bg-[#D3F2F0] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/20`;
+  `${act} bg-[#16B8B1]/12 text-[#0B6F6B] hover:bg-[#16B8B1]/22 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/20`;
 
 const sectionTitle =
   "text-[15px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white";
 
-const mutedText =
-  "text-xs leading-5 text-slate-500 dark:text-slate-400";
-
-const surface =
-  "rounded-3xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#0F2536]";
+const surface = `rounded-3xl ${glass}`;
 
 /* ========================================================================== */
 /* PROFIL ENTREPRISE                                                          */
@@ -135,9 +142,9 @@ function CompanyProfileModal({ id, onClose }) {
   const location = [company.city, company.country].filter(Boolean).join(", ");
 
   const infoTile =
-    "flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 dark:border-white/10 dark:bg-white/[0.03]";
+    "flex items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]";
   const infoIcon =
-    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]";
+    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]";
 
   return (
     <ModalFrame
@@ -148,20 +155,20 @@ function CompanyProfileModal({ id, onClose }) {
       onClose={onClose}
       footer={
         <div className="flex justify-end">
-          <button onClick={onClose} className={actLine}>
+          <button onClick={onClose} className={btnGhost}>
             Fermer
           </button>
         </div>
       }
     >
       <div className="space-y-6 p-6">
-        <div className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#E8F8F7] to-slate-50 p-4 dark:from-[#16B8B1]/10 dark:to-white/[0.02]">
+        <div className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[#C9F3F5]/70 to-white p-4 dark:from-[#16B8B1]/10 dark:to-white/[0.02]">
           <Avatar name={company.name} src={logo} size={68} square />
           <div className="min-w-0">
             <h2 className="truncate text-lg font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
               {company.name}
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-[#0B3445]/60 dark:text-slate-400">
               {company.description
                 ? "Présentation de l'entreprise"
                 : "Aucune description disponible"}
@@ -174,7 +181,7 @@ function CompanyProfileModal({ id, onClose }) {
             <p className="mb-2 text-[13px] font-extrabold text-[#0B1F33] dark:text-white">
               À propos
             </p>
-            <p className="whitespace-pre-line text-sm leading-7 text-slate-600 dark:text-slate-300">
+            <p className="whitespace-pre-line text-sm leading-7 text-[#0B3445]/75 dark:text-slate-300">
               {company.description}
             </p>
           </div>
@@ -187,7 +194,7 @@ function CompanyProfileModal({ id, onClose }) {
                 <MapPin size={17} />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] font-medium text-[#0B3445]/55 dark:text-slate-400">
                   Localisation
                 </p>
                 <p className="mt-0.5 truncate text-sm font-bold text-[#0B1F33] dark:text-slate-100">
@@ -206,13 +213,13 @@ function CompanyProfileModal({ id, onClose }) {
               }
               target="_blank"
               rel="noreferrer"
-              className={`${infoTile} transition hover:border-[#16B8B1]/50 hover:bg-[#E8F8F7]/50 dark:hover:border-[#16B8B1]/30`}
+              className={`${infoTile} transition hover:border-[#16B8B1]/50 hover:bg-white`}
             >
               <span className={infoIcon}>
                 <Globe size={17} />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] font-medium text-[#0B3445]/55 dark:text-slate-400">
                   Site web
                 </p>
                 <p className="mt-0.5 truncate text-sm font-bold text-[#0F9691] dark:text-[#7CF0EA]">
@@ -229,7 +236,7 @@ function CompanyProfileModal({ id, onClose }) {
                 <Users size={17} />
               </span>
               <div>
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] font-medium text-[#0B3445]/55 dark:text-slate-400">
                   Taille
                 </p>
                 <p className="mt-0.5 text-sm font-bold text-[#0B1F33] dark:text-slate-100">
@@ -531,59 +538,33 @@ export default function PoolTab({ companies = [], show, celebrate }) {
     : 0;
 
   /* ------------------------------------------------------------------------ */
-  /* STATISTIQUES                                                             */
+  /* STATISTIQUES : répartition réelle de l'effectif                          */
   /* ------------------------------------------------------------------------ */
 
-  const stats = [
-    {
-      label: "Salariés",
-      value: s.total,
-      icon: Users,
-      accent: "slate",
-      description: "Effectif de l'entreprise",
-    },
+  const total = s.total || employees.length || 0;
+  const share = (n) => (total ? Math.round(((n || 0) / total) * 100) : 0);
+
+  const distribution = [
     {
       label: "Sur le marché",
-      value: s.listed,
-      icon: TrendingUp,
-      accent: "teal",
-      meter: valuation,
-      hint: `${valuation}% des CDI valorisés`,
+      value: employees.filter((e) => e.listing === "published").length,
+      cls: "bg-[#16B8B1]",
     },
     {
-      label: "Disponibles à prêter",
-      value: s.available,
-      icon: CheckCircle2,
-      accent: "green",
-      description: "Prêts pour une mission",
+      label: "En mission",
+      value: employees.filter(
+        (e) => e.listing !== "published" && e.state !== "available"
+      ).length,
+      cls: "bg-amber-400",
     },
     {
-      label: "Prêtés en ce moment",
-      value: s.lent,
-      icon: Handshake,
-      accent: "blue",
-      description: "En mission externe",
+      label: "Hors marché",
+      value: employees.filter(
+        (e) => e.listing !== "published" && e.state === "available"
+      ).length,
+      cls: "bg-[#0B3445]/25 dark:bg-white/30",
     },
   ];
-
-  const statAccent = {
-    slate: {
-      icon: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300",
-      line: "bg-slate-400",
-    },
-    teal: {
-      icon: "bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]",
-      line: "bg-[#16B8B1]",
-    },
-    green: {
-      icon: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-      line: "bg-emerald-400",
-    },
-    blue: {
-      icon: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
-      line: "bg-sky-500",
-    },
-  };
 
   /* ------------------------------------------------------------------------ */
   /* ALERTES ET ACTIONS À FAIRE                                               */
@@ -698,33 +679,28 @@ export default function PoolTab({ companies = [], show, celebrate }) {
 
   const toneCls = {
     teal: {
-      icon: "bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]",
+      icon: "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A]",
       number: "text-[#0F9691] dark:text-[#7CF0EA]",
-      border: "hover:border-[#16B8B1]/50 dark:hover:border-[#16B8B1]/30",
       bar: "bg-[#16B8B1]",
     },
     amber: {
-      icon: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
+      icon: "bg-amber-400/20 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
       number: "text-amber-700 dark:text-amber-300",
-      border: "hover:border-amber-200 dark:hover:border-amber-500/30",
       bar: "bg-amber-400",
     },
     rose: {
-      icon: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
+      icon: "bg-rose-500/12 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
       number: "text-rose-700 dark:text-rose-300",
-      border: "hover:border-rose-200 dark:hover:border-rose-500/30",
       bar: "bg-rose-400",
     },
     blue: {
-      icon: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
+      icon: "bg-sky-400/20 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300",
       number: "text-sky-700 dark:text-sky-300",
-      border: "hover:border-sky-200 dark:hover:border-sky-500/30",
       bar: "bg-sky-500",
     },
     slate: {
-      icon: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300",
-      number: "text-slate-700 dark:text-slate-200",
-      border: "hover:border-slate-300 dark:hover:border-white/20",
+      icon: "bg-[#0B3445]/[0.07] text-[#0B3445]/70 dark:bg-white/10 dark:text-slate-300",
+      number: "text-[#0B3445] dark:text-slate-200",
       bar: "bg-slate-400",
     },
   };
@@ -733,306 +709,383 @@ export default function PoolTab({ companies = [], show, celebrate }) {
   /* AFFICHAGE                                                                */
   /* ======================================================================== */
 
+  const hasRail = insightCards.length > 0;
+
   return (
-    <div className="space-y-7 pb-6 font-['Plus_Jakarta_Sans',sans-serif] text-[#0B1F33]">
-
-    
-
-      {/* SÉLECTEUR D'ENTREPRISE */}
-      {companies.length > 1 && (
-        <div className="flex justify-end">
-          <label className="flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 transition-colors hover:border-[#16B8B1]/50 sm:w-auto dark:border-white/10 dark:bg-[#0F2536]">
-            <Building2 size={17} className="shrink-0 text-[#16B8B1]" />
-
-            <div className="min-w-0 flex-1">
-              <span className="block text-[11px] font-medium text-slate-400">
-                Changer d'entreprise
+    <div
+      className={`space-y-4 font-['Plus_Jakarta_Sans',sans-serif] text-[#0B1F33] ${
+        selected.size > 0 ? "pb-28" : "pb-6"
+      }`}
+    >
+      {/* ===================== INDICATEURS ===================== */}
+      <section
+        aria-label="Indicateurs"
+        className={`${surface} grid grid-cols-2 divide-[#0B3445]/[0.07] overflow-hidden lg:grid-cols-[1.35fr_1fr_1fr_1fr] lg:divide-x dark:divide-white/10`}
+      >
+        {/* Salariés + répartition */}
+        <div className="col-span-2 space-y-3 p-4 sm:p-5 lg:col-span-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0B3445]/[0.07] text-[#0B3445]/75 dark:bg-white/10 dark:text-slate-300">
+                <Users size={18} strokeWidth={2} />
               </span>
-
-              <select
-                className="mt-0.5 min-w-0 w-full bg-transparent text-xs font-bold text-[#0B1F33] outline-none sm:w-52 dark:text-slate-200"
-                value={companyId || company?.id || ""}
-                onChange={(e) => setCompanyId(Number(e.target.value))}
-              >
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </label>
-        </div>
-      )}
-
-      {/* INDICATEURS */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((st) => {
-          const Icon = st.icon;
-          const accent = statAccent[st.accent];
-          return (
-            <div key={st.label} className={`${surface} relative overflow-hidden p-4`}>
-              <div className="flex items-start justify-between gap-2">
-                <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${accent.icon}`}>
-                  <Icon size={18} />
-                </span>
-                <p className="text-3xl font-extrabold leading-none tabular-nums tracking-tight text-[#0B1F33] dark:text-white">{st.value ?? "–"}</p>
+              <div>
+                <p className="text-[12px] font-bold text-[#0B3445]/70 dark:text-slate-300">
+                  Salariés
+                </p>
+                <p className="text-[11px] text-[#0B3445]/50 dark:text-slate-400">
+                  Effectif de l'entreprise
+                </p>
               </div>
-              <p className="mt-3 text-[13px] font-bold text-[#0B1F33] dark:text-white">{st.label}</p>
-              {st.meter != null ? (
-                <div className="mt-2">
-                  <Meter value={st.meter} />
-                  <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">{st.hint}</p>
-                </div>
-              ) : (
-                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{st.description}</p>
-              )}
             </div>
-          );
-        })}
-      </section>
+            <p className="text-4xl font-extrabold leading-none tabular-nums tracking-tight text-[#0B1F33] dark:text-white">
+              {s.total ?? "–"}
+            </p>
+          </div>
 
-      {/* À FAIRE MAINTENANT */}
-      {insightCards.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className={sectionTitle}>À faire maintenant</h3>
-              <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
-                Les actions qui méritent votre attention
-              </p>
-            </div>
+          <StackBar segments={distribution} />
 
-            <span className="shrink-0 rounded-full bg-[#E8F8F7] px-3 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]">
-              {insightCards.length} signal{insightCards.length > 1 ? "s" : ""}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {distribution.map((d) => (
+              <li
+                key={d.label}
+                className="flex items-center gap-1.5 text-[11px] font-medium text-[#0B3445]/65 dark:text-slate-400"
+              >
+                <span className={`h-2 w-2 rounded-full ${d.cls}`} />
+                {d.label}
+                <strong className="tabular-nums text-[#0B1F33] dark:text-white">
+                  {d.value}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Sur le marché + anneau */}
+        <div className="flex items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="min-w-0">
+            <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-2xl bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]">
+              <TrendingUp size={17} strokeWidth={2.1} />
+            </span>
+            <p className="text-3xl font-extrabold leading-none tabular-nums tracking-tight text-[#0B1F33] dark:text-white">
+              {s.listed ?? "–"}
+            </p>
+            <p className="mt-1.5 text-[12px] font-bold text-[#0B3445]/70 dark:text-slate-300">
+              Sur le marché
+            </p>
+            <p className="text-[11px] text-[#0B3445]/50 dark:text-slate-400">
+              CDI valorisés
+            </p>
+          </div>
+          <Ring value={valuation} size={64} stroke={6} tone="teal">
+            <span className="text-[13px] font-extrabold tabular-nums text-[#0B1F33] dark:text-white">
+              {valuation}%
+            </span>
+          </Ring>
+        </div>
+
+        {/* Disponibles */}
+        <div className="border-t border-[#0B3445]/[0.07] p-4 sm:p-5 lg:border-t-0 dark:border-white/10">
+          <div className="flex items-start justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 size={17} strokeWidth={2.1} />
+            </span>
+            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+              {share(s.available)}% de l'effectif
             </span>
           </div>
-
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {insightCards.map((c) => {
-              const Icon = c.icon;
-              const tone = toneCls[c.tone];
-
-              return (
-                <article
-                  key={c.key}
-                  className={`${surface} group relative flex gap-3.5 overflow-hidden p-4 pl-5 transition-colors duration-200 ${tone.border}`}
-                >
-                  <span className={`absolute inset-y-0 left-0 w-1 ${tone.bar}`} />
-
-                  <div className="flex shrink-0 flex-col items-center gap-2">
-                    <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${tone.icon}`}>
-                      <Icon size={17} />
-                    </span>
-                    <span className={`text-xl font-extrabold tabular-nums ${tone.number}`}>
-                      {c.value}
-                    </span>
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-extrabold leading-5 text-[#0B1F33] dark:text-white">
-                      {c.title}
-                    </p>
-                    <p className="mt-1 text-[12px] leading-[1.65] text-slate-500 dark:text-slate-400">
-                      {c.text}
-                    </p>
-                    {c.action && (
-                      <div className="mt-3">
-                        {c.action}
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* RECHERCHE ET FILTRES */}
-      <section className={`${surface} p-3 sm:p-4`}>
-        <div className="mb-3 flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
-            <SlidersHorizontal size={14} />
-          </span>
-
-          <h3 className="text-[13px] font-extrabold text-[#0B1F33] dark:text-white">
-            Gérer les talents
-          </h3>
-
-          <span className="ml-auto text-[11px] font-semibold text-slate-400">
-            {rows.length} résultat{rows.length > 1 ? "s" : ""}
-          </span>
+          <p className="mt-2 text-3xl font-extrabold leading-none tabular-nums tracking-tight text-[#0B1F33] dark:text-white">
+            {s.available ?? "–"}
+          </p>
+          <p className="mt-1.5 text-[12px] font-bold text-[#0B3445]/70 dark:text-slate-300">
+            Disponibles à prêter
+          </p>
+          <Meter value={share(s.available)} tone="emerald" className="mt-2" />
         </div>
 
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-          <div className="min-w-0 flex-1 overflow-x-auto">
-            <Tabs
-              value={filter}
-              onChange={setFilter}
-              tabs={FILTERS.map((f) => ({
-                id: f.id,
-                label: f.label,
-                count: counts[f.id],
-              }))}
+        {/* Prêtés */}
+        <div className="border-t border-[#0B3445]/[0.07] p-4 sm:p-5 lg:border-t-0 dark:border-white/10">
+          <div className="flex items-start justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300">
+              <Handshake size={17} strokeWidth={2.1} />
+            </span>
+            <span className="rounded-full bg-sky-500/12 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-sky-700 dark:text-sky-300">
+              {share(s.lent)}% de l'effectif
+            </span>
+          </div>
+          <p className="mt-2 text-3xl font-extrabold leading-none tabular-nums tracking-tight text-[#0B1F33] dark:text-white">
+            {s.lent ?? "–"}
+          </p>
+          <p className="mt-1.5 text-[12px] font-bold text-[#0B3445]/70 dark:text-slate-300">
+            Prêtés en ce moment
+          </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#0B3445]/[0.08] dark:bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-300 transition-all duration-700"
+              style={{ width: `${share(s.lent)}%` }}
             />
           </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row xl:shrink-0">
-            <div className="relative min-w-0 sm:w-64">
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Rechercher un talent..."
-                className={`${inputCls} w-full pl-10`}
-              />
-
-              {q && (
-                <button
-                  type="button"
-                  onClick={() => setQ("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700 dark:hover:text-white"
-                  aria-label="Effacer la recherche"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <select
-              className={`${inputCls} sm:w-52`}
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              {Object.entries(SORTS).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
       </section>
 
-      {/* LISTE DES SALARIÉS */}
-      {rows.length === 0 ? (
-        <Empty
-          title={
-            employees.length
-              ? "Aucun résultat"
-              : "Aucun salarié dans votre entreprise"
-          }
-          text={
-            employees.length
-              ? "Aucun talent ne correspond à votre recherche. Essayez de modifier vos filtres."
-              : "Ajoutez vos salariés depuis « Mon entreprise » pour pouvoir les proposer."
-          }
-        >
-          {!employees.length && (
-            <Link to="/company" className={btnGhost}>
-              Mon entreprise
-            </Link>
-          )}
-        </Empty>
-      ) : (
-        <div className="space-y-3">
-
-          {/* SÉLECTION GLOBALE */}
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-            <label className="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-              <input
-                type="checkbox"
-                checked={allChecked}
-                onChange={toggleAll}
-                className="h-4 w-4 rounded accent-[#16B8B1]"
-              />
-
-              Tout sélectionner
-
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-300">
-                {selectable.length}
+      {/* ===================== CONTENU PRINCIPAL ===================== */}
+      <div
+        className={`grid items-start gap-4 ${
+          hasRail ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""
+        }`}
+      >
+        <div className="min-w-0 space-y-3">
+          {/* BARRE D'OUTILS */}
+          <section className={`${surface} space-y-3 p-3 sm:p-4`}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]">
+                <SlidersHorizontal size={15} />
               </span>
-            </label>
 
-            <span className="text-[11px] font-medium text-slate-400">
-              {selectable.length} talent{selectable.length > 1 ? "s" : ""} publiable{selectable.length > 1 ? "s" : ""}
-            </span>
-          </div>
+              <div>
+                <h3 className="text-[14px] font-extrabold leading-none text-[#0B1F33] dark:text-white">
+                  Gérer les talents
+                </h3>
+                <p className="mt-1 text-[11px] font-medium text-[#0B3445]/55 dark:text-slate-400">
+                  {rows.length} résultat{rows.length > 1 ? "s" : ""}
+                </p>
+              </div>
 
-          {rows.map((e) => {
-            const lst = LISTING[e.listing] || LISTING.none;
-            const checked = selected.has(e.employee_id);
-            const noSkills =
-              e.publishable && !(e.skills || []).length;
+              {/* Sélecteur d'entreprise */}
+              {companies.length > 1 && (
+                <label className="ml-auto flex w-full items-center gap-2 rounded-xl border border-white/90 bg-white/70 px-3 py-1.5 transition hover:border-[#16B8B1]/50 sm:w-auto dark:border-white/10 dark:bg-white/5">
+                  <Building2 size={15} className="shrink-0 text-[#16B8B1]" />
+                  <span className="sr-only">Changer d'entreprise</span>
+                  <select
+                    className="min-w-0 flex-1 bg-transparent text-xs font-bold text-[#0B1F33] outline-none sm:w-48 dark:text-slate-200 !border-0 !bg-transparent !p-0 focus:!shadow-none"
+                    value={companyId || company?.id || ""}
+                    onChange={(e) => setCompanyId(Number(e.target.value))}
+                  >
+                    {companies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
 
-            return (
-              <div key={e.employee_id}>
-                <article
-                  className={`group relative overflow-hidden rounded-3xl border bg-white p-4 pl-6 transition duration-200 sm:p-5 sm:pl-7 dark:bg-[#0F2536] ${
-                    checked
-                      ? "border-[#16B8B1] ring-4 ring-[#16B8B1]/10"
-                      : "border-slate-200/80 hover:border-[#16B8B1]/40 hover:shadow-[0_18px_40px_-24px_rgba(11,31,51,0.45)] dark:border-white/10"
-                  } ${e.inactive ? "opacity-60" : ""}`}
-                >
-                  <span className={`absolute inset-y-0 left-0 w-1.5 ${e.listing === "published" ? "bg-[#16B8B1]" : e.state === "available" ? "bg-[#7CF0EA]" : "bg-amber-400"}`} />
+            <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center">
+              <div className="min-w-0 xl:flex-1">
+                <Tabs
+                  value={filter}
+                  onChange={setFilter}
+                  tabs={FILTERS.map((f) => ({
+                    id: f.id,
+                    label: f.label,
+                    count: counts[f.id],
+                  }))}
+                />
+              </div>
 
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row xl:shrink-0">
+                <div className="group/search relative flex min-w-0 items-center rounded-xl border border-[#0B3445]/10 bg-white/80 transition focus-within:border-[#16B8B1] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#16B8B1]/15 sm:w-64 dark:border-white/10 dark:bg-white/5">
+                  <Search
+                    size={15}
+                    className="pointer-events-none ml-3.5 shrink-0 text-slate-400"
+                  />
 
-                    {/* IDENTITÉ */}
-                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                      <input
-                        type="checkbox"
-                        disabled={!e.publishable}
-                        checked={checked}
-                        onChange={() => toggle(e.employee_id)}
-                        title={
-                          e.publishable
-                            ? ""
-                            : e.inactive
-                              ? "Salarié inactif"
-                              : "Seuls les salariés en CDI peuvent être mis sur le marché"
-                        }
-                        className="mt-4 h-4 w-4 shrink-0 rounded accent-[#16B8B1] disabled:cursor-not-allowed"
-                      />
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Rechercher un talent..."
+                    aria-label="Rechercher un talent"
+                    className="min-w-0 flex-1 bg-transparent px-2.5 py-2.5 text-[13px] font-medium text-[#0B1F33] outline-none placeholder:font-normal placeholder:text-slate-400 dark:text-white !border-0 !bg-transparent !shadow-none !rounded-none focus:!border-0 focus:!bg-transparent focus:!shadow-none"
+                  />
 
-                      <div className="relative shrink-0">
-                        <Avatar
-                          name={e.name}
-                          src={e.photo_url}
-                          size={52}
-                          square
+                  {q && (
+                    <button
+                      type="button"
+                      onClick={() => setQ("")}
+                      className="mr-3 text-slate-400 transition hover:text-slate-700 dark:hover:text-white"
+                      aria-label="Effacer la recherche"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="relative sm:w-52">
+                  <ArrowUpDown
+                    size={14}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <select
+                    className={`${inputCls} pl-9`}
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
+                    aria-label="Trier les talents"
+                  >
+                    {Object.entries(SORTS).map(([k, l]) => (
+                      <option key={k} value={k}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* LISTE DES SALARIÉS */}
+          {rows.length === 0 ? (
+            <Empty
+              title={
+                employees.length
+                  ? "Aucun résultat"
+                  : "Aucun salarié dans votre entreprise"
+              }
+              text={
+                employees.length
+                  ? "Aucun talent ne correspond à votre recherche. Essayez de modifier vos filtres."
+                  : "Ajoutez vos salariés depuis « Mon entreprise » pour pouvoir les proposer."
+              }
+            >
+              {!employees.length && (
+                <Link to="/company" className={btnGhost}>
+                  Mon entreprise
+                </Link>
+              )}
+            </Empty>
+          ) : (
+            <div className="space-y-3">
+              {/* SÉLECTION GLOBALE */}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-bold text-[#0B3445]/75 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={allChecked}
+                    onChange={toggleAll}
+                    className="h-4 w-4 rounded accent-[#16B8B1]"
+                  />
+                  Tout sélectionner
+                  <span className="rounded-full bg-[#0B3445]/[0.07] px-2 py-0.5 text-[10px] font-bold text-[#0B3445]/60 dark:bg-white/10 dark:text-slate-300">
+                    {selectable.length}
+                  </span>
+                </label>
+
+                <span className="text-[11px] font-medium text-[#0B3445]/50 dark:text-slate-400">
+                  {selectable.length} talent{selectable.length > 1 ? "s" : ""} publiable{selectable.length > 1 ? "s" : ""}
+                </span>
+              </div>
+
+              <div className="ts-stagger grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                {rows.map((e) => {
+                  const lst = LISTING[e.listing] || LISTING.none;
+                  const checked = selected.has(e.employee_id);
+                  const noSkills =
+                    e.publishable && !(e.skills || []).length;
+                  const pct = completeness(e);
+                  const freeIn =
+                    e.state !== "available" && e.available_from
+                      ? relDays(e.available_from)
+                      : "";
+
+                  const accent =
+                    e.listing === "published"
+                      ? "from-[#16B8B1] to-[#5EE0DA]"
+                      : e.state === "available"
+                        ? "from-[#5EE0DA] to-[#BDF4ED]"
+                        : "from-amber-400 to-amber-200";
+
+                  return (
+                    <div key={e.employee_id} className="flex min-w-0 flex-col">
+                      <article
+                        className={`group relative flex flex-1 flex-col overflow-hidden rounded-[24px] border p-4 backdrop-blur-xl transition duration-200 ${
+                          checked
+                            ? "border-[#16B8B1] bg-white/90 shadow-[0_22px_48px_-26px_rgba(22,184,177,.7)] ring-4 ring-[#16B8B1]/15 dark:bg-[#12304A]/80"
+                            : "border-white/80 bg-white/65 shadow-[0_1px_0_rgba(255,255,255,.95)_inset,0_16px_38px_-28px_rgba(11,52,69,.4)] hover:-translate-y-0.5 hover:border-[#16B8B1]/40 hover:bg-white/85 hover:shadow-[0_26px_50px_-26px_rgba(11,52,69,.45)] dark:border-white/10 dark:bg-[#0F2338]/60 dark:hover:bg-[#12304A]/70"
+                        } ${e.inactive ? "opacity-60" : ""}`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`}
                         />
 
-                        {e.state === "available" && e.has_account && (
-                          <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#16B8B1] dark:border-[#0F2536]" />
-                        )}
-                      </div>
+                        {/* Case de sélection */}
+                        <input
+                          type="checkbox"
+                          disabled={!e.publishable}
+                          checked={checked}
+                          onChange={() => toggle(e.employee_id)}
+                          aria-label={`Sélectionner ${e.name}`}
+                          title={
+                            e.publishable
+                              ? ""
+                              : e.inactive
+                                ? "Salarié inactif"
+                                : "Seuls les salariés en CDI peuvent être mis sur le marché"
+                          }
+                          className={`absolute right-3.5 top-4 h-[18px] w-[18px] rounded accent-[#16B8B1] transition-opacity duration-150 focus:opacity-100 disabled:cursor-not-allowed ${
+                            checked
+                              ? "opacity-100"
+                              : "opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                          }`}
+                        />
 
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-[15px] font-extrabold text-[#0B1F33] dark:text-white">
-                            {e.name}
-                          </p>
+                        {/* Identité */}
+                        <div className="flex items-start gap-3 pr-7">
+                          <div
+                            className="relative shrink-0"
+                            title={`Profil complété à ${pct} %`}
+                          >
+                            <Ring
+                              value={pct}
+                              size={62}
+                              stroke={3}
+                              tone={pct >= 75 ? "teal" : pct >= 50 ? "amber" : "rose"}
+                            >
+                              <Avatar
+                                name={e.name}
+                                src={e.photo_url}
+                                size={50}
+                              />
+                            </Ring>
 
-                          {e.contract_type && (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">
-                              {CONTRACT[e.contract_type] || e.contract_type}
-                            </span>
-                          )}
+                            {e.state === "available" && e.has_account && (
+                              <span className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[#16B8B1] dark:border-[#0F2338]" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-[15px] font-extrabold leading-tight text-[#0B1F33] dark:text-white">
+                                {e.name}
+                              </p>
+
+                              {e.contract_type && (
+                                <span className="rounded-md bg-[#0B3445]/[0.07] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0B3445]/65 dark:bg-white/10 dark:text-slate-400">
+                                  {CONTRACT[e.contract_type] || e.contract_type}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="mt-1 flex items-center gap-1.5 truncate text-xs font-medium text-[#0B3445]/70 dark:text-slate-300">
+                              <BriefcaseBusiness size={12} className="shrink-0 text-[#0F9691]" />
+                              <span className="truncate">
+                                {e.position || "Poste non défini"}
+                              </span>
+                            </p>
+
+                            {company?.name && (
+                              <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#0B3445]/50 dark:text-slate-400">
+                                <Building2 size={11} className="shrink-0" />
+                                <span className="truncate">{company.name}</span>
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                          {e.position || "Poste non défini"}
-                        </p>
-
-                        <div className="mt-2.5">
+                        {/* Compétences */}
+                        <div className="mt-3.5 min-h-[28px]">
                           {noSkills ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                               <AlertCircle size={11} />
                               Aucune compétence renseignée
                             </span>
@@ -1040,139 +1093,230 @@ export default function PoolTab({ companies = [], show, celebrate }) {
                             <SkillChips skills={e.skills} max={3} />
                           )}
                         </div>
-                      </div>
-                    </div>
 
-                    {/* STATUTS ET ACTIONS */}
-                    <div className="flex flex-col gap-3 lg:items-end">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${lst.cls}`}>
-                          {lst.label}
-                        </span>
+                        {/* Statuts */}
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                          <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${lst.cls}`}>
+                            {lst.label}
+                          </span>
 
-                        {e.has_account ? (
-                          e.state === "reserved" && e.reserved_by ? (
+                          {e.has_account ? (
+                            e.state === "reserved" && e.reserved_by ? (
+                              <button
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  if (e.reserved_by_id) {
+                                    setCompanyProfileId(e.reserved_by_id);
+                                  }
+                                }}
+                                className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full bg-sky-400/15 px-2.5 py-1 text-[11px] font-semibold text-sky-800 transition hover:bg-sky-400/25 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
+                                title={`Voir le profil de ${e.reserved_by}`}
+                              >
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                                <span className="truncate">
+                                  Réservé par {e.reserved_by}
+                                </span>
+                                <ArrowUpRight size={11} className="shrink-0" />
+                              </button>
+                            ) : (
+                              <StateBadge
+                                state={e.state}
+                                availableFrom={e.available_from}
+                                indefinite={e.indefinite}
+                                compact
+                              />
+                            )
+                          ) : (
+                            <span className="rounded-full bg-[#0B3445]/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#0B3445]/55 dark:bg-white/10 dark:text-slate-400">
+                              Sans compte
+                            </span>
+                          )}
+
+                          {e.waitlist_count > 0 && (
                             <button
                               onClick={(ev) => {
                                 ev.stopPropagation();
-                                if (e.reserved_by_id) {
-                                  setCompanyProfileId(e.reserved_by_id);
-                                }
+                                toggleWaiters(e);
                               }}
-                              className="inline-flex max-w-[210px] items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:hover:bg-sky-500/20"
-                              title={`Voir le profil de ${e.reserved_by}`}
+                              aria-expanded={open === e.employee_id}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-violet-400/15 px-2.5 py-1 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-400/25 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
                             >
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
-                              <span className="truncate">
-                                Réservé par {e.reserved_by}
-                              </span>
-                              <ArrowUpRight size={11} className="shrink-0" />
+                              <Users size={11} />
+                              {e.waitlist_count} en attente
                             </button>
-                          ) : (
-                            <StateBadge
-                              state={e.state}
-                              availableFrom={e.available_from}
-                              indefinite={e.indefinite}
-                              compact
+                          )}
+
+                          {e.pending_proposals > 0 && e.offer && (
+                            <Link
+                              to={`/resource-offers/${e.offer.id}?tab=proposals`}
+                              className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-400/30 dark:bg-amber-500/10 dark:text-amber-300"
+                            >
+                              <AlertCircle size={11} />
+                              {e.pending_proposals} proposition{e.pending_proposals > 1 ? "s" : ""} à traiter
+                            </Link>
+                          )}
+                        </div>
+
+                        {/* Disponibilité / mobilité */}
+                        {(freeIn || e.indefinite) && e.state !== "available" && (
+                          <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-[#0B3445]/60 dark:text-slate-400">
+                            <CalendarDays size={12} className="shrink-0 text-amber-600" />
+                            {e.indefinite
+                              ? "Mission de durée indéterminée"
+                              : `Libre ${freeIn}, le ${fmtDate(e.available_from)}`}
+                          </p>
+                        )}
+
+                        {/* Pied : complétude + actions */}
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#0B3445]/[0.07] pt-3 dark:border-white/10" style={{ marginTop: "auto" }}>
+                          <div className="mt-3 w-full sm:mt-0 sm:w-24">
+                            <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-[#0B3445]/50 dark:text-slate-400">
+                              <span>Profil</span>
+                              <span className="tabular-nums">{pct}%</span>
+                            </div>
+                            <Meter
+                              value={pct}
+                              tone={pct >= 75 ? "teal" : pct >= 50 ? "amber" : "amber"}
                             />
-                          )
-                        ) : (
-                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">
-                            Sans compte
-                          </span>
-                        )}
+                          </div>
 
-                        {e.waitlist_count > 0 && (
-                          <button
-                            onClick={(ev) => {
-                              ev.stopPropagation();
-                              toggleWaiters(e);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500/20"
-                          >
-                            <Users size={11} />
-                            {e.waitlist_count} en attente
-                          </button>
-                        )}
+                          <div className="flex flex-wrap items-center gap-1.5 transition duration-200 focus-within:translate-y-0 focus-within:opacity-100 lg:translate-y-1 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100">
+                            {e.offer && (
+                              <button
+                                onClick={() => setViewer(e.offer.id)}
+                                className={actDark}
+                              >
+                                <Eye size={13} />
+                                Voir l'offre
+                              </button>
+                            )}
 
-                        {e.pending_proposals > 0 && e.offer && (
-                          <Link
-                            to={`/resource-offers/${e.offer.id}?tab=proposals`}
-                            className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
-                          >
-                            <AlertCircle size={11} />
-                            {e.pending_proposals} proposition{e.pending_proposals > 1 ? "s" : ""} à traiter
-                          </Link>
-                        )}
-                      </div>
+                            {e.offer && (
+                              <button
+                                onClick={() => setEditor({ offerId: e.offer.id })}
+                                className={actLine}
+                              >
+                                <Pencil size={12} />
+                                Personnaliser
+                              </button>
+                            )}
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {e.offer && (
-                          <button
-                            onClick={() => setViewer(e.offer.id)}
-                            className={actDark}
-                          >
-                            Voir l'offre
-                          </button>
-                        )}
+                            {e.publishable && e.listing !== "published" && (
+                              <button
+                                onClick={() =>
+                                  setPublishing({ list: [e], startStep: 0 })
+                                }
+                                className={actSoft}
+                              >
+                                <PackageCheck size={13} />
+                                Publier
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
 
-                        {e.offer && (
-                          <button
-                            onClick={() => setEditor({ offerId: e.offer.id })}
-                            className={actLine}
-                          >
-                            Personnaliser
-                          </button>
-                        )}
-                      </div>
+                      {/* ENTREPRISES EN ATTENTE */}
+                      {open === e.employee_id && (
+                        <div className="animate-modalContent mx-3 -mt-1 rounded-b-3xl border border-t-0 border-violet-300/40 bg-violet-400/[0.08] p-4 backdrop-blur dark:border-violet-500/20 dark:bg-violet-500/[0.05]">
+                          <div className="mb-3 flex items-center gap-2">
+                            <Users size={14} className="text-violet-600 dark:text-violet-300" />
+                            <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                              Entreprises qui attendent {e.name}
+                            </p>
+                          </div>
+
+                          {waiters[e.employee_id] === "loading" ||
+                          waiters[e.employee_id] === undefined ? (
+                            <p className="flex items-center gap-2 text-xs text-slate-500">
+                              <Loader2 size={13} className="animate-spin" />
+                              Chargement…
+                            </p>
+                          ) : waiters[e.employee_id].length ? (
+                            <div className="grid gap-2">
+                              {waiters[e.employee_id].map((w, i) => (
+                                <WaiterRow
+                                  key={w.company_id || i}
+                                  w={w}
+                                  index={i}
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-slate-500">
+                              Aucun détail disponible.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </article>
-
-                {/* ENTREPRISES EN ATTENTE */}
-                {open === e.employee_id && (
-                  <div className="mx-3 -mt-1 rounded-b-3xl border border-t-0 border-violet-200/70 bg-violet-50/40 p-4 dark:border-violet-500/20 dark:bg-violet-500/[0.04]">
-                    <div className="mb-3 flex items-center gap-2">
-                      <Users size={14} className="text-violet-600 dark:text-violet-300" />
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                        Entreprises qui attendent {e.name}
-                      </p>
-                    </div>
-
-                    {waiters[e.employee_id] === "loading" ||
-                    waiters[e.employee_id] === undefined ? (
-                      <p className="flex items-center gap-2 text-xs text-slate-500">
-                        <Loader2 size={13} className="animate-spin" />
-                        Chargement…
-                      </p>
-                    ) : waiters[e.employee_id].length ? (
-                      <div className="grid gap-2 md:grid-cols-2">
-                        {waiters[e.employee_id].map((w, i) => (
-                          <WaiterRow
-                            key={w.company_id || i}
-                            w={w}
-                            index={i}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-500">
-                        Aucun détail disponible.
-                      </p>
-                    )}
-                  </div>
-                )}
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          )}
         </div>
-      )}
 
-      {/* TALENTS EMPRUNTÉS */}
+        {/* ===================== À FAIRE MAINTENANT ===================== */}
+        {hasRail && (
+          <aside
+            aria-label="À faire maintenant"
+            className="order-first space-y-3 xl:sticky xl:top-[104px] xl:order-none"
+          >
+            <div className="flex items-center justify-between gap-3 px-1">
+              <div>
+                <h3 className={sectionTitle}>À faire maintenant</h3>
+                <p className="mt-0.5 text-[12px] text-[#0B3445]/55 dark:text-slate-400">
+                  Les actions qui méritent votre attention
+                </p>
+              </div>
+
+              <span className="shrink-0 rounded-full bg-[#16B8B1]/15 px-3 py-1 text-[11px] font-bold text-[#0B6F6B] dark:text-[#7CF0EA]">
+                {insightCards.length} signal{insightCards.length > 1 ? "s" : ""}
+              </span>
+            </div>
+
+            <div className="ts-stagger grid gap-2.5 md:grid-cols-2 xl:grid-cols-1">
+              {insightCards.map((c) => {
+                const Icon = c.icon;
+                const tone = toneCls[c.tone];
+
+                return (
+                  <article
+                    key={c.key}
+                    className={`${surface} group relative flex gap-3 overflow-hidden p-3.5 pl-4 transition duration-200 hover:-translate-y-0.5 hover:bg-white/85`}
+                  >
+                    <span className={`absolute inset-y-0 left-0 w-1 ${tone.bar}`} />
+
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone.icon}`}>
+                      <Icon size={17} />
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-extrabold leading-5 text-[#0B1F33] dark:text-white">
+                        <span className={`mr-1.5 text-xl tabular-nums ${tone.number}`}>
+                          {c.value}
+                        </span>
+                        {c.title}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] leading-[1.55] text-[#0B3445]/60 dark:text-slate-400">
+                        {c.text}
+                      </p>
+                      {c.action && <div className="mt-2.5">{c.action}</div>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {/* ===================== TALENTS EMPRUNTÉS ===================== */}
       {borrowed.length > 0 && (
         <section className="space-y-3 pt-2">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
+          <div className="flex items-center gap-3 px-1">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-400/20 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
               <Handshake size={18} />
             </div>
 
@@ -1180,20 +1324,20 @@ export default function PoolTab({ companies = [], show, celebrate }) {
               <h3 className={sectionTitle}>
                 Talents que vous empruntez
               </h3>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400">
+              <p className="text-[12px] text-[#0B3445]/55 dark:text-slate-400">
                 Des collaborateurs accueillis temporairement dans votre entreprise
               </p>
             </div>
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="ts-stagger grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             {borrowed.map((b) => {
               const p = progress(b);
 
               return (
                 <article
                   key={b.id}
-                  className={`${surface} p-4 transition-colors duration-200 hover:border-sky-200 dark:hover:border-sky-500/30`}
+                  className={`${surface} p-4 transition duration-200 hover:-translate-y-0.5 hover:bg-white/85`}
                 >
                   <div className="flex items-center gap-3.5">
                     <Avatar
@@ -1210,7 +1354,7 @@ export default function PoolTab({ companies = [], show, celebrate }) {
                         <TempBadge />
                       </div>
 
-                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 truncate text-xs text-[#0B3445]/60 dark:text-slate-400">
                         {b.talent?.headline || b.title}
                       </p>
                     </div>
@@ -1219,7 +1363,7 @@ export default function PoolTab({ companies = [], show, celebrate }) {
                   {p != null && (
                     <div className="mt-4">
                       <div className="mb-1.5 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-slate-400">
+                        <span className="text-[11px] font-semibold text-[#0B3445]/50">
                           Progression de la mission
                         </span>
                         <span className="text-[11px] font-bold text-violet-600 dark:text-violet-300">
@@ -1230,7 +1374,7 @@ export default function PoolTab({ companies = [], show, celebrate }) {
                     </div>
                   )}
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-white/[0.07]">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#0B3445]/[0.07] pt-3 text-[11px] text-[#0B3445]/55 dark:border-white/[0.07] dark:text-slate-400">
                     <span>
                       {b.lender ? `Venant de ${b.lender}` : "Talent partagé"}
                     </span>
@@ -1249,21 +1393,38 @@ export default function PoolTab({ companies = [], show, celebrate }) {
         </section>
       )}
 
-      {/* BARRE D'ACTIONS GROUPÉES */}
+      {/* ===================== BARRE D'ACTIONS GROUPÉES (flottante) ===================== */}
       {selected.size > 0 && (
-        <div className="sticky bottom-5 z-20 mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 px-3 py-3 shadow-[0_20px_50px_-15px_rgba(11,31,51,0.35)] backdrop-blur-xl sm:gap-3 sm:px-4 dark:border-white/10 dark:bg-[#0F2536]/95">
-          <span className="flex items-center gap-2 px-1 text-xs font-bold text-[#0B1F33] dark:text-white">
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#16B8B1] px-1.5 text-[11px] font-extrabold text-[#0B1F33]">
-              {selected.size}
-            </span>
-            sélectionné{selected.size > 1 ? "s" : ""}
-          </span>
+        <div
+          role="toolbar"
+          aria-label="Actions groupées"
+          className="animate-modalContent fixed bottom-[92px] left-1/2 z-30 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-[22px] border border-white/80 bg-white/85 px-3 py-2.5 shadow-[0_30px_70px_-20px_rgba(11,52,69,.5),inset_0_1px_0_rgba(255,255,255,.95)] backdrop-blur-2xl sm:gap-3 md:bottom-6 md:left-[calc(50%+46px)] lg:left-[calc(50%+56px)] dark:border-white/10 dark:bg-[#0F2338]/90"
+        >
+          <div className="flex items-center gap-2.5 pl-1">
+            <div className="flex -space-x-2">
+              {selectedEmployees.slice(0, 3).map((e) => (
+                <Avatar
+                  key={e.employee_id}
+                  name={e.name}
+                  src={e.photo_url}
+                  size={26}
+                />
+              ))}
+            </div>
 
-          <span className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-white/10" />
+            <span className="flex items-center gap-1.5 text-xs font-bold text-[#0B1F33] dark:text-white">
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-1.5 text-[11px] font-extrabold text-[#06303A]">
+                {selected.size}
+              </span>
+              sélectionné{selected.size > 1 ? "s" : ""}
+            </span>
+          </div>
+
+          <span className="hidden h-6 w-px bg-[#0B3445]/10 sm:block dark:bg-white/10" />
 
           <button
             onClick={() => setSelected(new Set())}
-            className="rounded-xl px-2.5 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-white/10 dark:hover:text-white"
+            className="rounded-xl px-2.5 py-2 text-xs font-bold text-[#0B3445]/60 transition hover:bg-[#0B3445]/[0.06] hover:text-[#0B1F33] dark:hover:bg-white/10 dark:hover:text-white"
           >
             Annuler
           </button>
@@ -1271,7 +1432,7 @@ export default function PoolTab({ companies = [], show, celebrate }) {
           <button
             disabled={busy}
             onClick={askUnpublish}
-            className={`${actLine} !py-2`}
+            className={`${actLine} !px-3.5 !py-2 !text-xs`}
           >
             Retirer du marché
           </button>
@@ -1283,7 +1444,7 @@ export default function PoolTab({ companies = [], show, celebrate }) {
                 startStep: 0,
               })
             }
-            className={`${btnAccent} !rounded-xl`}
+            className={`${btnAccent} !rounded-xl !px-4 !py-2 !text-xs`}
           >
             <PackageCheck size={14} />
             Mettre sur le marché

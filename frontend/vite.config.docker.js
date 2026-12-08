@@ -23,7 +23,7 @@ export default defineConfig({
     allowedHosts: [
       'talentshare.mg'
     ],
-    watch: { usePolling: true, interval: 300 },
+    watch: { usePolling: true, interval: 1000 },
     proxy: {
       '/api':     { target: API_TARGET, changeOrigin: true },
       '/storage': { target: API_TARGET, changeOrigin: true },

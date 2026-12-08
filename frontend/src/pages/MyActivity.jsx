@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import {
   Handshake, Building2, Send, Target, Search, Heart, Loader2, Bookmark, Plus,
-  ChevronLeft, TrendingUp, Clock, AlertCircle, X, Globe, Banknote,
+  ChevronLeft, TrendingUp, Clock, AlertCircle, X, Globe, Banknote, SlidersHorizontal, RotateCcw, Check,
 } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
 import JobOfferDetail from "./JobOfferDetail";
@@ -13,7 +13,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
 import {
-  STYLES, btnPrimary, Avatar, Empty, asArray, fileUrl, timeAgo, getAuthor, getMissionTitle,
+  STYLES, btnPrimary, card as GLASS, Avatar, Empty, StatusBadge, asArray, fileUrl, timeAgo, getAuthor, getMissionTitle,
   GRADIENTS, hash, useCountUp, useNow,
 } from "../components/activity/shared";
 import {
@@ -29,9 +29,34 @@ import { CompaniesTab, CompanyModal } from "../components/activity/Network";
 import {
   HistoryModal, CreateRequestModal, EditPostModal, FavoritesModal, SavedOffersModal, CONTRACT_CHOICES,
 } from "../components/activity/Modals";
+import { useSavedOffersSync } from "../hooks/useSavedOffersSync";
+import { useSavedIds } from "../components/explorer/ExplorerKit";
 
-// Style de carte local (remplace celui de shared pour cette page)
-const card = "rounded-[24px] bg-white shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70 dark:bg-[#131E47] dark:ring-white/10";
+// ============================================================================
+// STYLE LOCAL : surfaces flottantes translucides (le fond Aqua d'AppShell reste visible)
+// ============================================================================
+const card = `ma-rise ${GLASS}`;
+// Petit relief au survol, à réserver aux petites cartes (jamais aux cartes qui contiennent une modale)
+const lift =
+  "transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_30px_56px_-26px_rgba(11,52,69,0.42)]";
+
+const LOCAL_CSS = `
+@keyframes ma-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes ma-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+/* "backwards" : après l'entrée, le survol (translateY) reprend la main */
+.ma-rise{animation:ma-rise .55s cubic-bezier(.22,1,.36,1) backwards}
+.ma-float{animation:ma-float 4.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ma-rise,.ma-float{animation:none!important}}
+`;
+
+// Tuiles d'icône (même langage que la barre latérale)
+const TILE = {
+  teal: "from-[#35E0D6] to-[#16B8B1] text-[#0B1F33]",
+  amber: "from-[#FBBF24] to-[#F59E0B] text-white",
+  slate: "from-slate-200 to-slate-300 text-slate-500",
+  rose: "from-[#FB7185] to-[#F43F5E] text-white",
+  blue: "from-[#6BA2F5] to-[#3478E8] text-white",
+};
 
 // ============================================================================
 // CONFIGURATION
@@ -48,6 +73,11 @@ const SECTIONS = [
   { id: "skills", label: "Compétences" },
   { id: "activity", label: "Activité" },
 ];
+const SORTS = [
+  { id: "recent", label: "Plus récentes" },
+  { id: "popular", label: "Plus populaires" },
+];
+const CONTRACT_LABELS = { stage: "Stage", alternance: "Alternance", emploi: "Emploi", mission: "Mission freelance" };
 
 const readJson = (key, fallback) => {
   try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; }
@@ -79,6 +109,33 @@ function KindIcon({ kind, size = 14 }) {
   return <I size={size} />;
 }
 
+/* Anneau de complétion du profil */
+function CompletionRing({ value = 0, size = 64 }) {
+  const pct = Math.max(0, Math.min(100, Math.round(value)));
+  const r = (size - 8) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`Profil complété à ${pct} %`}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="6" className="stroke-[#0B3445]/10 dark:stroke-white/10" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth="6" strokeLinecap="round" stroke="#16B8B1"
+          strokeDasharray={c} strokeDashoffset={c - (c * pct) / 100} className="transition-all duration-700" />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-[13px] font-extrabold tabular-nums text-[#0B3445] dark:text-white">{pct}%</span>
+    </div>
+  );
+}
+
+function MiniStat({ value, label }) {
+  const v = useCountUp(Number(value) || 0);
+  return (
+    <div className="rounded-2xl bg-white/60 px-2 py-2.5 text-center ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
+      <p className="text-base font-extrabold tabular-nums leading-none text-[#0B3445] dark:text-white">{v}</p>
+      <p className="mt-1 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{label}</p>
+    </div>
+  );
+}
+
 function ActivityOverview({ items, filter, onFilter, limit = 8, showFilters = true }) {
   const filters = [
     { id: "all", label: "Tout" }, { id: "applications", label: "Candidatures" }, { id: "proposals", label: "Propositions" },
@@ -96,14 +153,14 @@ function ActivityOverview({ items, filter, onFilter, limit = 8, showFilters = tr
     <section className={`${card} overflow-hidden`}>
       <div className="flex flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-extrabold text-[#0B1F33] dark:text-white">Suivi de votre activité</h2>
+          <h2 className="text-base font-extrabold text-[#0B3445] dark:text-white">Suivi de votre activité</h2>
           <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">Candidatures, propositions, missions et besoins.</p>
         </div>
         {showFilters && (
-          <div className="ts-noscroll flex gap-1 overflow-x-auto rounded-xl bg-[#F3F6FC] p-1 dark:bg-white/5">
+          <div className="ts-noscroll flex gap-1 overflow-x-auto rounded-xl bg-white/60 p-1 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
             {filters.map((f) => (
-              <button key={f.id} type="button" onClick={() => onFilter(f.id)}
-                className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${filter === f.id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}>
+              <button key={f.id} type="button" onClick={() => onFilter(f.id)} aria-pressed={filter === f.id}
+                className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${filter === f.id ? "bg-white text-[#0B3445] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-[#0B3445] dark:text-slate-400"}`}>
                 {f.label}
               </button>
             ))}
@@ -119,21 +176,22 @@ function ActivityOverview({ items, filter, onFilter, limit = 8, showFilters = tr
             const status = String(item.status || "").toLowerCase();
             const positive = ["accepted", "active", "completed", "published", "envoyée", "interview", "shortlisted"].includes(status);
             const waiting = ["pending", "sent", "viewed", "draft", "à traiter", "en attente"].includes(status);
+            const tone = positive ? TILE.teal : waiting ? TILE.amber : TILE.slate;
             return (
               <li key={item.id}>
-                <Link to={getTargetUrl(item)} className="group flex items-start gap-4 rounded-2xl p-3.5 transition hover:bg-[#F3F6FC] dark:hover:bg-white/5">
-                  <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${positive ? "bg-[#16B8B1]" : waiting ? "bg-amber-400" : "bg-slate-300"}`} />
+                <Link to={getTargetUrl(item)} className="group flex items-center gap-3.5 rounded-2xl p-3 transition hover:bg-white/70 dark:hover:bg-white/5">
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-sm transition duration-300 group-hover:scale-105 ${tone}`}>
+                    <KindIcon kind={item.kind} size={16} />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 text-[11px]">
-                      <span className="font-bold text-[#0F9691] dark:text-[#16B8B1]">{item.label}</span>
+                      <span className="font-bold text-[#0F9691] dark:text-[#5EE0DA]">{item.label}</span>
                       {item.counterpart && <span className="truncate font-medium text-slate-500 dark:text-slate-400">· {item.counterpart}</span>}
                     </div>
-                    <h3 className="mt-0.5 truncate text-sm font-extrabold text-[#0B1F33] group-hover:text-[#0F9691] dark:text-slate-100 dark:group-hover:text-[#16B8B1]">{item.title}</h3>
+                    <h3 className="mt-0.5 truncate text-sm font-extrabold text-[#0B3445] group-hover:text-[#0F9691] dark:text-slate-100 dark:group-hover:text-[#5EE0DA]">{item.title}</h3>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${positive ? "bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]" : waiting ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300" : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"}`}>
-                      {statusLabels[status] || item.status || "—"}
-                    </span>
+                    <StatusBadge tone={positive ? "teal" : waiting ? "amber" : "slate"}>{statusLabels[status] || item.status || "—"}</StatusBadge>
                     <time className="text-[11px] font-medium text-slate-400">{timeAgo(item.date)}</time>
                   </div>
                 </Link>
@@ -150,10 +208,10 @@ function FeedSkeleton() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
       <div className="space-y-5">
-        <div className="ts-skel h-52 rounded-[24px]" />
-        {[0, 1, 2].map((i) => <div key={i} className="ts-skel h-60 rounded-[24px]" />)}
+        <div className="ts-skel h-52 rounded-[26px]" />
+        {[0, 1, 2].map((i) => <div key={i} className="ts-skel h-60 rounded-[26px]" />)}
       </div>
-      <div className="hidden space-y-5 lg:block"><div className="ts-skel h-64 rounded-[24px]" /><div className="ts-skel h-48 rounded-[24px]" /></div>
+      <div className="hidden space-y-5 lg:block"><div className="ts-skel h-64 rounded-[26px]" /><div className="ts-skel h-48 rounded-[26px]" /></div>
     </div>
   );
 }
@@ -187,6 +245,13 @@ export default function MyActivity() {
   const [section, setSection] = useState(SECTIONS.some((s) => s.id === searchParams.get("section")) ? searchParams.get("section") : "overview");
   const [activityFilter, setActivityFilter] = useState("all");
   const [feedFilter, setFeedFilter] = useState("all");
+
+  // Filtres compacts du fil (côté client uniquement)
+  const [feedSort, setFeedSort] = useState("recent");
+  const [feedCity, setFeedCity] = useState("");
+  const [feedContract, setFeedContract] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const filtersRef = useRef(null);
 
   const [isPublishing, setIsPublishing] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -222,8 +287,11 @@ export default function MyActivity() {
   const [historyModalType, setHistoryModalType] = useState(null);
   const [addingSkill, setAddingSkill] = useState(null);
 
-  const [favorites, setFavorites] = useState(() => (uid ? readJson(`talentshare_favorites_${uid}`, []) : []));
-  const [savedOffers, setSavedOffers] = useState(() => (uid ? readJson(`talentshare_saved_offers_${uid}`, []) : []));
+  // Demandes enregistrées : même clé que l'onglet « Demandes de talents » d'Explorer
+  const [savedRequestIds, toggleSavedRequest] = useSavedIds(`talentshare_saved_requests_${uid || "guest"}`);
+  // Le modal attend des ids de type "req-12"
+  const favorites = useMemo(() => savedRequestIds.map((id) => `req-${id}`), [savedRequestIds]);
+  const [savedOffers, toggleSavedOffer] = useSavedOffersSync(uid);
   const skillsKey = `talentshare_skills_added_${uid}`;
   const [skillsAdded, setSkillsAdded] = useState(() => {
     const v = readJson(skillsKey, null);
@@ -259,9 +327,15 @@ export default function MyActivity() {
     if (v) setFocusUniOffer(v);
   }, [searchParams]);
 
-  useEffect(() => { if (uid) localStorage.setItem(`talentshare_favorites_${uid}`, JSON.stringify(favorites)); }, [favorites, uid]);
-  useEffect(() => { if (uid) localStorage.setItem(`talentshare_saved_offers_${uid}`, JSON.stringify(savedOffers)); }, [savedOffers, uid]);
   useEffect(() => { if (uid) localStorage.setItem(skillsKey, JSON.stringify({ week: weekId(), ids: skillsAdded })); }, [skillsAdded, skillsKey, uid]);
+
+  // Fermeture du panneau de filtres au clic extérieur
+  useEffect(() => {
+    if (!showFilters) return undefined;
+    const close = (e) => { if (filtersRef.current && !filtersRef.current.contains(e.target)) setShowFilters(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [showFilters]);
 
   const loadData = useCallback(async (silent = false) => {
     if (!user) return;
@@ -369,8 +443,10 @@ export default function MyActivity() {
     }
   };
 
-  const toggleFavorite = (id) => setFavorites((p) => (p.includes(id) ? p.filter((f) => f !== id) : [...p, id]));
-  const toggleSavedOffer = (id) => setSavedOffers((p) => (p.includes(id) ? p.filter((f) => f !== id) : [...p, id]));
+  const toggleFavorite = (id) => {
+    const raw = String(id).replace(/^req-/, "");
+    toggleSavedRequest(Number.isNaN(Number(raw)) ? raw : Number(raw));
+  };
 
   const handleLike = async (id, realId, isJobOffer) => {
     try {
@@ -449,14 +525,26 @@ export default function MyActivity() {
   const isMine = (post) =>
     post.created_by === user?.id || (post.company_id && (user?.companies || []).some((c) => c.id === post.company_id));
 
+  // Options de filtres déduites des publications chargées
+  const cityOptions = useMemo(() => [...new Set(feed.map((p) => p.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [feed]);
+  const contractOptions = useMemo(() => [...new Set(feed.map((p) => p.contract_type).filter(Boolean))], [feed]);
+  const activeFilterCount = (feedCity ? 1 : 0) + (feedContract ? 1 : 0) + (feedSort !== "recent" ? 1 : 0);
+  const resetFilters = () => { setFeedCity(""); setFeedContract(""); setFeedSort("recent"); };
+
   const visibleFeed = useMemo(() => {
     const q = feedSearch.trim().toLowerCase();
-    return feed
+    const list = feed
       .filter((p) => !hiddenIds.includes(p.id) && !isMine(p))
       .filter((p) => (feedFilter === "all" ? true : feedFilter === "offers" ? p.is_job_offer : !p.is_job_offer))
+      .filter((p) => !feedCity || p.city === feedCity)
+      .filter((p) => !feedContract || p.contract_type === feedContract)
       .filter((p) => !q || p.title?.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q) ||
         getAuthor(p).name.toLowerCase().includes(q) || (p.skills || []).some((s) => (s.name || s).toLowerCase().includes(q)));
-  }, [feed, hiddenIds, feedSearch, feedFilter]);
+    if (feedSort === "popular") {
+      return [...list].sort((a, b) => ((b.likes_count || 0) + (b.comments_count || 0)) - ((a.likes_count || 0) + (a.comments_count || 0)));
+    }
+    return list;
+  }, [feed, hiddenIds, feedSearch, feedFilter, feedCity, feedContract, feedSort]);
 
   const visibleMine = useMemo(() => myRequests.filter((p) => !hiddenIds.includes(`req-${p.id}`)), [myRequests, hiddenIds]);
   const visibleStories = useMemo(() => stories.filter((p) => !hiddenIds.includes(p.id)), [stories, hiddenIds]);
@@ -519,6 +607,7 @@ export default function MyActivity() {
 
   const activeMissions = missions.filter((m) => ["active", "trial"].includes(m.status)).length;
   const receivedForModal = isStudent ? incoming : received;
+  const completion = dashInfo?.completion ?? radar?.profile?.completeness ?? null;
 
   const appliedRequestIds = useMemo(() => new Set(
     sent.map((p) => p.resource_request_id ?? p.resourceRequest?.id ?? p.resource_request?.id ?? p.request_id ?? p.subject_id).filter(Boolean).map(String)
@@ -566,7 +655,7 @@ export default function MyActivity() {
   }, [pendingTarget, tab, loading, visibleMine, loadData]);
 
   const StoriesRail = () => (
-    <div className="ts-noscroll flex gap-3 overflow-x-auto pb-1">
+    <div className="ts-noscroll flex gap-3 overflow-x-auto pb-2 pt-1">
       {visibleStories.slice(0, 12).map((story) => {
         const author = getAuthor(story);
         const realId = String(story.real_id || story.id).replace(/^(req|job)-/, "");
@@ -576,9 +665,9 @@ export default function MyActivity() {
           <button
             key={story.id} type="button" disabled={applied}
             onClick={() => (story.is_job_offer ? setSelectedOfferId(realId) : navigate(`/resource-requests/${realId}`))}
-            className={`relative flex h-[200px] w-[150px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-b ${grad} p-3.5 text-left transition ${applied ? "opacity-70" : "hover:-translate-y-1 hover:shadow-lg"}`}
+            className={`relative flex h-[200px] w-[150px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-b ${grad} p-3.5 text-left shadow-[0_14px_26px_-16px_rgba(11,52,69,0.55)] ring-1 ring-white/60 transition duration-300 ${applied ? "opacity-70" : "hover:-translate-y-1 hover:shadow-[0_22px_34px_-16px_rgba(11,52,69,0.6)]"}`}
           >
-            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/10" />
             <div className="relative flex items-center gap-2">
               <Avatar src={author.logo} name={author.name} size={28} className="ring-2 ring-white/80" />
               <p className="truncate text-[11px] font-semibold text-white">{author.name}</p>
@@ -588,7 +677,7 @@ export default function MyActivity() {
               {applied ? (
                 <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#0F9691]">Postulé</span>
               ) : (story.budget_min || story.budget_max) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] font-semibold text-white"><Banknote size={10} /> {story.budget_min || 0}-{story.budget_max || 0} €</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[10px] font-semibold text-white"><Banknote size={10} /> {story.budget_min || 0}-{story.budget_max || 0} €</span>
               )}
             </div>
           </button>
@@ -601,8 +690,8 @@ export default function MyActivity() {
   const publicationsSection = (
     <section id="my-posts" className={`${card} overflow-hidden`}>
       <div className="flex items-center justify-between px-5 py-5">
-        <h2 className="text-base font-extrabold text-[#0B1F33] dark:text-white">Mes publications</h2>
-        <span className="rounded-full bg-[#16B8B1]/10 px-3 py-1 text-[11px] font-extrabold text-[#0F9691] dark:text-[#16B8B1]">{visibleMine.length}</span>
+        <h2 className="text-base font-extrabold text-[#0B3445] dark:text-white">Mes publications</h2>
+        <StatusBadge tone="teal">{visibleMine.length}</StatusBadge>
       </div>
       <div className="px-4 pb-5 sm:px-5">
         {visibleMine.length === 0 ? (
@@ -624,17 +713,17 @@ export default function MyActivity() {
     <section className={`${card} p-5`}>
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-base font-extrabold text-[#0B1F33] dark:text-white">Mes entreprises</h2>
+          <h2 className="text-base font-extrabold text-[#0B3445] dark:text-white">Mes entreprises</h2>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Vous faites partie de l'équipe</p>
         </div>
-        <span className="rounded-full bg-[#16B8B1]/10 px-3 py-1 text-[11px] font-extrabold text-[#0F9691] dark:text-[#16B8B1]">{myCompanies.length}</span>
+        <StatusBadge tone="teal">{myCompanies.length}</StatusBadge>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {myCompanies.map((c) => (
           <button key={c.id} type="button" onClick={() => { setSelectedCompany(c); setCompanySource("profile"); }}
-            className="flex flex-col items-center rounded-2xl bg-[#F3F6FC] p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:bg-white/5">
+            className="flex flex-col items-center rounded-2xl bg-white/60 p-4 ring-1 ring-white/90 transition duration-300 hover:-translate-y-0.5 hover:bg-white/90 hover:shadow-[0_18px_30px_-18px_rgba(11,52,69,0.35)] hover:ring-[#16B8B1]/30 dark:bg-white/5 dark:ring-white/10">
             <Avatar src={fileUrl(c.logo_path)} name={c.name} size={56} rounded="rounded-2xl" fit="contain" className="mb-3" />
-            <span className="line-clamp-2 text-center text-xs font-bold text-[#0B1F33] dark:text-slate-200">{c.name}</span>
+            <span className="line-clamp-2 text-center text-xs font-bold text-[#0B3445] dark:text-slate-200">{c.name}</span>
             {c.city && <span className="mt-1 text-[11px] font-medium text-slate-500">{c.city}</span>}
           </button>
         ))}
@@ -643,13 +732,19 @@ export default function MyActivity() {
   );
 
   const segment = (on) =>
-    `rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${on ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-slate-700 dark:text-slate-400"}`;
+    `rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${on ? "bg-white text-[#0B3445] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-[#0B3445] dark:text-slate-400"}`;
+
+  const selectCls = "w-full rounded-xl border-0 bg-white/80 px-3 py-2.5 text-xs font-semibold text-[#0B3445] outline-none ring-1 ring-[#0B3445]/10 focus:ring-2 focus:ring-[#16B8B1] dark:bg-white/5 dark:text-white dark:ring-white/10";
+
+  const hasActiveFilters = Boolean(feedSearch.trim()) || feedFilter !== "all" || activeFilterCount > 0;
 
   return (
     <AppShell>
       <style>{STYLES}</style>
+      <style>{LOCAL_CSS}</style>
       <JakartaStyle />
-      <div className={`${JAKARTA} ts-root min-h-full px-3 py-5 sm:px-5 lg:px-7`}>
+      {/* Fond transparent : le fond Aqua flottant d'AppShell reste visible */}
+      <div className={`${JAKARTA} ts-root min-h-full bg-transparent px-3 py-5 sm:px-5 lg:px-7`}>
         <div className="mx-auto max-w-[1280px] space-y-5">
           {isStudent && !loading && <ReminderBanner ev={nextInterview} now={now} />}
 
@@ -659,6 +754,7 @@ export default function MyActivity() {
             <div key={tab} className="ts-fade">
               {tab === "home" && (
                 <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
+                  {/* ───────── Colonne principale : le fil ───────── */}
                   <div className="min-w-0 space-y-5">
                     {isStudent ? (
                       <RadarStrip
@@ -670,7 +766,10 @@ export default function MyActivity() {
                       />
                     ) : (
                       <section className={`${card} p-5`}>
-                        <h2 className="mb-4 text-base font-extrabold text-[#0B1F33] dark:text-white">À la une pour vous</h2>
+                        <div className="mb-3 flex items-center justify-between">
+                          <h2 className="text-base font-extrabold text-[#0B3445] dark:text-white">À la une pour vous</h2>
+                          <StatusBadge tone="slate">{visibleStories.length} nouveauté{visibleStories.length > 1 ? "s" : ""}</StatusBadge>
+                        </div>
                         <StoriesRail />
                       </section>
                     )}
@@ -686,35 +785,106 @@ export default function MyActivity() {
                       />
                     )}
 
-                    <section className={`${card} sticky top-24 z-20 p-3`}>
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    {/* Composer (entreprises) */}
+                    {isCompany && (
+                      <section className={`${card} flex items-center gap-3 p-3.5`}>
+                        <Avatar src={avatarUrl} name={user?.name} size={44} />
+                        <button onClick={() => openCreate()} className="group flex h-11 flex-1 items-center justify-between rounded-full bg-white/70 px-5 text-left text-[13.5px] font-medium text-slate-500 ring-1 ring-white/90 transition hover:bg-white hover:ring-[#16B8B1] dark:bg-white/5 dark:text-slate-400 dark:ring-white/10">
+                          <span className="truncate">Quel besoin souhaitez-vous publier, {firstName} ?</span>
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] transition group-hover:rotate-90"><Plus size={15} strokeWidth={3} /></span>
+                        </button>
+                      </section>
+                    )}
+
+                    {/* Recherche + filtres compacts, flottants */}
+                    <section className={`${card} sticky top-24 z-20 p-2.5`}>
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
                         <label className="relative block flex-1">
                           <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input type="text" value={feedSearch} onChange={(e) => setFeedSearch(e.target.value)} placeholder="Rechercher un besoin, une compétence, une entreprise…"
-                            className="h-[46px] w-full rounded-2xl border border-transparent bg-[#F3F6FC] pl-11 pr-10 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/10 dark:bg-[#0A1230] dark:text-white dark:focus:bg-[#0A1230]" />
-                          {feedSearch && <button onClick={() => setFeedSearch("")} aria-label="Effacer" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"><X size={14} /></button>}
+                            aria-label="Rechercher dans le fil"
+                            className="h-[42px] w-full rounded-2xl border border-transparent bg-white/70 pl-11 pr-10 text-sm font-medium text-[#0B3445] outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/10 dark:bg-white/5 dark:text-white dark:focus:bg-white/10" />
+                          {feedSearch && <button onClick={() => setFeedSearch("")} aria-label="Effacer" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/10"><X size={14} /></button>}
                         </label>
-                        <div className="flex gap-1 rounded-xl bg-[#F3F6FC] p-1 dark:bg-white/5">
-                          {[["all", "Tout"], ["requests", "Demandes"], ["offers", "Offres"]].map(([id, label]) => (
-                            <button key={id} onClick={() => setFeedFilter(id)} className={segment(feedFilter === id)}>{label}</button>
-                          ))}
+
+                        <div className="flex items-center gap-2">
+                          <div className="flex gap-1 rounded-xl bg-white/60 p-1 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
+                            {[["all", "Tout"], ["requests", "Demandes"], ["offers", "Offres"]].map(([id, label]) => (
+                              <button key={id} onClick={() => setFeedFilter(id)} aria-pressed={feedFilter === id} className={segment(feedFilter === id)}>{label}</button>
+                            ))}
+                          </div>
+
+                          <div className="relative" ref={filtersRef}>
+                            <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtres et tri"
+                              className={`relative flex h-[42px] w-[42px] items-center justify-center rounded-xl ring-1 transition ${showFilters || activeFilterCount ? "bg-[#16B8B1]/15 text-[#0F9691] ring-[#16B8B1]/40" : "bg-white/60 text-slate-500 ring-white/90 hover:bg-white dark:bg-white/5 dark:ring-white/10"}`}>
+                              <SlidersHorizontal size={16} />
+                              {activeFilterCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16B8B1] px-1 text-[9px] font-extrabold text-[#0B1F33]">{activeFilterCount}</span>}
+                            </button>
+                            {showFilters && (
+                              <div className="ts-pop absolute right-0 top-full z-30 mt-2 w-[280px] space-y-3.5 rounded-2xl bg-white/95 p-4 shadow-[0_28px_60px_-24px_rgba(11,52,69,0.5)] ring-1 ring-white backdrop-blur-xl dark:bg-[#102242] dark:ring-white/10">
+                                <div>
+                                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Trier par</p>
+                                  <div className="flex gap-1 rounded-xl bg-[#0B3445]/5 p-1 dark:bg-white/5">
+                                    {SORTS.map((s) => (
+                                      <button key={s.id} type="button" onClick={() => setFeedSort(s.id)} aria-pressed={feedSort === s.id} className={`flex-1 ${segment(feedSort === s.id)}`}>{s.label}</button>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div>
+                                  <label htmlFor="feed-city" className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Localisation</label>
+                                  <select id="feed-city" value={feedCity} onChange={(e) => setFeedCity(e.target.value)} className={selectCls}>
+                                    <option value="">Toutes les villes</option>
+                                    {cityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+                                  </select>
+                                </div>
+                                {contractOptions.length > 0 && (
+                                  <div>
+                                    <label htmlFor="feed-contract" className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Contrat</label>
+                                    <select id="feed-contract" value={feedContract} onChange={(e) => setFeedContract(e.target.value)} className={selectCls}>
+                                      <option value="">Tous les contrats</option>
+                                      {contractOptions.map((c) => <option key={c} value={c}>{CONTRACT_LABELS[String(c).toLowerCase()] || c}</option>)}
+                                    </select>
+                                  </div>
+                                )}
+                                <div className="flex items-center justify-between pt-1">
+                                  <button type="button" onClick={resetFilters} disabled={!activeFilterCount} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 transition hover:text-[#0F9691] disabled:opacity-40"><RotateCcw size={12} /> Réinitialiser</button>
+                                  <button type="button" onClick={() => setShowFilters(false)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#16B8B1]/15 px-3 py-1.5 text-xs font-bold text-[#0F9691]"><Check size={12} /> Appliquer</button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
+
+                      {(feedCity || feedContract || feedSort !== "recent") && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
+                          {feedSort !== "recent" && <button onClick={() => setFeedSort("recent")} className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/12 px-2.5 py-1 text-[11px] font-bold text-[#0F9691]">{SORTS.find((s) => s.id === feedSort)?.label} <X size={10} /></button>}
+                          {feedCity && <button onClick={() => setFeedCity("")} className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/12 px-2.5 py-1 text-[11px] font-bold text-[#0F9691]">{feedCity} <X size={10} /></button>}
+                          {feedContract && <button onClick={() => setFeedContract("")} className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/12 px-2.5 py-1 text-[11px] font-bold text-[#0F9691]">{CONTRACT_LABELS[String(feedContract).toLowerCase()] || feedContract} <X size={10} /></button>}
+                        </div>
+                      )}
                     </section>
 
                     {error && (
-                      <div className="flex items-center justify-between gap-3 rounded-2xl bg-rose-50 p-4 text-sm font-medium text-rose-600 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20">
+                      <div className="flex items-center justify-between gap-3 rounded-2xl bg-rose-50/90 p-4 text-sm font-medium text-rose-600 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20">
                         <span className="flex items-center gap-2"><AlertCircle size={16} /> {error}</span>
-                        <button onClick={() => loadData()} className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700">Réessayer</button>
+                        <button onClick={() => loadData()} className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95">Réessayer</button>
                       </div>
                     )}
 
                     {!error && visibleFeed.length === 0 ? (
-                      <div className={`${card} p-10`}><Empty text={feedSearch ? "Aucune publication ne correspond à votre recherche." : "Aucune publication pour le moment."} /></div>
+                      <div className={`${card} p-10`}>
+                        <Empty text={hasActiveFilters ? "Aucune publication ne correspond à votre recherche ou à vos filtres." : "Aucune publication pour le moment."} />
+                        {hasActiveFilters && (
+                          <div className="mt-4 flex justify-center">
+                            <button onClick={() => { setFeedSearch(""); setFeedFilter("all"); resetFilters(); }} className="inline-flex items-center gap-1.5 rounded-xl bg-[#16B8B1]/12 px-4 py-2 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20"><RotateCcw size={13} /> Tout réinitialiser</button>
+                          </div>
+                        )}
+                      </div>
                     ) : (
                       <div className="space-y-5">
                         {visibleFeed.map((post, i) => (
-                          <div key={post.id} className="ts-fade" style={{ animationDelay: `${Math.min(i, 5) * 50}ms` }}>
+                          <div key={post.id} className="ma-rise" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
                             <PostCard post={post} mine={isMine(post)} avatarUrl={avatarUrl} {...cardProps} />
                           </div>
                         ))}
@@ -722,26 +892,57 @@ export default function MyActivity() {
                     )}
 
                     {feedPage < feedLastPage && !feedSearch && (
-                      <button onClick={loadMore} disabled={loadingMore} className="mx-auto flex items-center gap-2 rounded-2xl bg-white px-6 py-3 text-sm font-bold text-[#0B1F33] shadow-sm ring-1 ring-slate-200/70 transition hover:ring-[#16B8B1] disabled:opacity-60 dark:bg-[#131E47] dark:text-white dark:ring-white/10">
+                      <button onClick={loadMore} disabled={loadingMore} className="mx-auto flex items-center gap-2 rounded-xl bg-white/80 px-5 py-2.5 text-[13px] font-bold text-[#0B3445] ring-1 ring-white/90 shadow-sm transition hover:ring-[#16B8B1] active:scale-[0.98] disabled:opacity-60 dark:bg-white/10 dark:text-white dark:ring-white/10">
                         {loadingMore ? <Loader2 size={15} className="animate-spin" /> : <TrendingUp size={15} />} Charger plus de publications
                       </button>
                     )}
 
-                    <section className={`${card} p-7 text-center`}>
-                      <h2 className="text-lg font-extrabold tracking-tight text-[#0B1F33] dark:text-white">Découvrez les entreprises du réseau</h2>
-                      <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Explorez les organisations partenaires, trouvez de nouvelles opportunités et connectez-vous avec les recruteurs.</p>
-                      <button onClick={() => setTab("companies")} className={`${btnPrimary} mt-5`}><Globe size={15} /> Découvrir le réseau</button>
+                    <section className={`${card} relative overflow-hidden p-7 text-center`}>
+                      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#16B8B1]/20 blur-2xl" />
+                      <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -left-8 h-40 w-40 rounded-full bg-[#E4DCFF]/70 blur-2xl" />
+                      <h2 className="relative text-lg font-extrabold tracking-tight text-[#0B3445] dark:text-white">Découvrez les entreprises du réseau</h2>
+                      <p className="relative mx-auto mt-2 max-w-md text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Explorez les organisations partenaires, trouvez de nouvelles opportunités et connectez-vous avec les recruteurs.</p>
+                      <button onClick={() => setTab("companies")} className={`${btnPrimary} relative mt-5`}><Globe size={15} /> Découvrir le réseau</button>
                     </section>
                   </div>
 
+                  {/* ───────── Colonne secondaire : contexte ───────── */}
                   <aside className="hidden lg:block">
                     <div className="sticky top-24 space-y-5">
-                      <section className={`${card} overflow-hidden`}>
-                        <div className="h-16 bg-gradient-to-br from-[#16B8B1]/15 via-[#F3F6FC] to-blue-50 dark:from-[#16B8B1]/10 dark:via-white/5 dark:to-blue-500/10" />
-                        <div className="-mt-9 px-5 pb-5 text-center">
-                          <Avatar src={avatarUrl} name={user?.name} size={68} className="mx-auto ring-4 ring-white dark:ring-[#131E47]" />
-                          <p className="mt-2 truncate text-base font-extrabold text-[#0B1F33] dark:text-white">{user?.name}</p>
-                          <p className="text-xs font-bold text-[#0F9691] dark:text-[#16B8B1]">{isCompany ? "Entreprise" : "Talent"}</p>
+                      {/* Carte profil */}
+                      <section className={`${card} ${lift} overflow-hidden`}>
+                        <div className="relative h-20 overflow-hidden bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF]">
+                          <span aria-hidden="true" className="absolute -right-6 -top-10 h-28 w-28 rounded-full bg-white/60 blur-2xl" />
+                          <span aria-hidden="true" className="absolute -bottom-10 left-8 h-20 w-20 rounded-full bg-[#16B8B1]/30 blur-2xl" />
+                        </div>
+                        <div className="relative z-10 -mt-10 px-5 pb-5">
+                          <div className="flex items-end justify-between gap-3">
+                            <Avatar src={avatarUrl} name={user?.name} size={72} className="ma-float shadow-[0_14px_24px_-12px_rgba(11,52,69,0.55)] ring-4 ring-white dark:ring-[#102242]" />
+                            {isStudent && typeof completion === "number" && <CompletionRing value={completion} />}
+                          </div>
+                          <p className="mt-3 truncate text-base font-extrabold text-[#0B3445] dark:text-white">{user?.name}</p>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <StatusBadge tone="teal">{isCompany ? "Entreprise" : "Talent"}</StatusBadge>
+                            {isStudent && availability.length > 0 && <StatusBadge tone="sky">Disponible</StatusBadge>}
+                          </div>
+                          <div className="mt-4 grid grid-cols-3 gap-2">
+                            {isStudent ? (
+                              <>
+                                <MiniStat value={applications.length} label="Candidatures" />
+                                <MiniStat value={upcomingInterviews} label="Entretiens" />
+                                <MiniStat value={activeMissions} label="Missions" />
+                              </>
+                            ) : (
+                              <>
+                                <MiniStat value={visibleMine.length} label="Besoins" />
+                                <MiniStat value={received.length} label="Propositions" />
+                                <MiniStat value={activeMissions} label="Missions" />
+                              </>
+                            )}
+                          </div>
+                          {isStudent && typeof completion === "number" && completion < 100 && (
+                            <button onClick={() => navigate("/profile")} className="mt-3 w-full rounded-xl bg-[#16B8B1]/12 py-2.5 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20 dark:text-[#5EE0DA]">Compléter mon profil</button>
+                          )}
                         </div>
                       </section>
 
@@ -750,10 +951,10 @@ export default function MyActivity() {
                           <AgendaMini events={events} now={now} onSeeAll={() => { setSection("agenda"); setTab("profile"); }} />
 
                           <section className={`${card} p-5`}>
-                            <h3 className="mb-3 text-sm font-extrabold text-[#0B1F33] dark:text-white">Cette semaine</h3>
+                            <h3 className="mb-3 text-sm font-extrabold text-[#0B3445] dark:text-white">Cette semaine</h3>
                             <p className="mb-4 text-xs font-medium leading-5 text-slate-600 dark:text-slate-300">{report.summary}</p>
                             <GoalsMini goals={report.goals} />
-                            <button onClick={() => { setSection("report"); setTab("profile"); }} className="mt-3 w-full rounded-xl py-2.5 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/10 dark:text-[#16B8B1]">Voir le rapport →</button>
+                            <button onClick={() => { setSection("report"); setTab("profile"); }} className="mt-3 w-full rounded-xl py-2.5 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/10 dark:text-[#5EE0DA]">Voir le rapport →</button>
                           </section>
 
                           <SkillGapMini gaps={gaps} onSeeAll={() => { setSection("skills"); setTab("profile"); }} />
@@ -762,23 +963,30 @@ export default function MyActivity() {
 
                       {!isStudent && myCompanies.length > 0 && (
                         <section className={`${card} p-5`}>
-                          <h3 className="mb-3 text-sm font-extrabold text-[#0B1F33] dark:text-white">Mes entreprises</h3>
+                          <h3 className="mb-3 text-sm font-extrabold text-[#0B3445] dark:text-white">Mes entreprises</h3>
                           <div className="space-y-1">
                             {myCompanies.map((c) => (
-                              <button key={c.id} onClick={() => { setSelectedCompany(c); setCompanySource("profile"); }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-[#F3F6FC] dark:hover:bg-white/5">
+                              <button key={c.id} onClick={() => { setSelectedCompany(c); setCompanySource("profile"); }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:translate-x-0.5 hover:bg-white/70 dark:hover:bg-white/5">
                                 <Avatar src={fileUrl(c.logo_path)} name={c.name} size={36} rounded="rounded-xl" fit="contain" />
-                                <div className="min-w-0"><p className="truncate text-xs font-bold text-[#0B1F33] dark:text-slate-200">{c.name}</p><p className="text-[11px] font-medium text-slate-500">Salarié</p></div>
+                                <div className="min-w-0"><p className="truncate text-xs font-bold text-[#0B3445] dark:text-slate-200">{c.name}</p><p className="text-[11px] font-medium text-slate-500">Salarié</p></div>
                               </button>
                             ))}
                           </div>
                         </section>
                       )}
 
+                      {/* Raccourcis : ♥ = offres, 🔖 = demandes enregistrées */}
                       <section className={`${card} p-5`}>
-                        <h3 className="mb-3 text-sm font-extrabold text-[#0B1F33] dark:text-white">Raccourcis</h3>
+                        <h3 className="mb-3 text-sm font-extrabold text-[#0B3445] dark:text-white">Raccourcis</h3>
                         <div className="grid grid-cols-2 gap-2">
-                          <button onClick={() => setShowFavoritesModal(true)} className="flex flex-col items-start gap-1.5 rounded-2xl bg-rose-50 p-3.5 text-left transition hover:-translate-y-0.5 dark:bg-rose-500/10"><Heart size={16} className="text-rose-400" /><span className="text-xs font-bold text-rose-700 dark:text-rose-300">Favoris · {favorites.length}</span></button>
-                          <button onClick={() => setShowSavedOffersModal(true)} className="flex flex-col items-start gap-1.5 rounded-2xl bg-blue-50 p-3.5 text-left transition hover:-translate-y-0.5 dark:bg-blue-500/10"><Bookmark size={16} className="text-blue-500" /><span className="text-xs font-bold text-blue-700 dark:text-blue-300">Offres · {savedOffers.length}</span></button>
+                          <button onClick={() => setShowSavedOffersModal(true)} title="Offres d'emploi en favori (cœur)" className="group flex items-center gap-2.5 rounded-xl bg-white/60 p-2.5 text-left ring-1 ring-white/90 transition hover:-translate-y-0.5 hover:bg-white/90 hover:shadow-[0_14px_24px_-16px_rgba(11,52,69,0.35)] dark:bg-white/5 dark:ring-white/10">
+                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm transition group-hover:scale-105 ${TILE.rose}`}><Heart size={14} /></span>
+                            <span className="text-xs font-bold text-[#0B3445] dark:text-slate-200">Offres <span className="text-slate-400">· {savedOffers.length}</span></span>
+                          </button>
+                          <button onClick={() => setShowFavoritesModal(true)} title="Demandes enregistrées (signet)" className="group flex items-center gap-2.5 rounded-xl bg-white/60 p-2.5 text-left ring-1 ring-white/90 transition hover:-translate-y-0.5 hover:bg-white/90 hover:shadow-[0_14px_24px_-16px_rgba(11,52,69,0.35)] dark:bg-white/5 dark:ring-white/10">
+                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm transition group-hover:scale-105 ${TILE.blue}`}><Bookmark size={14} /></span>
+                            <span className="text-xs font-bold text-[#0B3445] dark:text-slate-200">Demandes <span className="text-slate-400">· {favorites.length}</span></span>
+                          </button>
                         </div>
                       </section>
                     </div>
@@ -788,12 +996,12 @@ export default function MyActivity() {
 
               {tab === "profile" && isStudent && (
                 <div className="mx-auto max-w-5xl space-y-5">
-                  <nav className="ts-noscroll flex gap-1 overflow-x-auto rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200/70 dark:bg-[#131E47] dark:ring-white/10" aria-label="Sections">
+                  <nav className={`${card} ts-noscroll flex gap-1 overflow-x-auto p-1.5`} aria-label="Sections">
                     {SECTIONS.map((s) => (
-                      <button key={s.id} type="button" onClick={() => setSection(s.id)}
-                        className={`shrink-0 rounded-xl px-4 py-2.5 text-[13px] font-bold transition ${section === s.id ? "bg-[#0B1F33] text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:bg-[#F3F6FC] dark:text-slate-400 dark:hover:bg-white/10"}`}>
+                      <button key={s.id} type="button" onClick={() => setSection(s.id)} aria-current={section === s.id ? "page" : undefined}
+                        className={`shrink-0 rounded-xl px-4 py-2 text-[13px] font-bold transition ${section === s.id ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]" : "text-slate-500 hover:bg-white/70 dark:text-slate-400 dark:hover:bg-white/10"}`}>
                         {s.label}
-                        {s.id === "skills" && gaps.length > 0 && <span className="ml-2 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]">{gaps.length}</span>}
+                        {s.id === "skills" && gaps.length > 0 && <span className="ml-2 rounded-full bg-white/50 px-1.5 py-0.5 text-[10px]">{gaps.length}</span>}
                       </button>
                     ))}
                   </nav>
@@ -834,16 +1042,16 @@ export default function MyActivity() {
                   <section className={`${card} overflow-hidden`}>
                     <div className="flex items-center gap-3 p-4 sm:p-5">
                       <Avatar src={avatarUrl} name={user?.name} size={48} />
-                      <button onClick={() => openCreate()} className="group flex h-12 w-full flex-1 items-center justify-between rounded-full bg-[#F3F6FC] px-5 text-left text-[15px] font-medium text-slate-500 transition hover:bg-white hover:ring-2 hover:ring-[#16B8B1] dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10">
+                      <button onClick={() => openCreate()} className="group flex h-12 w-full flex-1 items-center justify-between rounded-full bg-white/70 px-5 text-left text-[15px] font-medium text-slate-500 ring-1 ring-white/90 transition hover:bg-white hover:ring-2 hover:ring-[#16B8B1] dark:bg-white/5 dark:text-slate-400 dark:ring-white/10 dark:hover:bg-white/10">
                         <span>Quel besoin souhaitez-vous publier, {firstName} ?</span>
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33]"><Plus size={16} strokeWidth={3} /></span>
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] transition group-hover:rotate-90"><Plus size={16} strokeWidth={3} /></span>
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-3 p-4 pt-0 sm:grid-cols-4">
                       {CONTRACT_CHOICES.map((c) => (
-                        <button key={c.id} onClick={() => openCreate(c.id)} className="flex flex-col items-start rounded-2xl bg-[#F3F6FC] p-4 text-left transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-white/5 dark:hover:bg-white/10">
-                          <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${c.color}`}><c.icon size={17} /></span>
-                          <span className="text-[13px] font-extrabold text-[#0B1F33] dark:text-slate-200">{c.label}</span>
+                        <button key={c.id} onClick={() => openCreate(c.id)} className="group flex flex-col items-start rounded-2xl bg-white/60 p-4 text-left ring-1 ring-white/90 transition duration-300 hover:-translate-y-0.5 hover:bg-white/90 hover:shadow-[0_18px_30px_-18px_rgba(11,52,69,0.35)] hover:ring-[#16B8B1]/30 dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10">
+                          <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl shadow-sm transition duration-300 group-hover:scale-105 ${c.color}`}><c.icon size={17} /></span>
+                          <span className="text-[13px] font-extrabold text-[#0B3445] dark:text-slate-200">{c.label}</span>
                           <span className="mt-0.5 text-[11px] font-medium text-slate-500">{c.hint}</span>
                         </button>
                       ))}
@@ -857,7 +1065,7 @@ export default function MyActivity() {
 
               {tab === "companies" && (
                 <div className="mx-auto max-w-6xl space-y-5">
-                  <button onClick={() => setTab("home")} className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-slate-200/70 transition hover:text-[#0F9691] hover:ring-[#16B8B1] dark:bg-[#131E47] dark:text-slate-300 dark:ring-white/10">
+                  <button onClick={() => setTab("home")} className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-[13px] font-bold text-slate-600 ring-1 ring-white/90 shadow-sm transition hover:text-[#0F9691] hover:ring-[#16B8B1] active:scale-[0.98] dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">
                     <ChevronLeft size={16} /> Retour à l'accueil
                   </button>
                   <CompaniesTab companies={companies} onSelect={(c) => { setSelectedCompany(c); setCompanySource("network"); }} />
@@ -869,7 +1077,7 @@ export default function MyActivity() {
       </div>
 
       {tab !== "companies" && !isStudent && (
-        <button onClick={() => openCreate()} aria-label="Publier un besoin" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33] shadow-[0_12px_30px_rgba(22,184,177,0.4)] transition hover:scale-105 hover:bg-[#0F9691] hover:text-white lg:hidden">
+        <button onClick={() => openCreate()} aria-label="Publier un besoin" className="fixed bottom-5 right-5 z-40 flex items-center justify-center rounded-full bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] p-3.5 text-[#0B1F33] shadow-[0_12px_24px_-10px_rgba(22,184,177,0.8)] transition hover:scale-105 active:scale-95 lg:hidden">
           <Plus size={24} strokeWidth={2.5} />
         </button>
       )}

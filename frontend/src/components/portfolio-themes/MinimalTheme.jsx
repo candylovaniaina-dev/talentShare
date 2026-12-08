@@ -1,94 +1,66 @@
 import React from "react";
-import { MapPin, Mail, Phone } from "lucide-react";
-import PortfolioContent from "./PortfolioContent";
+import {
+  AquaBackdrop, Avatar, Cover, Card, SectionTitle, ContactMeta, LinksRow, Stats, Footer,
+  SkillsSection, ExperienceSection, EducationSection, ProjectsSection, LanguagesSection,
+  CertificationsSection, AvailabilitySection, getTokens, getData, DEFAULT_ACCENT,
+} from "./PortfolioContent";
 
-const STORAGE_URL = "/storage";
-
-export default function BoldTheme({ portfolio, profile, accent = "#27C7B7" }) {
+/* MINIMAL — « Glacier » : une colonne aérée, verre clair, titres posés. */
+export default function MinimalTheme({ portfolio, profile, accent = DEFAULT_ACCENT, variant = "light" }) {
   if (!profile) return null;
+  const isDark = variant === "dark";
+  const t = getTokens(isDark);
+  const d = getData(profile);
 
-  const initials = (profile.name || "?")
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const Block = ({ title, count, children, className = "" }) => (
+    <Card t={t} className={className}>
+      <SectionTitle t={t} accent={accent} count={count}>{title}</SectionTitle>
+      {children}
+    </Card>
+  );
 
   return (
-    <div className="min-h-screen bg-[#08152E] font-sans text-white dark:bg-[#0B1F33]">
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <article className="overflow-hidden rounded-2xl border border-white/10 bg-[#0D1C36] shadow-2xl dark:bg-[#112A3A] dark:border-white/10 dark:shadow-none">
-          {/* ✅ LIGNE VERTE SUPPRIMÉE ICI */}
-
-          {/* EN-TÊTE */}
-          <header className="border-b border-white/10 px-6 py-5 dark:border-white/10">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              {profile.avatar_path ? (
-                <img
-                  src={`${STORAGE_URL}/${profile.avatar_path}`}
-                  alt={profile.name}
-                  className="h-16 w-16 shrink-0 rounded-full border-2 object-cover shadow-lg"
-                  style={{ borderColor: accent }}
-                />
-              ) : (
-                <div
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-lg font-bold text-[#08152E] shadow-lg"
-                  style={{ backgroundColor: accent }}
-                >
-                  {initials}
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                  {profile.name || "Mon portfolio"}
-                </h1>
-                {profile.headline && (
-                  <p className="mt-0.5 text-sm font-medium" style={{ color: accent }}>
-                    {profile.headline}
-                  </p>
-                )}
-
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
-                  {(profile.city || profile.country) && (
-                    <span className="flex items-center gap-1">
-                      <MapPin size={12} />
-                      {[profile.city, profile.country].filter(Boolean).join(", ")}
-                    </span>
-                  )}
-                  {profile.user?.email && (
-                    <span className="flex items-center gap-1">
-                      <Mail size={12} />
-                      {profile.user.email}
-                    </span>
-                  )}
-                  {profile.user?.phone && (
-                    <span className="flex items-center gap-1">
-                      <Phone size={12} />
-                      {profile.user.phone}
-                    </span>
-                  )}
-                </div>
-              </div>
+    <div className="relative isolate min-h-screen font-sans">
+      <AquaBackdrop isDark={isDark} />
+      <main className="mx-auto max-w-3xl space-y-5 px-3 py-6 sm:px-6 sm:py-10">
+        {/* EN-TÊTE */}
+        <header className={`${t.card} overflow-hidden rounded-[30px]`}>
+          <Cover profile={profile} isDark={isDark} />
+          <div className="px-5 pb-6 sm:px-8">
+            <div className="-mt-12 sm:-mt-14">
+              <Avatar profile={profile} name={d.name} accent={accent} className="h-24 w-24 rounded-[26px] sm:h-28 sm:w-28" ring={isDark ? "border-[4px] border-[#0E2A3D]" : "border-[4px] border-white"} />
             </div>
-
-            {profile.bio && (
-              <p className="mt-3 whitespace-pre-line text-[13px] leading-6 text-slate-300">
-                {profile.bio}
-              </p>
-            )}
-          </header>
-
-          {/* CONTENU */}
-          <div className="px-6 py-5">
-            <PortfolioContent profile={profile} accent={accent} variant="dark" />
+            <h1 className={`mt-4 text-2xl font-extrabold tracking-tight sm:text-[30px] ${t.ink}`}>{d.name}</h1>
+            {profile.headline && <p className="mt-1 text-sm font-bold" style={{ color: isDark ? "#5EE0DA" : "#0F9691" }}>{profile.headline}</p>}
+            <ContactMeta profile={profile} t={t} accent={accent} className="mt-4" />
+            {profile.bio && <p className={`mt-4 whitespace-pre-line text-sm font-medium leading-7 ${t.body}`}>{profile.bio}</p>}
+            <div className="mt-5"><LinksRow profile={profile} t={t} accent={accent} /></div>
           </div>
-        </article>
+        </header>
 
-        <footer className="py-4 text-center text-[10px] text-slate-500 dark:text-slate-500">
-          Portfolio présenté sur TalentShare
-        </footer>
+        <Stats profile={profile} t={t} accent={accent} />
+
+        {d.skills.length > 0 && <Block title="Compétences" count={d.skills.length}><SkillsSection skills={d.skills} t={t} accent={accent} /></Block>}
+
+        {(d.experiences.length > 0 || d.educations.length > 0) && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {d.experiences.length > 0 && <Block title="Expériences" count={d.experiences.length}><ExperienceSection items={d.experiences} t={t} accent={accent} /></Block>}
+            {d.educations.length > 0 && <Block title="Formations" count={d.educations.length}><EducationSection items={d.educations} t={t} accent={accent} /></Block>}
+          </div>
+        )}
+
+        {d.projects.length > 0 && <Block title="Projets & réalisations" count={d.projects.length}><ProjectsSection projects={d.projects} t={t} accent={accent} /></Block>}
+
+        {(d.languages.length > 0 || d.certifications.length > 0) && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {d.languages.length > 0 && <Block title="Langues" count={d.languages.length}><LanguagesSection items={d.languages} t={t} accent={accent} /></Block>}
+            {d.certifications.length > 0 && <Block title="Certifications" count={d.certifications.length}><CertificationsSection items={d.certifications} t={t} accent={accent} /></Block>}
+          </div>
+        )}
+
+        {d.availability.length > 0 && <Block title="Disponibilités"><AvailabilitySection items={d.availability} t={t} accent={accent} /></Block>}
+
+        <Footer t={t} />
       </main>
     </div>
   );

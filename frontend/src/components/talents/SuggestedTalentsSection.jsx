@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Users, RefreshCw, BadgeCheck, MapPin } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import TalentProfileModal from "./TalentProfileModal";
@@ -13,18 +13,17 @@ function useJakartaFont() {
     const link = document.createElement("link");
     link.id = "jakarta-font";
     link.rel = "stylesheet";
-    link.href =
-      "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+    link.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap";
     document.head.appendChild(link);
   }, []);
 }
 
 const AVATAR_GRADIENTS = [
-  "from-[#16B8B1] to-[#0e8f98]",
-  "from-[#3478E8] to-[#2a5fc0]",
-  "from-[#163650] to-[#0B2235]",
-  "from-teal-500 to-cyan-600",
-  "from-[#16B8B1] to-[#3478E8]",
+  "from-[#7CF0E8] to-[#16B8B1] text-[#06303A]",
+  "from-[#9CCBFF] to-[#4F9BF0] text-[#0A2A55]",
+  "from-[#CFC6FF] to-[#8B7CF0] text-[#2A1F66]",
+  "from-[#FFD479] to-[#F5A524] text-[#5A3500]",
+  "from-[#2B6B88] to-[#0B3445] text-[#BFF6EF]",
 ];
 
 function hashName(name = "") {
@@ -34,30 +33,25 @@ function hashName(name = "") {
 }
 
 function Avatar({ path, name }) {
-  const initials = (name || "?")
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const [err, setErr] = useState(false);
+  useEffect(() => setErr(false), [path]);
 
-  if (path) {
+  const initials = (name || "?").split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+  if (path && !err) {
     return (
       <img
-        src={`/storage/${path}`}
+        src={/^https?:/.test(path) ? path : `/storage/${path}`}
         alt={name || "Avatar"}
-        className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-white/10"
+        onError={() => setErr(true)}
+        className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-[0_10px_18px_-10px_rgba(11,52,69,0.55)] ring-2 ring-white"
       />
     );
   }
 
   const gradient = AVATAR_GRADIENTS[hashName(name) % AVATAR_GRADIENTS.length];
-
   return (
-    <div
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-[13px] font-semibold text-white`}
-    >
+    <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-[13px] font-extrabold shadow-[0_10px_18px_-10px_rgba(11,52,69,0.55)] ring-2 ring-white`}>
       {initials}
     </div>
   );
@@ -76,13 +70,13 @@ function completeness(profile) {
 
 function SkeletonRows() {
   return (
-    <div className="space-y-1 p-2">
+    <div className="space-y-1 p-2" role="status" aria-label="Chargement des talents">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="flex animate-pulse items-center gap-3 p-2.5">
-          <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-white/10" />
+          <div className="h-12 w-12 rounded-2xl bg-[#0B3445]/[0.07]" />
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-2/5 rounded-full bg-slate-100 dark:bg-white/10" />
-            <div className="h-2.5 w-3/5 rounded-full bg-slate-100 dark:bg-white/10" />
+            <div className="h-3 w-2/5 rounded-full bg-[#0B3445]/[0.07]" />
+            <div className="h-2.5 w-3/5 rounded-full bg-[#0B3445]/[0.07]" />
           </div>
         </div>
       ))}
@@ -111,20 +105,13 @@ export default function SuggestedTalentsSection() {
       return api
         .get("/professional-profiles", { params: { per_page: 20 } })
         .then((res) => {
-          const list = Array.isArray(res.data?.data)
-            ? res.data.data
-            : Array.isArray(res.data)
-              ? res.data
-              : [];
+          const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
           const filtered = list
             .filter((profile) => {
               const profileUser = profile.user || {};
               if (!profileUser.id || profileUser.id === user?.id) return false;
-              return (
-                profileUser.role === "employee" ||
-                profileUser.role === "student"
-              );
+              return profileUser.role === "employee" || profileUser.role === "student";
             })
             .sort((a, b) => completeness(b) - completeness(a))
             .slice(0, 5);
@@ -149,12 +136,10 @@ export default function SuggestedTalentsSection() {
   useEffect(() => {
     mounted.current = true;
     load();
-    return () => {
-      mounted.current = false;
-    };
+    return () => { mounted.current = false; };
   }, [load]);
 
-  // Actualisation automatique quand l'utilisateur revient sur l'onglet
+  // Actualisation automatique silencieuse quand l'utilisateur revient sur l'onglet (au plus 1 fois / minute)
   useEffect(() => {
     const onFocus = () => {
       if (Date.now() - lastLoad.current > 60000) load(true);
@@ -172,49 +157,51 @@ export default function SuggestedTalentsSection() {
     <>
       <section
         style={{ fontFamily: FONT }}
-        className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#0F2A40]"
+        className="overflow-hidden rounded-[28px] border border-white/90 bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_22px_48px_-28px_rgba(11,52,69,0.35)] backdrop-blur-xl"
       >
-        <div className="flex items-center justify-between px-5 pb-1 pt-4">
-          <h3 className="text-[13px] font-semibold text-slate-800 dark:text-white">
-            Talents suggérés
-          </h3>
+        <div className="relative flex items-center justify-between gap-3 overflow-hidden bg-gradient-to-br from-[#A8EDE8]/60 via-white/30 to-[#E4DCFF]/60 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_12px_22px_-12px_rgba(22,184,177,0.9)]">
+              <Users size={17} />
+            </span>
+            <div>
+              <h3 className="text-[14px] font-extrabold leading-tight text-[#0B3445]">Talents suggérés</h3>
+              <p className="text-[11px] font-semibold text-[#0B3445]/50">Profils les plus complets</p>
+            </div>
+          </div>
 
           <button
             type="button"
             onClick={() => load(true)}
             disabled={refreshing || loading}
-            className="text-[11px] font-medium text-slate-400 transition hover:text-teal-600 disabled:opacity-50"
+            aria-label="Actualiser les talents suggérés"
+            title="Actualiser"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 text-[#0B3445]/55 ring-1 ring-white transition hover:bg-white hover:text-[#0F9691] disabled:opacity-50"
           >
-            {refreshing ? "Actualisation…" : "Actualiser"}
+            <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
           </button>
         </div>
 
         {loading ? (
           <SkeletonRows />
         ) : talents.length === 0 ? (
-          <div className="px-5 py-8 text-center">
-            <p className="text-[13px] font-medium text-slate-700 dark:text-slate-200">
-              Aucun talent à suggérer
-            </p>
-            <p className="mx-auto mt-1 max-w-[220px] text-xs leading-5 text-slate-500 dark:text-slate-400">
-              Les nouveaux profils apparaîtront ici dès qu’ils seront
-              disponibles.
+          <div className="px-5 py-9 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#C9F3F5] to-[#E4DCFF] text-[#0F9691]"><Users size={20} /></span>
+            <p className="mt-3 text-[13px] font-extrabold text-[#0B3445]">Aucun talent à suggérer</p>
+            <p className="mx-auto mt-1 max-w-[230px] text-xs leading-5 text-[#0B3445]/50">
+              Les nouveaux profils apparaîtront ici dès qu’ils seront disponibles.
             </p>
           </div>
         ) : (
-          <ul className="space-y-0.5 p-2">
+          <ul className="space-y-1 p-2.5">
             {talents.map((talent) => {
               const profileUser = talent.user || {};
               const name = profileUser.name || "Talent";
               const headline = talent.headline || "Profil talent";
               const avatar = talent.avatar_path || profileUser.avatar_path;
-              const isStudent =
-                talent.profile_type === "student" ||
-                profileUser.role === "student";
+              const isStudent = talent.profile_type === "student" || profileUser.role === "student";
               const location = talent.city || talent.country || null;
-              const skills = Array.isArray(talent.skills)
-                ? talent.skills.slice(0, 2)
-                : [];
+              const skills = Array.isArray(talent.skills) ? talent.skills.slice(0, 2) : [];
 
               return (
                 <li key={talent.id}>
@@ -228,50 +215,31 @@ export default function SuggestedTalentsSection() {
                         setSelectedTalent(talent);
                       }
                     }}
-                    className="group flex cursor-pointer items-center gap-3 rounded-xl p-2.5 outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-teal-400/50 dark:hover:bg-white/5"
+                    aria-label={`Voir le profil de ${name}`}
+                    className="group flex cursor-pointer items-center gap-3 rounded-[20px] bg-white/55 p-3 ring-1 ring-white outline-none transition duration-200 hover:-translate-y-px hover:bg-white/95 hover:shadow-[0_18px_30px_-20px_rgba(11,52,69,0.4)] focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
                   >
                     <Avatar path={avatar} name={name} />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="truncate text-[13px] font-semibold text-slate-800 transition group-hover:text-teal-700 dark:text-slate-100 dark:group-hover:text-teal-300">
-                          {name}
-                        </p>
-                        {talent.is_verified && (
-                          <span
-                            title="Profil vérifié"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16B8B1]"
-                          />
-                        )}
+                        <p className="truncate text-[13px] font-extrabold text-[#0B3445] transition group-hover:text-[#0F9691]">{name}</p>
+                        {talent.is_verified && <BadgeCheck size={13} className="shrink-0 text-[#16B8B1]" aria-label="Profil vérifié" />}
                       </div>
 
-                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                        {headline}
-                      </p>
+                      <p className="truncate text-xs font-medium text-[#0B3445]/55">{headline}</p>
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
-                            isStudent
-                              ? "bg-blue-50 text-[#3478E8] dark:bg-[#3478E8]/15 dark:text-blue-300"
-                              : "bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300"
-                          }`}
-                        >
+                        <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${isStudent ? "bg-[#4F9BF0]/12 text-[#1F5FB0]" : "bg-[#16B8B1]/12 text-[#0B6F6B]"}`}>
                           {isStudent ? "Jeune talent" : "Professionnel"}
                         </span>
-
                         {skills.map((skill) => (
-                          <span
-                            key={skill.id || skill.name}
-                            className="max-w-[90px] truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300"
-                          >
+                          <span key={skill.id || skill.name} className="max-w-[90px] truncate rounded-md bg-[#0B3445]/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B3445]/65">
                             {skill.name}
                           </span>
                         ))}
-
                         {location && (
-                          <span className="truncate text-[10px] text-slate-400">
-                            {location}
+                          <span className="inline-flex items-center gap-0.5 truncate text-[10px] font-medium text-[#0B3445]/40">
+                            <MapPin size={9} /> {location}
                           </span>
                         )}
                       </div>
@@ -284,7 +252,7 @@ export default function SuggestedTalentsSection() {
                         openMessage(talent);
                       }}
                       aria-label={`Envoyer un message à ${name}`}
-                      className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 dark:border-white/10 dark:bg-transparent dark:text-slate-300"
+                      className="shrink-0 rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-3.5 py-1.5 text-[11px] font-extrabold text-[#06303A] shadow-[0_10px_18px_-10px_rgba(22,184,177,0.85)] transition hover:-translate-y-px hover:brightness-105 active:scale-95"
                     >
                       Écrire
                     </button>
@@ -295,17 +263,14 @@ export default function SuggestedTalentsSection() {
           </ul>
         )}
 
-        <div className="border-t border-slate-100 px-3 py-2 dark:border-white/10">
+        <div className="p-3 pt-1">
           <button
             type="button"
-            onClick={() => navigate("/explore-dashboard")}
-            className="group flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-teal-700 dark:text-slate-300 dark:hover:bg-white/5"
+            onClick={() => navigate("/all-talents")}
+            className="group flex w-full items-center justify-between rounded-2xl bg-white/80 px-4 py-3 text-xs font-extrabold text-[#0B3445] ring-1 ring-white transition hover:-translate-y-px hover:bg-white active:scale-[0.99]"
           >
             Découvrir tous les talents
-            <ArrowRight
-              size={14}
-              className="transition group-hover:translate-x-0.5"
-            />
+            <ArrowRight size={15} className="text-[#16B8B1] transition group-hover:translate-x-1" />
           </button>
         </div>
       </section>

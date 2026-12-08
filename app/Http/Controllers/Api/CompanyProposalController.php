@@ -195,11 +195,9 @@ class CompanyProposalController extends Controller
         $start = $proposal->start_at ?? $offer?->start_at ?? $req?->start_at ?? now();
         $end   = $proposal->end_at ?? $offer?->end_at ?? $req?->end_at ?? Carbon::parse($start)->addMonths(3);
 
-        $overlap = Mission::where('professional_profile_id', $proposal->professional_profile_id)
-            ->whereIn('status', ['pending_employee', 'planned', 'active', 'trial'])
-            ->where('start_at', '<=', $end)
-            ->where(fn ($q) => $q->whereNull('end_at')->orWhere('end_at', '>=', $start))
-            ->exists();
+        // MODIFICATION : Utilisation de la nouvelle méthode blockingLoan()
+        $overlap = Mission::blockingLoan($proposal->professional_profile_id, $start, $end)->exists();
+        
         if ($overlap) {
             return response()->json(['message' => 'Ce talent a déjà une mission sur cette période.', 'code' => 'mission_overlap'], 409);
         }
@@ -344,11 +342,9 @@ class CompanyProposalController extends Controller
             return response()->json(['message' => collect($errors)->flatten()->first(), 'errors' => $errors], 422);
         }
 
-        $overlap = Mission::where('professional_profile_id', $offer->professional_profile_id)
-            ->whereIn('status', ['pending_employee', 'planned', 'active', 'trial'])
-            ->where('start_at', '<=', $v['end_at'])
-            ->where(fn ($q) => $q->whereNull('end_at')->orWhere('end_at', '>=', $v['start_at']))
-            ->exists();
+        // MODIFICATION : Utilisation de la nouvelle méthode blockingLoan()
+        $overlap = Mission::blockingLoan($offer->professional_profile_id, $v['start_at'], $v['end_at'])->exists();
+        
         if ($overlap) {
             return response()->json(['message' => 'Ce salarié a déjà une mission sur cette période.', 'code' => 'mission_overlap'], 409);
         }

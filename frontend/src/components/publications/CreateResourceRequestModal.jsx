@@ -29,9 +29,9 @@ const LEVELS = [
 ];
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition " +
-  "hover:border-slate-300 focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 " +
-  "dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:hover:border-white/20";
+  "w-full rounded-xl border border-[#102D43]/[.12] bg-white/85 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition " +
+  "hover:bg-white focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 " +
+  "dark:border-white/10 dark:bg-white/5 dark:text-white";
 
 const asArray = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 const normalize = (s = "") => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -254,30 +254,32 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
 
   const content = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#06141F]/60 p-3 backdrop-blur-sm sm:p-6 font-['Plus_Jakarta_Sans',sans-serif]"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#102D43]/30 p-3 font-['Plus_Jakarta_Sans',sans-serif] backdrop-blur-sm sm:p-6"
       onClick={onClose}
     >
+      <style>{`@keyframes crrIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.crr-in{animation:none!important}}`}</style>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="resource-request-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]"
+        style={{ animation: "crrIn .26s cubic-bezier(.2,.8,.2,1) both" }}
+        className="crr-in flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border border-white/90 bg-[#F4FAFC]/95 shadow-[0_40px_90px_-30px_rgba(16,45,67,.55)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#0B2235]/95"
       >
-        {/* ===== En-tête compact + progression ===== */}
-        <header className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#08192B] via-[#0B1F33] to-[#0F2F42] px-5 pb-4 pt-4 text-white sm:px-7">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#16B8B1]/20 blur-3xl" />
+        {/* ===== En-tête + progression ===== */}
+        <header className="relative shrink-0 overflow-hidden border-b border-[#102D43]/[.07] bg-gradient-to-br from-[#DDF8F7]/80 via-white/60 to-[#D3E6FF]/60 px-5 pb-4 pt-4 sm:px-7 dark:border-white/10 dark:from-white/5 dark:to-white/5">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#36CFC9]/25 blur-3xl" />
 
           <div className="relative flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-[#16B8B1]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/15 text-[#0F9691]">
                 <Search size={19} />
               </div>
               <div className="min-w-0">
-                <h2 id="resource-request-title" className="truncate text-base font-bold tracking-tight sm:text-lg">
+                <h2 id="resource-request-title" className="truncate text-base font-extrabold tracking-tight text-[#102D43] sm:text-lg dark:text-white">
                   {isEdit ? "Modifier la demande" : "Trouver le bon talent"}
                 </h2>
-                <p className="truncate text-xs font-medium text-white/65">
+                <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                   Décrivez un besoin de compétences pour une mission.
                 </p>
               </div>
@@ -286,7 +288,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
               type="button"
               aria-label="Fermer"
               onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/80 text-slate-500 shadow-sm transition hover:bg-white hover:text-[#102D43]"
             >
               <X size={18} />
             </button>
@@ -306,13 +308,13 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                     aria-current={active ? "step" : undefined}
                     className="group w-full text-left focus:outline-none"
                   >
-                    <span className={`block h-1 rounded-full transition-all ${done || active ? "bg-[#16B8B1]" : "bg-white/15"}`} />
+                    <span className={`block h-1.5 rounded-full transition-all ${done || active ? "bg-[#2CC4BE]" : "bg-[#102D43]/10"}`} />
                     <span className="mt-2.5 flex items-center gap-2">
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${active ? "bg-white text-[#0B1F33]" : done ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-white/10 text-white/70"}`}>
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${active ? "bg-[#2CC4BE] text-[#062B33] ring-4 ring-[#16B8B1]/20" : done ? "bg-[#16B8B1]/20 text-[#0B7F7A]" : "bg-white/80 text-slate-400"}`}>
                         {done ? <Check size={13} strokeWidth={3} /> : i + 1}
                       </span>
-                      <span className={`truncate text-xs font-semibold ${active ? "text-white" : "text-white/60 group-hover:text-white/90"}`}>{s.label}</span>
-                      <Icon size={14} className="ml-auto hidden text-white/40 lg:block" />
+                      <span className={`truncate text-xs font-bold ${active ? "text-[#102D43] dark:text-white" : "text-slate-500 group-hover:text-[#102D43]"}`}>{s.label}</span>
+                      <Icon size={14} className="ml-auto hidden text-slate-300 lg:block" />
                     </span>
                   </button>
                 </li>
@@ -372,35 +374,35 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                     <SkillAutocomplete allSkills={allSkills} existingSkills={form.skills} onAdd={addSkill} />
 
                     {form.skills.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-white/5">
+                      <div className="rounded-2xl border border-dashed border-[#16B8B1]/30 bg-white/60 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#16B8B1]/12 text-[#0F9691]">
                           <Tag size={22} />
                         </div>
-                        <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Aucune compétence ajoutée</p>
+                        <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">Aucune compétence ajoutée</p>
                         <p className="mt-1 text-xs text-slate-400">Recherchez une compétence ou créez-en une personnalisée.</p>
                       </div>
                     ) : (
                       <div className="space-y-2.5">
                         {form.skills.map((s, idx) => (
-                          <div key={`${s.skill_id ?? "custom"}-${idx}`} className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-[#0A1230]">
+                          <div key={`${s.skill_id ?? "custom"}-${idx}`} className="rounded-2xl border border-white/90 bg-white/75 p-3.5 shadow-[0_10px_24px_-20px_rgba(16,45,67,.4)] dark:border-white/10 dark:bg-white/5">
                             <div className="flex items-center justify-between gap-3">
                               <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Check size={15} strokeWidth={3} /></span>
-                                <span className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{s.name}</span>
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/12 text-[#0F9691]"><Check size={15} strokeWidth={3} /></span>
+                                <span className="truncate text-sm font-bold text-slate-700 dark:text-slate-200">{s.name}</span>
                                 {s.isCustom && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">Personnalisée</span>}
                               </div>
                               <button type="button" aria-label={`Retirer ${s.name}`} onClick={() => removeSkill(idx)} className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><X size={15} /></button>
                             </div>
-                            <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100/80 p-1 sm:grid-cols-4 dark:bg-white/5">
+                            <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[#102D43]/[.05] p-1 sm:grid-cols-4 dark:bg-white/5">
                               {LEVELS.map((l) => (
                                 <button
                                   key={l.value}
                                   type="button"
                                   aria-pressed={s.min_level === l.value}
                                   onClick={() => setSkillLevel(idx, l.value)}
-                                  className={`rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                                  className={`rounded-lg px-2 py-1.5 text-xs font-bold transition ${
                                     s.min_level === l.value
-                                      ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+                                      ? "bg-white text-[#102D43] shadow-sm dark:bg-[#16B8B1] dark:text-[#102D43]"
                                       : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                                   }`}
                                 >
@@ -430,10 +432,10 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                     <Card>
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
-                          <p className="text-sm font-bold text-[#0B1F33] dark:text-slate-200">Charge de travail</p>
+                          <p className="text-sm font-extrabold text-[#102D43] dark:text-slate-200">Charge de travail</p>
                           <p className="mt-0.5 text-xs text-slate-500">Part du temps consacrée à la mission</p>
                         </div>
-                        <span className="rounded-lg bg-[#16B8B1]/10 px-3 py-1.5 text-sm font-bold text-[#0F9691] dark:text-[#16B8B1]">{form.workload_percent} %</span>
+                        <span className="rounded-lg bg-[#16B8B1]/12 px-3 py-1.5 text-sm font-bold text-[#0B7F7A] dark:text-[#5EE0DA]">{form.workload_percent} %</span>
                       </div>
                       <input type="range" min="10" max="100" step="10" value={form.workload_percent} onChange={(e) => update("workload_percent", Number(e.target.value))} className="w-full accent-[#16B8B1]" />
                       <div className="mt-2 flex justify-between text-[10px] font-medium text-slate-400"><span>10 %</span><span>50 %</span><span>100 %</span></div>
@@ -444,13 +446,13 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                       role="switch"
                       aria-checked={form.remote}
                       onClick={() => update("remote", !form.remote)}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
-                        form.remote ? "border-[#16B8B1] bg-[#16B8B1]/5 dark:bg-[#16B8B1]/10" : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-[#0A1230]"
+                      className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
+                        form.remote ? "border-[#16B8B1] bg-[#16B8B1]/8 dark:bg-[#16B8B1]/10" : "border-white/90 bg-white/75 hover:bg-white dark:border-white/10 dark:bg-white/5"
                       }`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${form.remote ? "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]" : "bg-slate-100 text-slate-400 dark:bg-white/5"}`}><Laptop size={17} /></span>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${form.remote ? "bg-[#16B8B1]/15 text-[#0F9691]" : "bg-slate-100 text-slate-400 dark:bg-white/5"}`}><Laptop size={17} /></span>
                       <span className="flex-1">
-                        <span className="block text-sm font-semibold text-[#0B1F33] dark:text-slate-200">Télétravail possible</span>
+                        <span className="block text-sm font-bold text-[#102D43] dark:text-slate-200">Télétravail possible</span>
                         <span className="mt-0.5 block text-xs text-slate-500">Le talent pourra travailler à distance.</span>
                       </span>
                       <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${form.remote ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-slate-600"}`}>
@@ -481,8 +483,8 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                       </Field>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 dark:border-white/10 dark:bg-white/5">
-                      <p className="flex items-center gap-2 text-sm font-bold text-[#0B1F33] dark:text-slate-200">
+                    <div className="rounded-2xl border border-[#16B8B1]/20 bg-[#DDF8F7]/50 p-4 sm:p-5 dark:border-white/10 dark:bg-white/5">
+                      <p className="flex items-center gap-2 text-sm font-extrabold text-[#102D43] dark:text-slate-200">
                         <Wallet size={17} className="text-[#16B8B1]" /> Budget journalier <span className="text-xs font-normal text-slate-400">(optionnel)</span>
                       </p>
                       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -511,11 +513,11 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <Card>
-                        <p className="flex items-center gap-2 text-sm font-bold text-[#0B1F33] dark:text-slate-200"><Users size={17} className="text-[#16B8B1]" /> Nombre de postes</p>
+                        <p className="flex items-center gap-2 text-sm font-extrabold text-[#102D43] dark:text-slate-200"><Users size={17} className="text-[#16B8B1]" /> Nombre de postes</p>
                         <div className="mt-3 flex items-center gap-3">
-                          <button type="button" aria-label="Diminuer" onClick={() => update("positions_count", Math.max(1, Number(form.positions_count) - 1))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:text-slate-400"><Minus size={15} /></button>
-                          <span className="min-w-8 text-center text-lg font-bold text-[#0B1F33] dark:text-white">{form.positions_count}</span>
-                          <button type="button" aria-label="Augmenter" onClick={() => update("positions_count", Math.min(50, Number(form.positions_count) + 1))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:text-slate-400"><Plus size={15} /></button>
+                          <button type="button" aria-label="Diminuer" onClick={() => update("positions_count", Math.max(1, Number(form.positions_count) - 1))} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#102D43]/[.12] bg-white/80 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691]"><Minus size={15} /></button>
+                          <span className="min-w-8 text-center text-lg font-extrabold text-[#102D43] dark:text-white">{form.positions_count}</span>
+                          <button type="button" aria-label="Augmenter" onClick={() => update("positions_count", Math.min(50, Number(form.positions_count) + 1))} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#102D43]/[.12] bg-white/80 text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691]"><Plus size={15} /></button>
                         </div>
                       </Card>
 
@@ -533,13 +535,13 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
           </main>
 
           {/* ===== Aperçu en direct ===== */}
-          <aside className="hidden min-h-0 border-l border-slate-100 bg-slate-50/60 p-5 lg:block lg:overflow-y-auto dark:border-white/10 dark:bg-white/5">
+          <aside className="hidden min-h-0 border-l border-[#102D43]/[.07] bg-white/40 p-5 lg:block lg:overflow-y-auto dark:border-white/10 dark:bg-white/5">
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Aperçu de la demande</p>
 
-            <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#131E47]">
-              <div className={`space-y-3 border-l-4 p-4 ${form.urgency === "urgent" ? "border-rose-400" : "border-[#16B8B1]"}`}>
+            <div className="mt-3 overflow-hidden rounded-2xl border border-white/90 bg-white/85 shadow-[0_18px_40px_-28px_rgba(16,45,67,.45)] dark:border-white/10 dark:bg-white/5">
+              <div className={`space-y-3 border-l-4 p-4 ${form.urgency === "urgent" ? "border-rose-400" : "border-[#2CC4BE]"}`}>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-[#0B1F33] px-2 py-1 text-[10px] font-bold text-white">Demande de talent</span>
+                  <span className="rounded-md bg-[#102D43]/[.07] px-2 py-1 text-[10px] font-bold text-[#102D43] dark:bg-white/10 dark:text-white">Demande de talent</span>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/5 dark:text-slate-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-400" /> Brouillon
                   </span>
@@ -548,13 +550,13 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                   )}
                 </div>
 
-                <h4 className={`break-words text-sm font-bold leading-5 ${form.title ? "text-[#0B1F33] dark:text-white" : "text-slate-300 dark:text-slate-600"}`}>
+                <h4 className={`break-words text-sm font-extrabold leading-5 ${form.title ? "text-[#102D43] dark:text-white" : "text-slate-300 dark:text-slate-600"}`}>
                   {form.title || "Titre de la demande"}
                 </h4>
 
                 {form.description && <p className="line-clamp-3 text-xs leading-5 text-slate-500">{form.description}</p>}
 
-                <span className="inline-block rounded-md bg-[#16B8B1]/10 px-2 py-1 text-[10px] font-bold text-[#0F9691] dark:text-[#16B8B1]">{missionLabel}</span>
+                <span className="inline-block rounded-md bg-[#16B8B1]/12 px-2 py-1 text-[10px] font-bold text-[#0B7F7A] dark:text-[#5EE0DA]">{missionLabel}</span>
 
                 {form.skills.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
@@ -565,7 +567,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                   </div>
                 )}
 
-                <dl className="space-y-1.5 border-t border-slate-100 pt-3 text-xs dark:border-white/10">
+                <dl className="space-y-1.5 border-t border-[#102D43]/[.07] pt-3 text-xs dark:border-white/10">
                   <Row label="Début" value={fmt(form.start_at)} />
                   <Row label="Fin" value={fmt(form.end_at)} />
                   <Row label="Charge" value={`${form.workload_percent} %`} />
@@ -575,7 +577,7 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
                 </dl>
 
                 {budgetText && (
-                  <div className="rounded-lg bg-[#16B8B1]/10 px-3 py-2 text-xs font-bold text-[#0F9691] dark:text-[#16B8B1]">{budgetText}</div>
+                  <div className="rounded-xl bg-[#16B8B1]/12 px-3 py-2 text-xs font-bold text-[#0B7F7A] dark:text-[#5EE0DA]">{budgetText}</div>
                 )}
               </div>
             </div>
@@ -583,28 +585,28 @@ export default function CreateResourceRequestModal({ requestId, onClose, onSucce
         </div>
 
         {/* ===== Pied ===== */}
-        <footer className="flex items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3.5 sm:px-7 dark:border-white/10 dark:bg-[#131E47]">
+        <footer className="flex items-center justify-between gap-3 border-t border-[#102D43]/[.07] bg-white/60 px-5 py-3.5 sm:px-7 dark:border-white/10 dark:bg-white/5">
           <button
             type="button"
             onClick={() => goTo(Math.max(0, step - 1))}
             disabled={step === 0 || submitting || loadingRequest}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:invisible dark:hover:bg-white/5"
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold text-slate-500 transition hover:bg-white hover:text-slate-700 disabled:invisible dark:hover:bg-white/5"
           >
             <ChevronLeft size={16} /> Retour
           </button>
 
           <div className="flex flex-1 justify-end gap-2">
-            <button type="button" onClick={onClose} className="hidden rounded-lg px-4 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 sm:block dark:hover:bg-white/5">Annuler</button>
+            <button type="button" onClick={onClose} className="hidden rounded-xl px-4 py-2 text-sm font-bold text-slate-500 transition hover:bg-white sm:block dark:hover:bg-white/5">Annuler</button>
             {!isLast ? (
-              <button type="button" onClick={goNext} disabled={loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B1F33] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#163650] disabled:opacity-50 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#0F9691]">
+              <button type="button" onClick={goNext} disabled={loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2CC4BE] px-5 py-2 text-sm font-bold text-[#062B33] shadow-sm shadow-[#16B8B1]/30 transition hover:bg-[#22B3AD] disabled:opacity-50">
                 Continuer <ChevronRight size={16} />
               </button>
             ) : (
               <>
-                <button type="button" onClick={() => submit("draft")} disabled={submitting || loadingRequest} className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300">
+                <button type="button" onClick={() => submit("draft")} disabled={submitting || loadingRequest} className="rounded-xl border border-white/90 bg-white/80 px-4 py-2 text-sm font-bold text-[#102D43] shadow-sm transition hover:bg-white disabled:opacity-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300">
                   Brouillon
                 </button>
-                <button type="button" onClick={() => submit("published")} disabled={submitting || loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#16B8B1] px-5 py-2 text-sm font-bold text-[#0B1F33] shadow-sm transition hover:bg-[#0F9691] hover:text-white disabled:opacity-50">
+                <button type="button" onClick={() => submit("published")} disabled={submitting || loadingRequest} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2CC4BE] px-5 py-2 text-sm font-bold text-[#062B33] shadow-sm shadow-[#16B8B1]/30 transition hover:bg-[#22B3AD] disabled:opacity-50">
                   {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                   {submitting ? "Publication…" : "Publier la demande"}
                 </button>
@@ -680,16 +682,16 @@ function SkillAutocomplete({ allSkills, existingSkills, onAdd }) {
             placeholder="Ex. Laravel, React, UX design…"
             className={`${inputCls} pl-10 pr-28`}
           />
-          <button type="button" onClick={handleSubmit} disabled={!query.trim()} className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-md bg-[#16B8B1]/10 px-2.5 py-1.5 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20 disabled:opacity-50 dark:text-[#16B8B1]">
+          <button type="button" onClick={handleSubmit} disabled={!query.trim()} className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-lg bg-[#16B8B1]/12 px-2.5 py-1.5 text-xs font-bold text-[#0B7F7A] transition hover:bg-[#16B8B1]/22 disabled:opacity-50 dark:text-[#5EE0DA]">
             <Plus size={13} /> Ajouter
           </button>
         </div>
       </Field>
 
       {showSuggestions && cleanQuery && (
-        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-[#131E47]">
+        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-white/90 bg-white/95 shadow-[0_24px_50px_-20px_rgba(16,45,67,.4)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0B2235]/95">
           {suggestions.length === 0 ? (
-            <button type="button" onClick={handleSubmit} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition hover:bg-slate-50 dark:hover:bg-white/5">
+            <button type="button" onClick={handleSubmit} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition hover:bg-[#16B8B1]/8 dark:hover:bg-white/5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10"><Plus size={15} /></span>
               <span className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">Créer <strong>« {query.trim()} »</strong></span>
               <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">Personnalisée</span>
@@ -698,12 +700,12 @@ function SkillAutocomplete({ allSkills, existingSkills, onAdd }) {
             <>
               {suggestions.map((skill) => (
                 <button key={skill.id} type="button" onClick={() => { onAdd({ id: skill.id, name: skill.name }); reset(); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-slate-600 transition hover:bg-[#16B8B1]/10 dark:text-slate-300 dark:hover:bg-white/5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Plus size={15} /></span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16B8B1]/12 text-[#0F9691]"><Plus size={15} /></span>
                   {skill.name}
                 </button>
               ))}
               {!exactMatch && (
-                <button type="button" onClick={handleSubmit} className="flex w-full items-center gap-3 border-t border-slate-100 px-4 py-3 text-left text-sm text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
+                <button type="button" onClick={handleSubmit} className="flex w-full items-center gap-3 border-t border-[#102D43]/[.07] px-4 py-3 text-left text-sm text-slate-600 transition hover:bg-[#16B8B1]/8 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10"><Plus size={15} /></span>
                   Créer « {query.trim()} »
                 </button>
@@ -723,7 +725,7 @@ function StepBlock({ title, text, children }) {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-base font-bold tracking-tight text-[#0B1F33] dark:text-white">{title}</h3>
+        <h3 className="text-base font-extrabold tracking-tight text-[#102D43] dark:text-white">{title}</h3>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{text}</p>
       </div>
       <div className="space-y-5">{children}</div>
@@ -734,14 +736,14 @@ function StepBlock({ title, text, children }) {
 function Field({ label, children }) {
   return (
     <div className="w-full min-w-0">
-      <label className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</label>
+      <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">{label}</label>
       {children}
     </div>
   );
 }
 
 function Card({ children }) {
-  return <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-white/10 dark:bg-[#0A1230]">{children}</div>;
+  return <div className="rounded-2xl border border-white/90 bg-white/75 p-4 shadow-[0_10px_24px_-20px_rgba(16,45,67,.4)] sm:p-5 dark:border-white/10 dark:bg-white/5">{children}</div>;
 }
 
 function ChoiceCard({ active, onClick, label, hint, icon: Icon, tone }) {
@@ -751,19 +753,19 @@ function ChoiceCard({ active, onClick, label, hint, icon: Icon, tone }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
+      className={`relative flex items-start gap-3 rounded-2xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
         active
-          ? rose ? "border-rose-300 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10" : "border-[#16B8B1] bg-[#16B8B1]/5 dark:bg-[#16B8B1]/10"
-          : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-[#0A1230] dark:hover:border-white/20"
+          ? rose ? "border-rose-300 bg-rose-50/70 dark:border-rose-500/30 dark:bg-rose-500/10" : "border-[#16B8B1] bg-[#16B8B1]/8 dark:bg-[#16B8B1]/10"
+          : "border-white/90 bg-white/75 hover:bg-white dark:border-white/10 dark:bg-white/5"
       }`}
     >
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
-        active ? (rose ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20" : "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#16B8B1]") : "bg-slate-100 text-slate-400 dark:bg-white/5"
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+        active ? (rose ? "bg-rose-100 text-rose-600 dark:bg-rose-500/20" : "bg-[#16B8B1]/15 text-[#0F9691]") : "bg-slate-100 text-slate-400 dark:bg-white/5"
       }`}>
         <Icon size={17} />
       </span>
       <span className="min-w-0 pr-5">
-        <span className={`block text-sm font-semibold ${active ? "text-[#0B1F33] dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{label}</span>
+        <span className={`block text-sm font-bold ${active ? "text-[#102D43] dark:text-white" : "text-slate-600 dark:text-slate-300"}`}>{label}</span>
         <span className="mt-0.5 block text-xs text-slate-400">{hint}</span>
       </span>
       {active && (

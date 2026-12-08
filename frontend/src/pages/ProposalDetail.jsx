@@ -1,10 +1,10 @@
+/* Emplacement : src/pages/ProposalDetail.jsx (remplace l'ancien fichier)
+ * Refonte Aqua : en-tête compact, thème vert aqua uniquement, sans icônes décoratives,
+ * cartes en verre, suivi de recrutement en étapes. Logique, appels API et permissions inchangés. */
+
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft, Loader2, AlertCircle, Check, X, FileText,
-  CheckCircle2, XCircle, RefreshCw, Calendar, MessageSquare,
-  User, ChevronDown, ChevronUp, Video, Upload
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, ChevronDown, ChevronUp, FileText, Loader2, X } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -17,20 +17,20 @@ import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
    CONSTANTES
 ============================================================ */
 const STATUS_CFG = {
-  draft:     { label: "Brouillon", tone: "bg-slate-100 text-slate-600" },
-  sent:      { label: "Envoyée",   tone: "bg-amber-100 text-amber-700" },
-  viewed:    { label: "Consultée", tone: "bg-blue-100 text-blue-700" },
-  accepted:  { label: "Acceptée",  tone: "bg-teal-100 text-teal-700" },
-  declined:  { label: "Refusée",   tone: "bg-rose-100 text-rose-700" },
-  expired:   { label: "Expirée",   tone: "bg-slate-100 text-slate-500" },
-  cancelled: { label: "Annulée",   tone: "bg-slate-100 text-slate-500" },
+  draft:     { label: "Brouillon", tone: "bg-slate-100 text-slate-600 ring-slate-200" },
+  sent:      { label: "Envoyée",   tone: "bg-[#0B3445]/8 text-[#0B3445] ring-[#0B3445]/20" },
+  viewed:    { label: "Consultée", tone: "bg-[#C9F3F5]/70 text-[#0B5F66] ring-[#A8EDE8]" },
+  accepted:  { label: "Acceptée",  tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  declined:  { label: "Refusée",   tone: "bg-rose-50 text-rose-700 ring-rose-200" },
+  expired:   { label: "Expirée",   tone: "bg-amber-50 text-amber-700 ring-amber-200" },
+  cancelled: { label: "Annulée",   tone: "bg-slate-100 text-slate-500 ring-slate-200" },
 };
 
 const INTERVIEW_CFG = {
-  pending:   { label: "À planifier",        tone: "bg-amber-100 text-amber-700" },
-  scheduled: { label: "Entretien planifié", tone: "bg-blue-100 text-blue-700" },
-  validated: { label: "Entretien validé",   tone: "bg-teal-100 text-teal-700" },
-  failed:    { label: "Non concluant",      tone: "bg-rose-100 text-rose-700" },
+  pending:   { label: "À planifier",        tone: "bg-amber-50 text-amber-700 ring-amber-200" },
+  scheduled: { label: "Entretien planifié", tone: "bg-[#C9F3F5]/70 text-[#0B5F66] ring-[#A8EDE8]" },
+  validated: { label: "Entretien validé",   tone: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  failed:    { label: "Non concluant",      tone: "bg-rose-50 text-rose-700 ring-rose-200" },
 };
 
 const DOC_TYPES = { contract: "Contrat", agreement: "Accord", attachment: "Pièce jointe", other: "Autre" };
@@ -88,20 +88,22 @@ const safeParseArray = (value) => {
 
 const tagLabel = (t) => (typeof t === "string" ? t : t?.name || t?.label || "");
 
-const cardCls = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70";
-const labelCls = "text-xs font-semibold text-slate-400";
+/* Surfaces Aqua */
+const cardCls = "rounded-[24px] bg-white/75 ring-1 ring-white/90 shadow-[0_1px_0_rgba(255,255,255,.95)_inset,0_20px_44px_-28px_rgba(11,52,69,.38)] backdrop-blur-xl dark:bg-[#102242]/60 dark:ring-white/10";
+const softBox = "rounded-2xl bg-white/60 ring-1 ring-white/80 dark:bg-white/5 dark:ring-white/10";
+const labelCls = "text-[11px] font-bold uppercase tracking-wide text-slate-400";
 const inputCls =
-  "w-full rounded-2xl border border-slate-200 bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-800 outline-none transition focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/10";
+  "w-full rounded-2xl border border-white/80 bg-white/80 px-4 py-2.5 text-sm font-medium text-[#0B3445] outline-none transition focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15";
 
 /* ============================================================
    PETITS COMPOSANTS
 ============================================================ */
 const BTN_VARIANTS = {
-  primary: "bg-[#16B8B1] text-[#0B1F33] hover:bg-[#0F9691] hover:text-white shadow-[0_8px_20px_rgba(22,184,177,0.25)] hover:-translate-y-0.5",
-  dark: "bg-[#0B1F33] text-white hover:bg-[#0F9691] shadow-md hover:-translate-y-0.5",
-  outline: "border border-slate-200 bg-white text-slate-700 hover:border-[#16B8B1] hover:text-[#0F9691]",
-  danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 hover:border-rose-300",
-  dangerSolid: "bg-rose-600 text-white hover:bg-rose-700 shadow-md",
+  primary: "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_22px_-12px_rgba(22,184,177,0.9)] hover:brightness-95",
+  dark: "bg-[#0B3445] text-white shadow-md hover:bg-[#16506A]",
+  outline: "border border-white/90 bg-white/70 text-slate-700 hover:border-[#16B8B1] hover:text-[#0F9691]",
+  danger: "border border-rose-200 bg-white/70 text-rose-600 hover:bg-rose-50 hover:border-rose-300",
+  dangerSolid: "bg-rose-600 text-white shadow-md hover:bg-rose-700",
 };
 
 function Btn({ variant = "dark", className = "", as: As = "button", children, ...props }) {
@@ -110,7 +112,7 @@ function Btn({ variant = "dark", className = "", as: As = "button", children, ..
     <As
       {...extra}
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[13px] font-extrabold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 active:scale-95 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 ${BTN_VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-[13px] font-extrabold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${BTN_VARIANTS[variant]} ${className}`}
     >
       {children}
     </As>
@@ -120,10 +122,10 @@ function Btn({ variant = "dark", className = "", as: As = "button", children, ..
 function Section({ title, subtitle, right, children }) {
   return (
     <section className={`${cardCls} overflow-hidden`}>
-      <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+      <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-4 sm:px-6">
         <div className="min-w-0">
-          <h2 className="text-base font-extrabold tracking-tight text-[#0B1F33]">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-[13px] font-medium text-slate-500">{subtitle}</p>}
+          <h2 className="text-[15px] font-extrabold tracking-tight text-[#0B3445]">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-[12.5px] font-medium text-slate-500">{subtitle}</p>}
         </div>
         {right}
       </div>
@@ -134,9 +136,9 @@ function Section({ title, subtitle, right, children }) {
 
 function Row({ label, children }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-3 last:border-0">
+    <div className="flex items-start justify-between gap-4 border-b border-[#0B3445]/8 py-2.5 last:border-0">
       <dt className="shrink-0 text-[13px] font-medium text-slate-400">{label}</dt>
-      <dd className="break-words text-right text-[13px] font-extrabold text-[#0B1F33]">{children}</dd>
+      <dd className="break-words text-right text-[13px] font-extrabold text-[#0B3445]">{children}</dd>
     </div>
   );
 }
@@ -150,18 +152,17 @@ function LogoBox({ src, name }) {
         src={url}
         alt={name}
         onError={() => setFailed(true)}
-        className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-slate-200"
+        className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-2 ring-white/80"
       />
     );
   }
   return (
-    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-xl font-extrabold text-[#0F9691]">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/12 text-xl font-extrabold text-[#0F9691] ring-2 ring-white/80">
       {(name || "?").charAt(0).toUpperCase()}
     </div>
   );
 }
 
-// Texte avec "Voir plus / Voir moins"
 function CollapsibleText({ text, limit = 250, className = "" }) {
   const [isExpanded, setIsExpanded] = useState(false);
   if (!text) return null;
@@ -171,20 +172,14 @@ function CollapsibleText({ text, limit = 250, className = "" }) {
 
   return (
     <div className={className}>
-      <p className="whitespace-pre-line break-words text-sm font-medium leading-7 text-slate-600">
-        {displayedText}
-      </p>
+      <p className="whitespace-pre-line break-words text-sm font-medium leading-7 text-slate-600">{displayedText}</p>
       {isLong && (
         <button
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#0F9691] transition-colors hover:text-[#16B8B1]"
         >
-          {isExpanded ? (
-            <>Voir moins <ChevronUp size={14} /></>
-          ) : (
-            <>Voir plus <ChevronDown size={14} /></>
-          )}
+          {isExpanded ? <>Voir moins <ChevronUp size={14} /></> : <>Voir plus <ChevronDown size={14} /></>}
         </button>
       )}
     </div>
@@ -194,7 +189,7 @@ function CollapsibleText({ text, limit = 250, className = "" }) {
 function ConfirmModal({ config, onClose }) {
   if (!config) return null;
   return (
-    <div className={`${JAKARTA} fixed inset-0 z-[100] flex items-center justify-center bg-[#0B1F33]/60 p-4 backdrop-blur-sm`} onClick={onClose}>
+    <div className={`${JAKARTA} fixed inset-0 z-[100] flex items-center justify-center bg-[#0B3445]/55 p-4 backdrop-blur-sm`} onClick={onClose}>
       <div
         className="w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-[0_30px_90px_rgba(6,20,31,0.35)]"
         role="dialog"
@@ -202,10 +197,10 @@ function ConfirmModal({ config, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-7">
-          <h3 className="text-lg font-extrabold tracking-tight text-[#0B1F33]">{config.title}</h3>
+          <h3 className="text-lg font-extrabold tracking-tight text-[#0B3445]">{config.title}</h3>
           <p className="mt-3 text-sm font-medium leading-relaxed text-slate-600">{config.message}</p>
         </div>
-        <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-[#F3F6FC] px-6 py-4">
+        <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4">
           <Btn variant="outline" onClick={onClose}>Annuler</Btn>
           <Btn variant={config.tone || "primary"} onClick={config.onConfirm}>{config.confirmText || "Confirmer"}</Btn>
         </div>
@@ -456,9 +451,9 @@ export default function ProposalDetail() {
     return (
       <AppShell>
         <JakartaStyle />
-        <main className={`${JAKARTA} flex min-h-[65vh] items-center justify-center bg-[#F3F6FC]`}>
-          <div className="flex items-center gap-3 text-sm font-bold text-slate-500">
-            <Loader2 className="animate-spin text-[#16B8B1]" size={22} /> Chargement de la proposition
+        <main className={`${JAKARTA} flex min-h-[65vh] items-center justify-center`}>
+          <div className={`${cardCls} flex items-center gap-3 px-6 py-4 text-sm font-bold text-slate-500`}>
+            <Loader2 className="animate-spin text-[#16B8B1]" size={20} /> Chargement de la proposition
           </div>
         </main>
       </AppShell>
@@ -469,12 +464,12 @@ export default function ProposalDetail() {
     return (
       <AppShell>
         <JakartaStyle />
-        <main className={`${JAKARTA} flex min-h-[70vh] items-center justify-center bg-[#F3F6FC] px-4`}>
+        <main className={`${JAKARTA} flex min-h-[70vh] items-center justify-center px-4`}>
           <div className={`${cardCls} w-full max-w-lg p-9 text-center`}>
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
               <AlertCircle size={26} />
             </span>
-            <h1 className="mt-5 text-xl font-extrabold text-[#0B1F33]">
+            <h1 className="mt-5 text-xl font-extrabold text-[#0B3445]">
               {error === "forbidden" ? "Accès refusé" : "Proposition introuvable"}
             </h1>
             <p className="mt-2 text-sm font-medium leading-6 text-slate-500">
@@ -646,10 +641,10 @@ export default function ProposalDetail() {
   ];
 
   const stepCls = {
-    done: "bg-[#16B8B1] text-[#0B1F33]",
-    current: "bg-[#0B1F33] text-white ring-4 ring-[#16B8B1]/25",
+    done: "bg-[#16B8B1] text-white",
+    current: "bg-[#0B3445] text-white ring-4 ring-[#16B8B1]/25",
     failed: "bg-rose-500 text-white",
-    todo: "bg-slate-200 text-slate-500",
+    todo: "bg-white text-slate-400 ring-1 ring-slate-200",
   };
 
   const nextStep = (() => {
@@ -763,9 +758,9 @@ export default function ProposalDetail() {
 
   const infoBox = (tone, text) => {
     const tones = {
-      teal: "bg-[#16B8B1]/10 text-[#0F9691]",
-      rose: "bg-rose-50 text-rose-700",
-      slate: "bg-[#F3F6FC] text-slate-700",
+      teal: "bg-[#16B8B1]/10 text-[#0B7F7A]",
+      rose: "bg-rose-50/90 text-rose-700",
+      slate: "bg-white/70 text-slate-700",
     };
     return <p className={`rounded-2xl p-4 text-sm font-medium leading-6 ${tones[tone]}`}>{text}</p>;
   };
@@ -776,8 +771,8 @@ export default function ProposalDetail() {
   return (
     <AppShell>
       <JakartaStyle />
-      <main className={`${JAKARTA} min-h-screen bg-[#F3F6FC] px-4 py-6 sm:px-6 sm:py-8 lg:px-8`}>
-        <div className="mx-auto max-w-6xl space-y-5">
+      <main className={`${JAKARTA} px-3 pb-10 pt-4 sm:px-5 lg:px-6`}>
+        <div className="space-y-4">
           <Link
             to="/collaborations"
             className="inline-flex items-center gap-2 text-[13px] font-bold text-slate-500 transition hover:text-[#0F9691]"
@@ -785,35 +780,41 @@ export default function ProposalDetail() {
             <ArrowLeft size={15} /> Retour aux collaborations
           </Link>
 
-          {/* ---------- En-tête ---------- */}
-          <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] text-white shadow-[0_20px_50px_-20px_rgba(11,34,54,0.5)]">
-            <span className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#16B8B1]/30 blur-3xl" />
-            <span className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
-            <div className="relative flex flex-col gap-4 px-5 pb-7 pt-7 sm:flex-row sm:items-start sm:justify-between sm:px-8">
+          {/* ---------- En-tête compact ---------- */}
+          <section className={`${cardCls} relative overflow-hidden`}>
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#35E0D6] to-[#16B8B1]" />
+            <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-4 pt-5 sm:px-6">
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#7FE8E1]">{eyebrow}</p>
-                <h1 className="mt-2 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-[32px]">{heading}</h1>
-                <p className="mt-2 text-sm font-medium text-white/70">
-                  Pour la demande <span className="font-bold text-white">{requestTitle}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#16B8B1]/12 px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-wide text-[#0F9691]">
+                  {eyebrow}
+                </span>
+                <h1 className="mt-2 break-words text-xl font-extrabold tracking-tight text-[#0B3445] sm:text-2xl">{heading}</h1>
+                <p className="mt-1 text-[13px] font-medium text-slate-500">
+                  Pour la demande <span className="font-bold text-[#0B3445]">{requestTitle}</span>
+                  <span className="text-slate-300"> · </span>#{proposal.id}
                 </p>
               </div>
-              <span className={`inline-flex w-fit shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold ${cfg.tone}`}>
+              <span className={`inline-flex w-fit shrink-0 rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${cfg.tone}`}>
                 {cfg.label}
               </span>
             </div>
-            <dl className="relative grid grid-cols-2 gap-px border-t border-white/10 bg-white/10 lg:grid-cols-4">
-              {heroFacts.map((f) => (
-                <div key={f.label} className="min-w-0 bg-[#0B2235]/60 px-5 py-4 backdrop-blur sm:px-8">
-                  <dt className="text-xs font-semibold text-white/55">{f.label}</dt>
-                  <dd className="mt-1 break-words text-sm font-extrabold">{f.value}</dd>
-                </div>
-              ))}
+            <dl className="grid grid-cols-2 border-t border-[#0B3445]/8 lg:grid-cols-4">
+              {heroFacts.map((f, i) => {
+                return (
+                  <div key={f.label} className={`flex min-w-0 items-center gap-3 px-5 py-3 sm:px-6 ${i % 2 === 1 ? "border-l border-[#0B3445]/8" : ""} ${i > 1 ? "border-t border-[#0B3445]/8 lg:border-t-0" : ""} ${i > 0 ? "lg:border-l lg:border-[#0B3445]/8" : ""}`}>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] font-semibold text-slate-400">{f.label}</dt>
+                      <dd className="break-words text-[13px] font-extrabold text-[#0B3445]">{f.value}</dd>
+                    </div>
+                  </div>
+                );
+              })}
             </dl>
           </section>
 
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
             {/* ================= COLONNE PRINCIPALE ================= */}
-            <div className="space-y-5">
+            <div className="space-y-4">
               {/* ---------- Suivi du recrutement ---------- */}
               {showTracker && (
                 <div ref={trackerRef} className="scroll-mt-24">
@@ -827,10 +828,10 @@ export default function ProposalDetail() {
                           : "Entretien, puis création de la mission"
                     }
                     right={
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${intCfg.tone}`}>{intCfg.label}</span>
+                      <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${intCfg.tone}`}>{intCfg.label}</span>
                     }
                   >
-                    <div className="space-y-6 p-5 pt-3 sm:p-6 sm:pt-3">
+                    <div className="space-y-5 p-5 pt-2 sm:p-6 sm:pt-2">
                       <ol className="flex items-start">
                         {steps.map((s, i) => (
                           <li key={s.label} className="relative flex flex-1 flex-col items-center text-center">
@@ -850,32 +851,26 @@ export default function ProposalDetail() {
                       </ol>
 
                       {proposal.interview_at && interviewStatus !== "pending" && (
-                        <div className="rounded-2xl bg-[#F3F6FC] p-5">
+                        <div className={`${softBox} p-5`}>
                           <div className="grid gap-4 sm:grid-cols-2">
                             <div>
                               <p className={labelCls}>Date et heure</p>
-                              <p className="mt-1 text-sm font-extrabold text-[#0B1F33]">
-                                {fmtDateTime(proposal.interview_at)}
-                              </p>
+                              <p className="mt-1 text-sm font-extrabold text-[#0B3445]">{fmtDateTime(proposal.interview_at)}</p>
                             </div>
                             <div>
                               <p className={labelCls}>{proposal.interview_mode === "visio" ? "Format" : "Lieu"}</p>
-                              <p className="mt-1 text-sm font-extrabold text-[#0B1F33]">
-                                {proposal.interview_location || "Non précisé"}
-                              </p>
+                              <p className="mt-1 text-sm font-extrabold text-[#0B3445]">{proposal.interview_location || "Non précisé"}</p>
                             </div>
                           </div>
                           {proposal.interview_notes && (
                             <div className="mt-4">
                               <p className={labelCls}>Informations complémentaires</p>
-                              <p className="mt-1 whitespace-pre-line text-sm font-medium text-slate-700">
-                                {proposal.interview_notes}
-                              </p>
+                              <p className="mt-1 whitespace-pre-line text-sm font-medium text-slate-700">{proposal.interview_notes}</p>
                             </div>
                           )}
                           {joinUrl && (
                             <Btn as="a" href={joinUrl} target="_blank" rel="noreferrer" variant="dark" className="mt-4">
-                              <Video size={16} /> Rejoindre l'entretien
+                              Rejoindre l'entretien
                             </Btn>
                           )}
                         </div>
@@ -887,9 +882,9 @@ export default function ProposalDetail() {
                           {(interviewStatus === "pending" || showSchedule) && (
                             <form
                               onSubmit={submitInterview}
-                              className="space-y-4 rounded-2xl bg-[#16B8B1]/5 p-5 ring-1 ring-[#16B8B1]/30"
+                              className="space-y-4 rounded-2xl bg-[#16B8B1]/5 p-5 ring-1 ring-[#16B8B1]/25"
                             >
-                              <p className="text-sm font-extrabold text-[#0B1F33]">
+                              <p className="text-sm font-extrabold text-[#0B3445]">
                                 {interviewStatus === "pending" ? "Planifier l'entretien" : "Replanifier l'entretien"}
                               </p>
                               <div className="grid gap-4 sm:grid-cols-2">
@@ -947,7 +942,7 @@ export default function ProposalDetail() {
                                 )}
                                 <Btn type="submit" variant="dark" disabled={actionLoading}>
                                   {actionLoading && <Loader2 size={14} className="animate-spin" />}
-                                  <Calendar size={16} /> Envoyer la convocation
+                                  Envoyer la convocation
                                 </Btn>
                               </div>
                             </form>
@@ -956,34 +951,34 @@ export default function ProposalDetail() {
                           {interviewStatus === "scheduled" && !showSchedule && (
                             <div className="flex flex-col gap-3 sm:flex-row">
                               <Btn variant="primary" onClick={validateInterview} disabled={actionLoading} className="flex-1">
-                                <CheckCircle2 size={16} /> Valider l'entretien
+                                Valider l'entretien
                               </Btn>
                               <Btn variant="danger" onClick={rejectInterview} disabled={actionLoading} className="flex-1">
-                                <XCircle size={16} /> Non concluant
+                                Non concluant
                               </Btn>
                               <Btn variant="outline" onClick={() => setShowSchedule(true)} disabled={actionLoading}>
-                                <RefreshCw size={16} /> Replanifier
+                                Replanifier
                               </Btn>
                             </div>
                           )}
 
                           {interviewStatus === "validated" && isJob && trialActive && (
-                            <div className="space-y-3 rounded-2xl bg-blue-50 p-5">
-                              <p className="text-sm font-extrabold text-blue-900">
+                            <div className="space-y-3 rounded-2xl bg-[#16B8B1]/10 p-5">
+                              <p className="text-sm font-extrabold text-[#0B3445]">
                                 Période d'essai en cours
                                 {mission?.trial_ends_at && (
                                   <span className="font-semibold"> jusqu'au {fmtDate(mission.trial_ends_at)}</span>
                                 )}
                               </p>
-                              <p className="text-sm font-medium text-blue-800">
+                              <p className="text-sm font-medium text-[#0B3445]/80">
                                 À l'issue de l'essai, confirmez le talent : il passera en CDI sans date de fin et sera ajouté à vos salariés.
                               </p>
                               <div className="flex flex-col gap-2 sm:flex-row">
                                 <Btn variant="primary" onClick={validateTrial} disabled={actionLoading}>
-                                  <CheckCircle2 size={16} /> Confirmer en CDI
+                                  Confirmer en CDI
                                 </Btn>
                                 <Btn variant="danger" onClick={rejectTrial} disabled={actionLoading}>
-                                  <XCircle size={16} /> Ne pas confirmer
+                                  Ne pas confirmer
                                 </Btn>
                               </div>
                             </div>
@@ -1018,13 +1013,11 @@ export default function ProposalDetail() {
               )}
 
               {/* ---------- Détails de la mission ---------- */}
-              <Section title="Détails de la mission" subtitle="Les conditions de la demande à laquelle ce dossier répond">
-                <div className="px-5 pb-5 sm:px-6">
+              <Section title="Détails de la demande" subtitle="Les conditions de la demande à laquelle ce dossier répond">
+                <div className="px-5 pb-4 sm:px-6">
                   <div className="grid gap-x-10 gap-y-2 md:grid-cols-2">
                     <div>
-                      <p className="mb-1 mt-2 text-xs font-extrabold text-[#0F9691]">
-                        Informations générales
-                      </p>
+                      <p className="mb-1 mt-1 text-xs font-extrabold text-[#0F9691]">Informations générales</p>
                       <dl>
                         <Row label="Type de contrat">{contractLabel}</Row>
                         <Row label="Début">{startAt ? fmtDate(startAt) : "À définir"}</Row>
@@ -1035,9 +1028,7 @@ export default function ProposalDetail() {
                     </div>
 
                     <div>
-                      <p className="mb-1 mt-2 text-xs font-extrabold text-[#0F9691]">
-                        Conditions d'exercice
-                      </p>
+                      <p className="mb-1 mt-1 text-xs font-extrabold text-[#0F9691]">Conditions d'exercice</p>
                       <dl>
                         <Row label="Charge de travail">{workload != null ? `${workload} % du temps` : "Non précisée"}</Row>
                         <Row label="Lieu">{location || "Non précisé"}</Row>
@@ -1050,7 +1041,7 @@ export default function ProposalDetail() {
                 </div>
 
                 {skills.length > 0 && (
-                  <div className="border-t border-slate-100 px-5 py-4 sm:px-6">
+                  <div className="border-t border-[#0B3445]/8 px-5 py-4 sm:px-6">
                     <p className={labelCls}>Compétences requises</p>
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {skills.map((s, i) => (
@@ -1067,11 +1058,11 @@ export default function ProposalDetail() {
                 )}
 
                 {tags.length > 0 && (
-                  <div className="border-t border-slate-100 px-5 py-4 sm:px-6">
+                  <div className="border-t border-[#0B3445]/8 px-5 py-4 sm:px-6">
                     <p className={labelCls}>Domaines</p>
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {tags.map((t, i) => (
-                        <li key={`${t}-${i}`} className="rounded-full bg-[#F3F6FC] px-3 py-1.5 text-xs font-bold text-slate-600">
+                        <li key={`${t}-${i}`} className="rounded-full bg-white/70 px-3 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-white/90">
                           {t}
                         </li>
                       ))}
@@ -1082,11 +1073,11 @@ export default function ProposalDetail() {
 
               {/* ---------- Lettre + Description ---------- */}
               {(proposal.message || req.description || proposal.conditions || proposal.description) && (
-                <div className="grid gap-5 md:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-2">
                   {proposal.message && (
                     <Section title="Lettre d'accompagnement" subtitle="Le message transmis avec le dossier">
                       <div className="px-5 pb-5 sm:px-6">
-                        <div className="rounded-2xl bg-[#F3F6FC] p-4">
+                        <div className={`${softBox} p-4`}>
                           <CollapsibleText text={proposal.message} limit={200} />
                         </div>
                       </div>
@@ -1122,50 +1113,14 @@ export default function ProposalDetail() {
             </div>
 
             {/* ================= COLONNE LATÉRALE ================= */}
-            <aside className="space-y-5">
-              <Section title={sideCard.title}>
-                <div className="px-5 pb-5 sm:px-6">
-                  <div className="flex items-center gap-4">
-                    <LogoBox src={sideCard.logo} name={sideCard.name} />
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-extrabold text-[#0B1F33]">{sideCard.name}</p>
-                      {sideCard.line && (
-                        <p className="mt-0.5 truncate text-sm font-medium text-slate-500">{sideCard.line}</p>
-                      )}
-                    </div>
-                  </div>
-                  {sideCard.desc && (
-                    <p className="mt-4 line-clamp-3 border-t border-slate-100 pt-3 text-xs font-medium leading-5 text-slate-500">
-                      {sideCard.desc}
-                    </p>
-                  )}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {!showCompanyCard && proposal.professional_profile_id && (
-                      <Btn as={Link} to={`/talents/${proposal.professional_profile_id}`} variant="outline" className="flex-1">
-                        <User size={16} /> Voir le profil
-                      </Btn>
-                    )}
-                    {sideCard.messageTo && (
-                      <Btn
-                        as={Link}
-                        to={{
-                          pathname: "/messages",
-                          search: `?to=${sideCard.messageTo}&name=${encodeURIComponent(sideCard.name)}`
-                        }}
-                        variant="outline"
-                        className="flex-1"
-                      >
-                        <MessageSquare size={16} /> Envoyer un message
-                      </Btn>
-                    )}
-                  </div>
-                </div>
-              </Section>
-
+            <aside className="space-y-4">
               {nextStep && (
-                <div className="rounded-[22px] bg-[#16B8B1]/10 p-5 ring-1 ring-[#16B8B1]/30">
-                  <h3 className="text-sm font-extrabold text-[#0B1F33]">{nextStep.title}</h3>
+                <div className="rounded-[22px] bg-gradient-to-br from-[#16B8B1]/12 to-[#E4DCFF]/50 p-5 ring-1 ring-[#16B8B1]/25">
+                  <h3 className="text-sm font-extrabold text-[#0B3445]">{nextStep.title}</h3>
                   <p className="mt-1.5 text-sm font-medium leading-6 text-slate-600">{nextStep.text}</p>
+                  {proposal.expires_at && isPending && (
+                    <p className="mt-3 text-[11px] font-bold text-[#0F9691]">Réponse attendue avant le {fmtDate(proposal.expires_at)}</p>
+                  )}
                 </div>
               )}
 
@@ -1173,29 +1128,29 @@ export default function ProposalDetail() {
                 <div className="flex flex-col gap-3">
                   {joinUrl && !showTracker && (
                     <Btn as="a" href={joinUrl} target="_blank" rel="noreferrer" variant="dark">
-                      <Video size={16} /> Rejoindre l'entretien
+                      Rejoindre l'entretien
                     </Btn>
                   )}
 
                   {canAnswer && isTalentApplication && isInterviewManager && interviewStatus === "pending" && (
                     <Btn variant="primary" onClick={scrollToTracker}>
-                      <Calendar size={16} /> Planifier un entretien
+                      Planifier un entretien
                     </Btn>
                   )}
                   {canAnswer && !isTalentApplication && (
                     <Btn variant="primary" onClick={() => doAction("accept")} disabled={actionLoading}>
-                      <CheckCircle2 size={16} /> Accepter la proposition
+                      Accepter la proposition
                     </Btn>
                   )}
                   {canAnswer && (
                     <Btn variant="danger" onClick={() => doAction("decline")} disabled={actionLoading}>
-                      <XCircle size={16} /> {isTalentApplication ? "Refuser la candidature" : "Refuser"}
+                      {isTalentApplication ? "Refuser la candidature" : "Refuser"}
                     </Btn>
                   )}
 
                   {canCancel && (
                     <Btn variant="danger" onClick={() => doAction("cancel")} disabled={actionLoading}>
-                      <XCircle size={16} /> {isTalentAuthor ? "Retirer ma candidature" : "Annuler la proposition"}
+                      {isTalentAuthor ? "Retirer ma candidature" : "Annuler la proposition"}
                     </Btn>
                   )}
 
@@ -1207,16 +1162,52 @@ export default function ProposalDetail() {
                 </div>
               )}
 
+              <Section title={sideCard.title}>
+                <div className="px-5 pb-5 sm:px-6">
+                  <div className="flex items-center gap-4">
+                    <LogoBox src={sideCard.logo} name={sideCard.name} />
+                    <div className="min-w-0">
+                      <p className="truncate text-base font-extrabold text-[#0B3445]">{sideCard.name}</p>
+                      {sideCard.line && (
+                        <p className="mt-0.5 truncate text-sm font-medium text-slate-500">{sideCard.line}</p>
+                      )}
+                    </div>
+                  </div>
+                  {sideCard.desc && (
+                    <p className="mt-4 line-clamp-3 border-t border-[#0B3445]/8 pt-3 text-xs font-medium leading-5 text-slate-500">
+                      {sideCard.desc}
+                    </p>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {!showCompanyCard && proposal.professional_profile_id && (
+                      <Btn as={Link} to={`/talents/${proposal.professional_profile_id}`} variant="outline" className="flex-1">
+                        Voir le profil
+                      </Btn>
+                    )}
+                    {sideCard.messageTo && (
+                      <Btn
+                        as={Link}
+                        to={{
+                          pathname: "/messages",
+                          search: `?to=${sideCard.messageTo}&name=${encodeURIComponent(sideCard.name)}`,
+                        }}
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        Envoyer un message
+                      </Btn>
+                    )}
+                  </div>
+                </div>
+              </Section>
+
               {(isCompanySide || documents.length > 0) && (
-                <Section
-                  title="Documents"
-                  subtitle="Contrat et pièces du dossier"
-                >
+                <Section title="Documents" subtitle="Contrat et pièces du dossier">
                   <div className="space-y-3 px-5 pb-5 sm:px-6">
                     {isCompanySide && (
                       <div className="flex flex-wrap gap-2">
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#16B8B1] hover:text-[#0F9691]">
-                          <Upload size={13} /> Ajouter un contrat
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/90 bg-white/70 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-[#16B8B1] hover:text-[#0F9691]">
+                          Ajouter un contrat
                           <input
                             type="file"
                             accept=".pdf,.doc,.docx"
@@ -1225,8 +1216,8 @@ export default function ProposalDetail() {
                             onChange={(e) => uploadDocument(e, "contract")}
                           />
                         </label>
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0B1F33] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#0F9691]">
-                          <Upload size={13} /> Ajouter un fichier
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0B3445] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#16506A]">
+                          Ajouter un fichier
                           <input
                             type="file"
                             accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
@@ -1245,7 +1236,7 @@ export default function ProposalDetail() {
                     )}
 
                     {documents.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-slate-300 bg-[#F3F6FC]/60 p-6 text-center">
+                      <div className="rounded-2xl border border-dashed border-slate-300/80 bg-white/40 p-6 text-center">
                         <FileText size={26} className="mx-auto mb-2 text-slate-300" />
                         <p className="text-sm font-medium text-slate-500">
                           {isCompanySide
@@ -1255,10 +1246,10 @@ export default function ProposalDetail() {
                       </div>
                     ) : (
                       documents.map((d) => (
-                        <div key={d.id} className="flex items-center gap-3 rounded-2xl bg-[#F3F6FC] p-3">
+                        <div key={d.id} className={`${softBox} flex items-center gap-3 p-3`}>
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm"><FileText size={18} /></span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-extrabold text-[#0B1F33]">
+                            <p className="truncate text-sm font-extrabold text-[#0B3445]">
                               {d.original_name || d.file_path?.split("/").pop() || "Document"}
                             </p>
                             <p className="text-xs font-medium text-slate-500">

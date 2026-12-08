@@ -11,8 +11,8 @@ import { useAuth } from "../context/AuthContext";
 import ConversationContextMenu from "../components/ConversationContextMenu";
 import NewGroupModal from "../components/NewGroupModal";
 import ConversationInfoModal from "../components/ConversationInfoModal";
-import { JAKARTA, JakartaStyle, GlassButton } from "../components/explorer/CardKit";
-
+import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
+import Icon3D from "../components/ui/Icon3D";
 const API_BASE = "http://127.0.0.1:8001";
 const PLACEHOLDER_MESSAGE = "nouvelle conversation";
 const QUICK_REPLIES = [
@@ -21,6 +21,12 @@ const QUICK_REPLIES = [
   "Pouvez-vous m'envoyer plus de détails ?",
   "Merci pour votre retour.",
 ];
+
+/* Boutons d'action ronds, version verre clair (remplace GlassButton sur fond clair) */
+const ICON_BTN =
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80 text-[#0B3445] ring-1 ring-white/90 shadow-sm transition hover:bg-white hover:text-[#0F9691] active:scale-95 dark:bg-white/10 dark:text-white dark:ring-white/10";
+const TEAL_BTN =
+  "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] transition hover:brightness-95 active:scale-[.98]";
 
 /* ------------------------------- Helpers -------------------------------- */
 
@@ -161,8 +167,8 @@ function AvatarBubble({ path, name, size = 48, highlight = false, className = ""
   return (
     <div
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full font-extrabold ${
-        highlight ? "bg-gradient-to-br from-[#16B8B1] to-[#0F9691] text-white" : "bg-gradient-to-br from-slate-100 to-slate-200 text-slate-600 dark:from-white/10 dark:to-white/5 dark:text-slate-300"
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full font-extrabold ring-2 ring-white shadow-[0_8px_18px_-10px_rgba(11,52,69,0.5)] dark:ring-[#102242] ${
+        highlight ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33]" : "bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF] text-[#0B3445]"
       } ${className}`}
     >
       {imageUrl && !err ? (
@@ -176,7 +182,7 @@ function AvatarBubble({ path, name, size = 48, highlight = false, className = ""
 
 function GroupBubble({ size = 48 }) {
   return (
-    <div style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B2235] to-[#0F6F73] text-[#7FE8E1]">
+    <div style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#E4DCFF] to-[#BBDFFF] text-[#0B3445] ring-2 ring-white shadow-[0_8px_18px_-10px_rgba(11,52,69,0.5)] dark:ring-[#102242]">
       <Users size={size * 0.42} />
     </div>
   );
@@ -201,6 +207,7 @@ export default function Messages() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [opening, setOpening] = useState(false);
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [showGroupModal, setShowGroupModal] = useState(false);
@@ -263,7 +270,7 @@ export default function Messages() {
       if (!targetUserId && !activeId && list.length > 0) setActiveId(list[0].id);
     };
     initialize();
-    const interval = setInterval(loadConversations, 10000);
+    const interval = setInterval(loadConversations, 30000);
     return () => { mounted = false; clearInterval(interval); };
   }, [loadConversations]);
 
@@ -285,17 +292,16 @@ export default function Messages() {
     loadConversations();
   };
 
-  /* ---------------------- Ouverture via ?to=<userId> --------------------- */
-
   useEffect(() => {
-    if (!targetUserId || !user) return;
+    if (!targetUserId || !user?.id) return;
     const targetKey = `${user.id}-${targetUserId}`;
     if (handledTargetsRef.current.has(targetKey)) return;
     handledTargetsRef.current.add(targetKey);
 
-    let cancelled = false;
-
-    const openConversation = async () => {
+    // Pas d'annulation au nettoyage de l'effet : c'était la cause du bug
+    // (la réponse était jetée puis la relance était bloquée).
+    (async () => {
+      setOpening(true);
       try {
         const userId = Number(targetUserId);
         if (!Number.isInteger(userId) || userId <= 0) throw new Error("Identifiant utilisateur invalide.");
@@ -304,20 +310,26 @@ export default function Messages() {
         const res = await api.post("/conversations/direct", { user_id: userId });
         const conversation = res.data?.conversation;
         if (!conversation?.id) throw new Error("Conversation introuvable.");
-        if (cancelled) return;
 
         openConversationObject(conversation);
-
-        setSearchParams((params) => { params.delete("to"); params.delete("name"); return params; }, { replace: true });
       } catch (err) {
         console.error("Erreur ouverture conversation:", err);
-        if (!cancelled) flash(err.response?.data?.message || err.message || "Impossible d'ouvrir la conversation.");
+        handledTargetsRef.current.delete(targetKey);
+        flash(err.response?.data?.message || err.message || "Impossible d'ouvrir la conversation.");
+      } finally {
+        setOpening(false);
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete("to");
+            next.delete("name");
+            return next;
+          },
+          { replace: true }
+        );
       }
-    };
-
-    openConversation();
-    return () => { cancelled = true; };
-  }, [targetUserId, user, setSearchParams]);
+    })();
+  }, [targetUserId, user?.id]);
 
   /* ------------------------------ Messages ------------------------------ */
 
@@ -343,7 +355,7 @@ export default function Messages() {
     };
 
     fetchMessages();
-    const interval = setInterval(fetchMessages, 5000);
+    const interval = setInterval(fetchMessages, 15000);
     return () => { cancelled = true; clearInterval(interval); };
   }, [activeId]);
 
@@ -564,351 +576,342 @@ export default function Messages() {
   }
 
   const rowBase = "relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-3 text-left transition";
+  const rowActive = "bg-white/90 ring-1 ring-[#16B8B1]/30 shadow-[0_14px_28px_-18px_rgba(11,52,69,0.4)]";
+  const rowIdle = "hover:bg-white/60 dark:hover:bg-white/5";
+
+  /* En-tête de la conversation active (partagé desktop / mobile) */
+  const chatTitle = activeIsGroup ? activeConv?.title || "Groupe" : otherUser?.name || "Conversation";
+  const chatSubtitle = activeIsGroup ? `${activeConv?.participants?.length || 0} participants` : roleLabel(otherUser?.role);
 
   return (
     <AppShell>
       <JakartaStyle />
-      <div className={`${JAKARTA} tsc-in flex h-[calc(100vh-11rem)] min-h-[540px] flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,60,60,0.10)] dark:border-white/10 dark:bg-[#112A3A]`}>
-        
-        {/* ==================== BANNIÈRE UNIFIÉE (Une seule ligne) ==================== */}
-        <header className="relative z-10 flex shrink-0 overflow-hidden bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] text-white">
-          {/* Pattern global de points pour toute la bannière */}
-          <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
-          <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-[#16B8B1]/30 blur-3xl" />
+      <div className={`${JAKARTA} tsc-in flex h-[calc(100vh-11rem)] min-h-[540px] overflow-hidden rounded-[30px] bg-white/70 ring-1 ring-white/90 shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_30px_70px_-34px_rgba(11,52,69,0.4)] dark:bg-[#102242]/60 dark:ring-white/10`}>
 
-          {/* Partie Gauche de l'en-tête */}
-          <div className="relative flex w-full shrink-0 flex-col justify-center border-r border-white/10 px-5 py-4 md:w-[390px]">
-            <div className="flex items-end justify-between">
+        {/* ==================== LISTE DES CONVERSATIONS ==================== */}
+        <aside className={`w-full shrink-0 flex-col border-r border-[#0B3445]/[0.07] bg-white/40 md:flex md:w-[360px] dark:border-white/10 dark:bg-transparent ${showMobileList ? "flex" : "hidden"}`}>
+          <div className="shrink-0 space-y-3 px-5 pb-3 pt-5">
+            <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7FE8E1]">Messagerie</p>
-                <div className="mt-1 flex items-center gap-2.5">
-                  <h2 className="text-2xl font-extrabold tracking-tight">Discussions</h2>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F9691] dark:text-[#5EE0DA]">Messagerie</p>
+                <div className="mt-0.5 flex items-center gap-2.5">
+                  <h2 className="text-xl font-extrabold tracking-tight text-[#0B3445] dark:text-white">Discussions</h2>
                   {unreadTotal > 0 && <span className="rounded-full bg-[#16B8B1] px-2 py-0.5 text-[11px] font-extrabold text-[#0B1F33]">{unreadTotal}</span>}
                 </div>
               </div>
-              <GlassButton onClick={() => setShowNewModal(true)} aria-label="Nouveau message" className="!h-10 !w-10"><Plus size={18} /></GlassButton>
+              <button onClick={() => setShowNewModal(true)} aria-label="Nouveau message" title="Nouveau message" className={`${ICON_BTN} !h-10 !w-10`}><Plus size={18} /></button>
             </div>
-            <div className="relative mt-3 flex items-center gap-2.5 rounded-full bg-white/12 px-4 py-2 ring-1 ring-white/20 backdrop-blur-md transition focus-within:bg-white/20 focus-within:ring-white/40">
-              <Search size={16} className="text-white/60" />
-              <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher…  (Ctrl + K)" className="w-full bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none" />
-              {search && <button onClick={() => setSearch("")} aria-label="Effacer" className="text-white/60 hover:text-white"><X size={14} /></button>}
+
+            <div className="flex items-center gap-2.5 rounded-2xl bg-white/80 px-4 py-2.5 ring-1 ring-white/90 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-[#16B8B1] dark:bg-white/5 dark:ring-white/10">
+              <Search size={16} className="text-slate-400" />
+              <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher…  (Ctrl + K)" className="w-full bg-transparent text-sm text-[#0B3445] placeholder:text-slate-400 focus:outline-none dark:text-white" />
+              {search && <button onClick={() => setSearch("")} aria-label="Effacer" className="text-slate-400 hover:text-slate-700"><X size={14} /></button>}
+            </div>
+
+            <div className="inline-flex rounded-xl bg-white/60 p-1 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
+              {[
+                { id: "all", label: "Tout" },
+                { id: "unread", label: "Non lu" },
+                { id: "groups", label: "Groupes" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setFilter(tab.id)}
+                  aria-pressed={filter === tab.id}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                    filter === tab.id ? "bg-white text-[#0B3445] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-[#0B3445] dark:text-slate-400"
+                  }`}
+                >
+                  {tab.label}
+                  <span className={`text-[10px] ${filter === tab.id ? "text-[#0F9691]" : "text-slate-400"}`}>{counts[tab.id]}</span>
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Partie Droite de l'en-tête */}
-          <div className="relative hidden flex-1 items-center justify-between px-5 py-4 md:flex">
-            {hasActiveChat ? (
-              <>
+          <div className="flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-3">
+            {showDraftRow && draftConv && (() => {
+              const other = getOtherParticipant(draftConv);
+              const group = isGroupConv(draftConv);
+              const isActive = draftConv.id === activeId;
+              return (
+                <button
+                  key={`draft-${draftConv.id}`}
+                  onClick={() => selectConversation(draftConv.id)}
+                  className={`${rowBase} ${isActive ? rowActive : rowIdle}`}
+                >
+                  {isActive && <span className="absolute inset-y-3 left-0 w-1 rounded-full bg-[#16B8B1]" />}
+                  {group ? <GroupBubble size={48} /> : <AvatarBubble path={getAvatarPath(other)} name={other?.name} size={48} role={other?.role} userId={other?.id} />}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold text-[#0B3445] dark:text-slate-200">{group ? draftConv.title || "Groupe" : other?.name || "Conversation"}</p>
+                      <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Brouillon</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs italic text-slate-400">Écrivez votre premier message</p>
+                  </div>
+                </button>
+              );
+            })()}
+
+            {filtered.length === 0 && !showDraftRow && (
+              <div className="mx-1 mt-3 rounded-2xl bg-white/45 px-4 py-12 text-center ring-1 ring-dashed ring-[#16B8B1]/35 dark:bg-white/[0.03]">
+                <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90"><Send size={20} /></span>
+                <p className="text-sm font-extrabold text-[#0B3445] dark:text-slate-300">{search ? "Aucun résultat" : "Aucune conversation"}</p>
+                <p className="mt-1 text-xs text-slate-500">{search ? "Essayez un autre mot-clé." : "Cliquez sur + pour écrire à quelqu'un."}</p>
+              </div>
+            )}
+
+            {filtered.map((conv, i) => {
+              const other = getOtherParticipant(conv);
+              const lastMsg = getLastMessage(conv);
+              const isActive = conv.id === activeId;
+              const isUnread = conv.unread_count > 0;
+              const group = isGroupConv(conv);
+
+              return (
+                <button
+                  key={conv.id}
+                  style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
+                  onClick={() => selectConversation(conv.id)}
+                  onContextMenu={(e) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, conversation: conv }); }}
+                  className={`${rowBase} tsc-in ${isActive ? rowActive : rowIdle}`}
+                >
+                  {isActive && <span className="absolute inset-y-3 left-0 w-1 rounded-full bg-[#16B8B1]" />}
+
+                  {group ? (
+                    <GroupBubble size={48} />
+                  ) : (
+                    <AvatarBubble path={getAvatarPath(other)} name={other?.name} size={48} highlight={isUnread} role={other?.role} userId={other?.id} />
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className={`truncate text-sm ${isUnread ? "font-extrabold text-[#0B3445] dark:text-white" : "font-semibold text-slate-700 dark:text-slate-200"}`}>
+                        {group ? conv.title || "Groupe" : other?.name || "Conversation"}
+                      </p>
+                      <span className={`shrink-0 text-[11px] ${isUnread ? "font-bold text-[#0F9691]" : "text-slate-400"}`}>{timeAgo(lastMsg?.created_at)}</span>
+                    </div>
+                    <p className={`mt-0.5 truncate text-xs ${isUnread ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-500 dark:text-slate-400"}`}>{previewOf(lastMsg)}</p>
+                  </div>
+
+                  {isUnread && (
+                    <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#16B8B1] px-1.5 text-[10px] font-extrabold text-[#0B1F33]">{conv.unread_count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* ==================== FENÊTRE DE DISCUSSION ==================== */}
+        <section className={`relative min-w-0 flex-1 flex-col md:flex ${!showMobileList && hasActiveChat ? "flex" : "hidden md:flex"}`}>
+          {!hasActiveChat ? (
+            <div className="flex flex-1 flex-col items-center justify-center px-6 text-center text-slate-500 dark:text-slate-400">
+              <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-[30px] bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF] text-[#0B3445] ring-1 ring-white/90 shadow-[0_24px_50px_-24px_rgba(11,52,69,0.5)]">
+                <span className="tsc-shine pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 bg-gradient-to-r from-transparent via-white/50 to-transparent" />
+                <Send size={34} />
+              </div>
+              <p className="mt-5 text-lg font-extrabold text-[#0B3445] dark:text-white">Vos messages</p>
+              <p className="mt-1 text-sm">Sélectionnez une conversation ou écrivez à quelqu'un.</p>
+              <button onClick={() => setShowNewModal(true)} className={`mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold ${TEAL_BTN}`}>
+                <Plus size={15} /> Nouveau message
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* En-tête de conversation : compact, clair */}
+              <header className="relative flex shrink-0 items-center justify-between gap-3 border-b border-[#0B3445]/[0.07] bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
                 <div className="flex min-w-0 items-center gap-3">
-                  {activeIsGroup ? <GroupBubble size={42} /> : <AvatarBubble path={getAvatarPath(otherUser)} name={otherUser?.name} size={42} role={otherUser?.role} userId={otherUser?.id} className="ring-2 ring-white/30" />}
+                  <button onClick={() => setShowMobileList(true)} aria-label="Retour" className="rounded-full p-2 text-[#0B3445] hover:bg-white/80 md:hidden dark:text-white"><ArrowLeft size={18} /></button>
+                  {activeIsGroup ? <GroupBubble size={42} /> : <AvatarBubble path={getAvatarPath(otherUser)} name={otherUser?.name} size={42} role={otherUser?.role} userId={otherUser?.id} />}
                   <div className="min-w-0">
-                    <p className="truncate text-[15px] font-extrabold">{activeIsGroup ? activeConv.title || "Groupe" : otherUser?.name || "Conversation"}</p>
-                    <p className="text-[11px] text-white/65">
-                      {activeIsGroup ? `${activeConv.participants?.length || 0} participants` : roleLabel(otherUser?.role)}
-                      {activeIsDraft && " · nouvelle discussion"}
-                    </p>
+                    <p className="truncate text-[15px] font-extrabold text-[#0B3445] dark:text-white">{chatTitle}</p>
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{chatSubtitle}{activeIsDraft && " · nouvelle discussion"}</p>
                   </div>
                 </div>
-                <GlassButton onClick={() => setShowInfoModal(true)} aria-label="Informations" title="Informations"><Info size={16} /></GlassButton>
-              </>
-            ) : (
-              <div className="flex-1" />
-            )}
-          </div>
-        </header>
+                <button onClick={() => setShowInfoModal(true)} aria-label="Informations" title="Informations" className={ICON_BTN}><Info size={16} /></button>
+              </header>
 
-        {/* ==================== CONTENU EN DESSOUS ==================== */}
-        <div className="flex flex-1 overflow-hidden">
-
-          {/* LISTE DES CONVERSATIONS (Gauche) */}
-          <aside className={`w-full shrink-0 flex-col border-r border-slate-100 bg-white md:flex md:w-[390px] dark:border-white/10 dark:bg-[#112A3A] ${showMobileList ? "flex" : "hidden"}`}>
-            <div className="shrink-0 px-5 py-3">
-              <div className="inline-flex rounded-full bg-slate-100 p-1 dark:bg-white/5">
-                {[
-                  { id: "all", label: "Tout" },
-                  { id: "unread", label: "Non lu" },
-                  { id: "groups", label: "Groupes" },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setFilter(tab.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                      filter === tab.id ? "bg-[#0B1F33] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-[#0B1F33] dark:text-slate-400"
-                    }`}
-                  >
-                    {tab.label}
-                    <span className={`text-[10px] ${filter === tab.id ? "opacity-70" : "text-slate-400"}`}>{counts[tab.id]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-3">
-              {showDraftRow && draftConv && (() => {
-                const other = getOtherParticipant(draftConv);
-                const group = isGroupConv(draftConv);
-                const isActive = draftConv.id === activeId;
-                return (
-                  <button
-                    key={`draft-${draftConv.id}`}
-                    onClick={() => selectConversation(draftConv.id)}
-                    className={`${rowBase} ${isActive ? "bg-[#16B8B1]/10 ring-1 ring-[#16B8B1]/25" : "hover:bg-slate-50 dark:hover:bg-white/5"}`}
-                  >
-                    {isActive && <span className="absolute inset-y-3 left-0 w-1 rounded-full bg-[#16B8B1]" />}
-                    {group ? <GroupBubble size={48} /> : <AvatarBubble path={getAvatarPath(other)} name={other?.name} size={48} role={other?.role} userId={other?.id} />}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{group ? draftConv.title || "Groupe" : other?.name || "Conversation"}</p>
-                        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Brouillon</span>
+              {/* Messages */}
+              <div className="relative min-h-0 flex-1">
+                <div
+                  ref={scrollRef}
+                  onScroll={onScroll}
+                  className="h-full space-y-1 overflow-y-auto p-5"
+                >
+                  {messages.length === 0 && (
+                    <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
+                      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90"><Send size={26} /></div>
+                      <p className="text-sm font-extrabold text-[#0B3445] dark:text-white">
+                        {activeIsGroup ? "Aucun message pour l'instant" : `Commencez la discussion avec ${otherUser?.name || "ce contact"}`}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Votre premier message créera la conversation.</p>
+                      <div className="mt-5 flex max-w-md flex-wrap justify-center gap-2">
+                        {QUICK_REPLIES.map((q) => (
+                          <button key={q} type="button" onClick={() => { updateBody(q); inputRef.current?.focus(); }} className="rounded-full bg-white/80 px-3.5 py-1.5 text-[11.5px] font-semibold text-[#0B3445] ring-1 ring-white/90 transition hover:text-[#0F9691] hover:ring-[#16B8B1] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">
+                            {q}
+                          </button>
+                        ))}
                       </div>
-                      <p className="mt-0.5 truncate text-xs italic text-slate-400">Écrivez votre premier message</p>
                     </div>
-                  </button>
-                );
-              })()}
+                  )}
 
-              {filtered.length === 0 && !showDraftRow && (
-                <div className="px-4 py-14 text-center">
-                  <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/5"><span className="h-3 w-3 rounded-full bg-[#16B8B1]" /></span>
-                  <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{search ? "Aucun résultat" : "Aucune conversation"}</p>
-                  <p className="mt-1 text-xs text-slate-400">{search ? "Essayez un autre mot-clé." : "Cliquez sur + pour écrire à quelqu'un."}</p>
+                  {messages.map((msg, i) => {
+                    const isMine = Number(msg.sender_id) === Number(user.id);
+                    const prevMsg = messages[i - 1];
+                    const nextMsg = messages[i + 1];
+                    const system = isSystemMessage(msg);
+
+                    const showDateHeader = !prevMsg || new Date(msg.created_at).toDateString() !== new Date(prevMsg.created_at).toDateString();
+                    const showAvatar = !isMine && !system && (!prevMsg || Number(prevMsg.sender_id) !== Number(msg.sender_id));
+                    const isLastInGroup = !nextMsg || Number(nextMsg.sender_id) !== Number(msg.sender_id) || new Date(nextMsg.created_at).getTime() - new Date(msg.created_at).getTime() > 60000;
+
+                    const attachmentUrl = msg.attachment_url || (msg.attachment_path ? buildImageUrl(msg.attachment_path) : null);
+                    const isImage = attachmentUrl ? /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(attachmentUrl) || attachmentUrl.startsWith("blob:") : false;
+
+                    return (
+                      <React.Fragment key={msg.id}>
+                        {showDateHeader && (
+                          <div className="flex justify-center py-3">
+                            <span className="rounded-full bg-white/85 px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 shadow-sm ring-1 ring-white/90 dark:bg-white/10 dark:text-slate-400 dark:ring-white/10">{formatDateHeader(msg.created_at)}</span>
+                          </div>
+                        )}
+
+                        {system ? (
+                          <div className="flex justify-center py-1.5">
+                            <p className="max-w-[80%] rounded-full bg-white/70 px-4 py-1.5 text-center text-[11px] font-medium text-slate-500 ring-1 ring-white/90 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10">{formatSystemMessage(msg, user)}</p>
+                          </div>
+                        ) : (
+                          <div className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}>
+                            {!isMine && (
+                              <div className="w-8 shrink-0">
+                                {showAvatar && <AvatarBubble path={getAvatarPath(msg.sender)} name={msg.sender?.name} size={32} role={msg.sender?.role} userId={msg.sender?.id} />}
+                              </div>
+                            )}
+
+                            <div className={`flex max-w-[72%] flex-col ${isMine ? "items-end" : "items-start"}`}>
+                              {!isMine && showAvatar && activeIsGroup && <p className="mb-1 px-1 text-[11px] font-bold text-slate-500">{msg.sender?.name}</p>}
+
+                              <div
+                                className={`overflow-hidden rounded-[22px] ${
+                                  isMine
+                                    ? `bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_22px_-12px_rgba(22,184,177,0.9)] ${isLastInGroup ? "rounded-br-md" : ""}`
+                                    : `bg-white/90 text-[#0B3445] shadow-sm ring-1 ring-white dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 ${isLastInGroup ? "rounded-bl-md" : ""}`
+                                } ${msg.pending ? "opacity-60" : ""}`}
+                              >
+                                {attachmentUrl && isImage && (
+                                  <a href={attachmentUrl} target="_blank" rel="noreferrer"><img src={attachmentUrl} alt="Pièce jointe" className="max-h-72 max-w-xs object-cover" /></a>
+                                )}
+                                {attachmentUrl && !isImage && (
+                                  <a href={attachmentUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold underline underline-offset-4">
+                                    <FileText size={16} />{msg.attachment_name || "Télécharger"}
+                                  </a>
+                                )}
+                                {msg.body && <p className="whitespace-pre-wrap break-words px-4 py-2.5 text-sm leading-6">{msg.body}</p>}
+                              </div>
+
+                              {isLastInGroup && (
+                                <div className="mt-1 flex items-center gap-1 px-1">
+                                  <span className="text-[10px] text-slate-400">{formatMessageTime(msg.created_at)}</span>
+                                  {isMine && (msg.pending ? <Check size={12} className="text-slate-400" /> : <CheckCheck size={12} className="text-[#16B8B1]" />)}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+
+                {showJump && (
+                  <button onClick={() => jumpToBottom(true)} aria-label="Aller au dernier message" className="absolute bottom-4 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#0B3445] shadow-[0_14px_28px_-14px_rgba(11,52,69,0.55)] ring-1 ring-white transition hover:-translate-y-0.5 hover:text-[#0F9691]">
+                    <ChevronDown size={18} />
+                  </button>
+                )}
+              </div>
+
+              {/* Pièce jointe */}
+              {attachment && (
+                <div className="tsc-in mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-white/85 p-3 shadow-sm ring-1 ring-white dark:bg-white/10 dark:ring-white/10">
+                  <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-[#16B8B1]/10 dark:bg-white/5">
+                    {attachment.isImage ? <img src={attachment.preview} className="h-full w-full object-cover" alt="" /> : <FileText size={20} className="text-[#16B8B1]" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-[#0B3445] dark:text-white">{attachment.name}</p>
+                    <p className="text-xs text-slate-500">Prêt à envoyer</p>
+                  </div>
+                  <button onClick={removeAttachment} aria-label="Retirer" className="rounded-full p-2 text-slate-400 hover:text-rose-500"><X size={16} /></button>
                 </div>
               )}
 
-              {filtered.map((conv, i) => {
-                const other = getOtherParticipant(conv);
-                const lastMsg = getLastMessage(conv);
-                const isActive = conv.id === activeId;
-                const isUnread = conv.unread_count > 0;
-                const group = isGroupConv(conv);
+              {/* Emojis */}
+              {showEmojiPicker && (
+                <div className="relative">
+                  <div className="absolute bottom-2 right-4 z-20 overflow-hidden rounded-2xl shadow-xl">
+                    <EmojiPicker onEmojiClick={onEmojiClick} theme="auto" height={350} width={300} searchDisabled={false} skinTonesDisabled />
+                  </div>
+                </div>
+              )}
 
-                return (
-                  <button
-                    key={conv.id}
-                    style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
-                    onClick={() => selectConversation(conv.id)}
-                    onContextMenu={(e) => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, conversation: conv }); }}
-                    className={`${rowBase} tsc-in ${isActive ? "bg-[#16B8B1]/10 ring-1 ring-[#16B8B1]/25" : "hover:bg-slate-50 dark:hover:bg-white/5"}`}
-                  >
-                    {isActive && <span className="absolute inset-y-3 left-0 w-1 rounded-full bg-[#16B8B1]" />}
+              {/* Zone d'envoi */}
+              <form onSubmit={send} className="relative shrink-0 border-t border-[#0B3445]/[0.07] bg-white/50 p-3.5 dark:border-white/10 dark:bg-white/5">
+                <div className="flex items-end gap-1.5 rounded-[26px] bg-white/85 px-3 py-2 ring-1 ring-white/90 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-[#16B8B1] dark:bg-white/5 dark:ring-white/10">
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full p-2 text-slate-500 hover:bg-[#16B8B1]/10 hover:text-[#0F9691]" title="Joindre un fichier"><Plus size={18} /></button>
+                  <input ref={fileInputRef} type="file" accept="image/*,application/pdf,.doc,.docx" className="hidden" onChange={handleFilePick} />
 
-                    {group ? (
-                      <GroupBubble size={48} />
-                    ) : (
-                      <AvatarBubble path={getAvatarPath(other)} name={other?.name} size={48} highlight={isUnread} role={other?.role} userId={other?.id} />
-                    )}
+                  <button type="button" onClick={() => imageInputRef.current?.click()} className="rounded-full p-2 text-slate-500 hover:bg-[#16B8B1]/10 hover:text-[#0F9691]" title="Envoyer une photo"><ImageIcon size={18} /></button>
+                  <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleFilePick} />
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className={`truncate text-sm ${isUnread ? "font-extrabold text-[#0B1F33] dark:text-white" : "font-semibold text-slate-700 dark:text-slate-200"}`}>
-                          {group ? conv.title || "Groupe" : other?.name || "Conversation"}
-                        </p>
-                        <span className={`shrink-0 text-[11px] ${isUnread ? "font-bold text-[#0F9691]" : "text-slate-400"}`}>{timeAgo(lastMsg?.created_at)}</span>
-                      </div>
-                      <p className={`mt-0.5 truncate text-xs ${isUnread ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-500 dark:text-slate-400"}`}>{previewOf(lastMsg)}</p>
-                    </div>
+                  <textarea
+                    ref={inputRef}
+                    value={body}
+                    onChange={(e) => updateBody(e.target.value)}
+                    onKeyDown={onKeyDown}
+                    placeholder="Écrire un message…"
+                    rows={1}
+                    className="max-h-28 flex-1 resize-none bg-transparent py-2 text-sm text-[#0B3445] placeholder:text-slate-400 focus:outline-none dark:text-white"
+                  />
 
-                    {isUnread && (
-                      <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#16B8B1] px-1.5 text-[10px] font-extrabold text-[#0B1F33]">{conv.unread_count}</span>
-                    )}
+                  <button type="button" onClick={() => setShowEmojiPicker((prev) => !prev)} className={`rounded-full p-2 transition ${showEmojiPicker ? "bg-[#16B8B1]/20 text-[#0F9691]" : "text-slate-500 hover:bg-[#16B8B1]/10 hover:text-[#0F9691]"}`} title="Emojis"><Smile size={18} /></button>
+
+                  <button type="submit" disabled={!canSend} aria-label="Envoyer" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full disabled:bg-none disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-white/10 ${TEAL_BTN}`}>
+                    <Send size={16} />
                   </button>
-                );
-              })}
-            </div>
-          </aside>
-
-          {/* FENÊTRE DE DISCUSSION (Droite) */}
-          <section className={`relative flex-1 flex-col bg-[#F4F7FB] md:flex dark:bg-[#0B1F33]/50 ${!showMobileList && hasActiveChat ? "flex" : "hidden md:flex"}`}>
-            {!hasActiveChat ? (
-              <div className="flex flex-1 flex-col items-center justify-center px-6 text-center text-slate-500 dark:text-slate-400">
-                <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-[30px] bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] text-[#7FE8E1] shadow-xl">
-                  <span className="tsc-shine pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                  <Send size={34} />
                 </div>
-                <p className="mt-5 text-lg font-extrabold text-[#0B1F33] dark:text-white">Vos messages</p>
-                <p className="mt-1 text-sm">Sélectionnez une conversation ou écrivez à quelqu'un.</p>
-                <button onClick={() => setShowNewModal(true)} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2.5 text-sm font-bold text-[#0B1F33] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition hover:-translate-y-0.5 hover:bg-[#0F9691] hover:text-white">
-                  <Plus size={15} /> Nouveau message
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* En-tête mobile (uniquement pour le responsive) */}
-                <header className="relative flex shrink-0 items-center justify-between gap-3 bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] px-5 py-4 text-white md:hidden">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <button onClick={() => setShowMobileList(true)} aria-label="Retour" className="rounded-full p-2 text-white/80 hover:bg-white/10"><ArrowLeft size={18} /></button>
-                    {activeIsGroup ? <GroupBubble size={42} /> : <AvatarBubble path={getAvatarPath(otherUser)} name={otherUser?.name} size={42} role={otherUser?.role} userId={otherUser?.id} className="ring-2 ring-white/30" />}
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-extrabold">{activeIsGroup ? activeConv.title || "Groupe" : otherUser?.name || "Conversation"}</p>
-                      <p className="text-[11px] text-white/65">{activeIsGroup ? `${activeConv.participants?.length || 0} participants` : roleLabel(otherUser?.role)}{activeIsDraft && " · nouvelle discussion"}</p>
-                    </div>
-                  </div>
-                  <GlassButton onClick={() => setShowInfoModal(true)} aria-label="Informations" title="Informations"><Info size={16} /></GlassButton>
-                </header>
-
-                {/* Messages */}
-                <div className="relative min-h-0 flex-1">
-                  <div
-                    ref={scrollRef}
-                    onScroll={onScroll}
-                    className="h-full space-y-1 overflow-y-auto p-5"
-                    style={{ backgroundImage: "radial-gradient(rgba(15,143,138,.07) 1px, transparent 1px)", backgroundSize: "22px 22px" }}
-                  >
-                    {messages.length === 0 && (
-                      <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
-                        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-[#16B8B1]"><Send size={26} /></div>
-                        <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">
-                          {activeIsGroup ? "Aucun message pour l'instant" : `Commencez la discussion avec ${otherUser?.name || "ce contact"}`}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Votre premier message créera la conversation.</p>
-                        <div className="mt-5 flex max-w-md flex-wrap justify-center gap-2">
-                          {QUICK_REPLIES.map((q) => (
-                            <button key={q} type="button" onClick={() => { updateBody(q); inputRef.current?.focus(); }} className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11.5px] font-semibold text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-                              {q}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {messages.map((msg, i) => {
-                      const isMine = Number(msg.sender_id) === Number(user.id);
-                      const prevMsg = messages[i - 1];
-                      const nextMsg = messages[i + 1];
-                      const system = isSystemMessage(msg);
-
-                      const showDateHeader = !prevMsg || new Date(msg.created_at).toDateString() !== new Date(prevMsg.created_at).toDateString();
-                      const showAvatar = !isMine && !system && (!prevMsg || Number(prevMsg.sender_id) !== Number(msg.sender_id));
-                      const isLastInGroup = !nextMsg || Number(nextMsg.sender_id) !== Number(msg.sender_id) || new Date(nextMsg.created_at).getTime() - new Date(msg.created_at).getTime() > 60000;
-
-                      const attachmentUrl = msg.attachment_url || (msg.attachment_path ? buildImageUrl(msg.attachment_path) : null);
-                      const isImage = attachmentUrl ? /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(attachmentUrl) || attachmentUrl.startsWith("blob:") : false;
-
-                      return (
-                        <React.Fragment key={msg.id}>
-                          {showDateHeader && (
-                            <div className="flex justify-center py-3">
-                              <span className="rounded-full bg-white px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 shadow-sm ring-1 ring-slate-100 dark:bg-[#112A3A] dark:text-slate-400 dark:ring-white/10">{formatDateHeader(msg.created_at)}</span>
-                            </div>
-                          )}
-
-                          {system ? (
-                            <div className="flex justify-center py-1.5">
-                              <p className="max-w-[80%] rounded-full bg-white/80 px-4 py-1.5 text-center text-[11px] font-medium text-slate-500 ring-1 ring-slate-100 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10">{formatSystemMessage(msg, user)}</p>
-                            </div>
-                          ) : (
-                            <div className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}>
-                              {!isMine && (
-                                <div className="w-8 shrink-0">
-                                  {showAvatar && <AvatarBubble path={getAvatarPath(msg.sender)} name={msg.sender?.name} size={32} role={msg.sender?.role} userId={msg.sender?.id} />}
-                                </div>
-                              )}
-
-                              <div className={`flex max-w-[72%] flex-col ${isMine ? "items-end" : "items-start"}`}>
-                                {!isMine && showAvatar && activeIsGroup && <p className="mb-1 px-1 text-[11px] font-bold text-slate-500">{msg.sender?.name}</p>}
-
-                                <div
-                                  className={`overflow-hidden rounded-[22px] ${
-                                    isMine
-                                      ? `bg-gradient-to-br from-[#0B2235] to-[#0F6F73] text-white shadow-[0_6px_18px_-6px_rgba(11,34,53,0.5)] ${isLastInGroup ? "rounded-br-md" : ""}`
-                                      : `bg-white text-[#0B1F33] shadow-sm ring-1 ring-slate-100 dark:bg-[#0B1F33] dark:text-slate-200 dark:ring-white/5 ${isLastInGroup ? "rounded-bl-md" : ""}`
-                                  } ${msg.pending ? "opacity-60" : ""}`}
-                                >
-                                  {attachmentUrl && isImage && (
-                                    <a href={attachmentUrl} target="_blank" rel="noreferrer"><img src={attachmentUrl} alt="Pièce jointe" className="max-h-72 max-w-xs object-cover" /></a>
-                                  )}
-                                  {attachmentUrl && !isImage && (
-                                    <a href={attachmentUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold underline underline-offset-4">
-                                      <FileText size={16} />{msg.attachment_name || "Télécharger"}
-                                    </a>
-                                  )}
-                                  {msg.body && <p className="whitespace-pre-wrap break-words px-4 py-2.5 text-sm leading-6">{msg.body}</p>}
-                                </div>
-
-                                {isLastInGroup && (
-                                  <div className="mt-1 flex items-center gap-1 px-1">
-                                    <span className="text-[10px] text-slate-400">{formatMessageTime(msg.created_at)}</span>
-                                    {isMine && (msg.pending ? <Check size={12} className="text-slate-400" /> : <CheckCheck size={12} className="text-[#16B8B1]" />)}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-
-                  {showJump && (
-                    <button onClick={() => jumpToBottom(true)} aria-label="Aller au dernier message" className="absolute bottom-4 right-5 flex h-10 w-10 items-center justify-center rounded-full bg-[#0B1F33] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#0F9691]">
-                      <ChevronDown size={18} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Notification d'erreur */}
-                {notice && (
-                  <div role="alert" className="tsc-in mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30">
-                    <span>{notice}</span>
-                    <button onClick={() => setNotice(null)} aria-label="Fermer"><X size={14} /></button>
-                  </div>
-                )}
-
-                {/* Pièce jointe */}
-                {attachment && (
-                  <div className="tsc-in mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 dark:bg-[#112A3A] dark:ring-white/10">
-                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-slate-100 dark:bg-white/5">
-                      {attachment.isImage ? <img src={attachment.preview} className="h-full w-full object-cover" alt="" /> : <FileText size={20} className="text-[#16B8B1]" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-[#0B1F33] dark:text-white">{attachment.name}</p>
-                      <p className="text-xs text-slate-500">Prêt à envoyer</p>
-                    </div>
-                    <button onClick={removeAttachment} aria-label="Retirer" className="rounded-full p-2 text-slate-400 hover:text-rose-500"><X size={16} /></button>
-                  </div>
-                )}
-
-                {/* Emojis */}
-                {showEmojiPicker && (
-                  <div className="relative">
-                    <div className="absolute bottom-2 right-4 z-20 overflow-hidden rounded-2xl shadow-xl">
-                      <EmojiPicker onEmojiClick={onEmojiClick} theme="auto" height={350} width={300} searchDisabled={false} skinTonesDisabled />
-                    </div>
-                  </div>
-                )}
-
-                {/* Zone d'envoi */}
-                <form onSubmit={send} className="relative shrink-0 border-t border-slate-100 bg-white p-3.5 dark:border-white/10 dark:bg-[#112A3A]">
-                  <div className="flex items-end gap-1.5 rounded-[26px] border border-slate-200 bg-slate-50 px-3 py-2 transition focus-within:border-[#16B8B1] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#16B8B1]/10 dark:border-white/10 dark:bg-white/5">
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10" title="Joindre un fichier"><Plus size={18} /></button>
-                    <input ref={fileInputRef} type="file" accept="image/*,application/pdf,.doc,.docx" className="hidden" onChange={handleFilePick} />
-
-                    <button type="button" onClick={() => imageInputRef.current?.click()} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10" title="Envoyer une photo"><ImageIcon size={18} /></button>
-                    <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleFilePick} />
-
-                    <textarea
-                      ref={inputRef}
-                      value={body}
-                      onChange={(e) => updateBody(e.target.value)}
-                      onKeyDown={onKeyDown}
-                      placeholder="Écrire un message…"
-                      rows={1}
-                      className="max-h-28 flex-1 resize-none bg-transparent py-2 text-sm text-[#0B1F33] placeholder:text-slate-400 focus:outline-none dark:text-white"
-                    />
-
-                    <button type="button" onClick={() => setShowEmojiPicker((prev) => !prev)} className={`rounded-full p-2 transition ${showEmojiPicker ? "bg-[#16B8B1]/20 text-[#0B1F33]" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"}`} title="Emojis"><Smile size={18} /></button>
-
-                    <button type="submit" disabled={!canSend} aria-label="Envoyer" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33] shadow-[0_6px_16px_rgba(22,184,177,0.35)] transition hover:bg-[#0F9691] hover:text-white disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-white/10">
-                      <Send size={16} />
-                    </button>
-                  </div>
-                  <p className="mt-1.5 px-3 text-[10px] text-slate-400">Entrée pour envoyer · Maj + Entrée pour un retour à la ligne · le brouillon est enregistré automatiquement</p>
-                </form>
-              </>
-            )}
-          </section>
-        </div>
+                <p className="mt-1.5 px-3 text-[10px] text-slate-400">Entrée pour envoyer · Maj + Entrée pour un retour à la ligne · le brouillon est enregistré automatiquement</p>
+              </form>
+            </>
+          )}
+        </section>
       </div>
+
+      {opening && (
+        <div className={`${JAKARTA} fixed inset-0 z-[80] flex items-center justify-center bg-[#0B3445]/30 backdrop-blur-md`}>
+          <div className="tsc-in flex items-center gap-3 rounded-2xl bg-white/95 px-6 py-4 shadow-[0_30px_70px_-24px_rgba(11,52,69,0.5)] ring-1 ring-white dark:bg-[#102242]">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#16B8B1] border-t-transparent" />
+            <p className="text-sm font-bold text-[#0B3445] dark:text-white">Ouverture de la conversation…</p>
+          </div>
+        </div>
+      )}
+
+      {notice && (
+        <div className={`${JAKARTA} fixed inset-0 z-[80] flex items-center justify-center bg-[#0B3445]/30 p-4 backdrop-blur-md`} onClick={() => setNotice(null)}>
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="tsc-in w-full max-w-sm rounded-[28px] bg-white/95 p-7 text-center shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] ring-1 ring-white dark:bg-[#102242]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-center"><Icon3D icon={Info} tone="rose" size={56} /></div>
+            <h3 className="mt-4 text-base font-extrabold text-[#0B3445] dark:text-white">Action impossible</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{notice}</p>
+            <button type="button" onClick={() => setNotice(null)} className={`mt-6 w-full rounded-xl py-2.5 text-sm font-bold ${TEAL_BTN}`}>
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ============================== MODALES ============================== */}
 
@@ -1021,38 +1024,35 @@ function NewConversationModal({ onClose, onCreated }) {
   const isLoading = showingSuggestions ? loadingSuggestions : loading;
 
   return (
-    <div className={`${JAKARTA} fixed inset-0 z-50 flex items-center justify-center bg-[#06141F]/55 p-4 backdrop-blur-sm`} onClick={onClose}>
-      <div className="tsc-in w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-2xl dark:bg-[#112A3A] dark:ring-1 dark:ring-white/10" onClick={(e) => e.stopPropagation()}>
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#0B2235] via-[#0E3D4F] to-[#0F8F8A] px-6 py-5 text-white">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[#16B8B1]/30 blur-3xl" />
-          <div className="relative flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7FE8E1]">Messagerie</p>
-              <h2 className="mt-0.5 text-lg font-extrabold tracking-tight">Nouveau message</h2>
-            </div>
-            <GlassButton onClick={onClose} aria-label="Fermer"><X size={16} /></GlassButton>
+    <div className={`${JAKARTA} fixed inset-0 z-50 flex items-center justify-center bg-[#0B3445]/35 p-4 backdrop-blur-md`} onClick={onClose}>
+      <div className="tsc-in w-full max-w-md overflow-hidden rounded-[30px] bg-white/92 shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] ring-1 ring-white backdrop-blur-2xl dark:bg-[#0E2038]/95 dark:ring-white/10" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-[#0B3445]/[0.07] px-6 py-4 dark:border-white/10">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F9691]">Messagerie</p>
+            <h2 className="mt-0.5 text-[15px] font-extrabold tracking-tight text-[#0B3445] dark:text-white">Nouveau message</h2>
           </div>
+          <button onClick={onClose} aria-label="Fermer" className={ICON_BTN}><X size={16} /></button>
         </div>
 
-        <button onClick={() => onCreated(null, "openGroup")} className="flex w-full items-center gap-3 border-b border-slate-100 px-6 py-3.5 text-left transition hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+        <button onClick={() => onCreated(null, "openGroup")} className="flex w-full items-center gap-3 border-b border-[#0B3445]/[0.07] px-6 py-3.5 text-left transition hover:bg-[#16B8B1]/[0.06] dark:border-white/10 dark:hover:bg-white/5">
           <GroupBubble size={42} />
           <div className="flex-1">
-            <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">Créer un canal / groupe</p>
+            <p className="text-sm font-extrabold text-[#0B3445] dark:text-white">Créer un canal / groupe</p>
             <p className="text-xs text-slate-500">Discussion à plusieurs</p>
           </div>
         </button>
 
         <div className="px-5 pb-2 pt-4">
-          <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 transition focus-within:border-[#16B8B1] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#16B8B1]/10 dark:border-white/10 dark:bg-white/5">
+          <div className="flex items-center gap-2.5 rounded-2xl bg-white/85 px-4 py-2.5 ring-1 ring-[#0B3445]/10 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-[#16B8B1] dark:bg-white/5 dark:ring-white/10">
             <Search size={16} className="text-slate-400" />
-            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="À : rechercher un utilisateur…" className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-white" />
+            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="À : rechercher un utilisateur…" className="w-full bg-transparent text-sm text-[#0B3445] placeholder:text-slate-400 focus:outline-none dark:text-white" />
           </div>
         </div>
 
         {error && <p role="alert" className="mx-5 mb-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</p>}
 
         <div className="px-6 pb-2 pt-2">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#16B8B1]">{showingSuggestions ? "Suggestions" : "Résultats"}</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#0F9691]">{showingSuggestions ? "Suggestions" : "Résultats"}</p>
         </div>
 
         <div className="max-h-80 overflow-y-auto px-2.5 pb-3">
@@ -1065,10 +1065,10 @@ function NewConversationModal({ onClose, onCreated }) {
           )}
 
           {!isLoading && displayUsers.map((u) => (
-            <button key={u.id} onClick={() => startDirect(u.id)} disabled={creating} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition hover:bg-slate-50 disabled:opacity-50 dark:hover:bg-white/5">
+            <button key={u.id} onClick={() => startDirect(u.id)} disabled={creating} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition hover:bg-[#16B8B1]/[0.08] disabled:opacity-50 dark:hover:bg-white/5">
               <AvatarBubble path={getAvatarPath(u)} name={u.name} size={42} role={u.role} userId={u.id} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">{u.name}</p>
+                <p className="truncate text-sm font-extrabold text-[#0B3445] dark:text-white">{u.name}</p>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">{roleLabel(u.role)}{u.email && ` · ${u.email}`}</p>
               </div>
             </button>

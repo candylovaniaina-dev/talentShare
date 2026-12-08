@@ -128,7 +128,7 @@ class ResourceRequestController extends Controller
             || $user->companies()->where('id', $resourceRequest->company_id)->exists()
         );
 
-        // ✅ NOUVELLE LOGIQUE : On vérifie si l'utilisateur a déjà vu la demande
+        // On vérifie si l'utilisateur a déjà vu la demande
         if (!$isOwner && $user) {
             $alreadyViewed = DB::table('resource_request_views')
                 ->where('resource_request_id', $resourceRequest->id)
@@ -137,7 +137,7 @@ class ResourceRequestController extends Controller
 
             if (!$alreadyViewed) {
                 $resourceRequest->increment('views_count');
-                
+
                 DB::table('resource_request_views')->insert([
                     'resource_request_id' => $resourceRequest->id,
                     'user_id' => $user->id,
@@ -420,7 +420,7 @@ class ResourceRequestController extends Controller
     }
 
     // ============================================
-    // CANDIDATS
+    // CANDIDATS (matching)
     // ============================================
     public function candidates(ResourceRequest $resourceRequest, MatchingService $matching)
     {
@@ -437,6 +437,7 @@ class ResourceRequestController extends Controller
         return response()->json(
             $ranked->values()->map(fn ($item) => [
                 'profile_id'   => $item['profile']->id,
+                'user_id'      => $item['profile']->user_id,
                 'name'         => $item['profile']->user->name,
                 'headline'     => $item['profile']->headline,
                 'avatar_path'  => $item['profile']->avatar_path,
@@ -445,6 +446,64 @@ class ResourceRequestController extends Controller
                 'match'        => $item['match'],
             ])
         );
+    }
+
+    // ============================================
+    // INVITER UN TALENT À PROPOSER SON PROFIL
+    // ============================================
+    public function invite(Request $request, ResourceRequest $resourceRequest, NotificationService $notifications)
+    {
+        $this->authorize('viewCandidates', $resourceRequest);
+
+        $data = $request->validate([
+            'professional_profile_id' => ['required', 'exists:professional_profiles,id'],
+        ]);
+
+        if ($resourceRequest->display_status !== 'published') {
+            return response()->json(['message' => "Cette demande n'accepte plus de propositions."], 409);
+        }
+
+        $profile = \App\Models\ProfessionalProfile::with('user')->findOrFail($data['professional_profile_id']);
+        $target = $profile->user;
+        abort_unless($target, 404);
+
+        if (\App\Models\Proposal::where('resource_request_id', $resourceRequest->id)
+            ->where('professional_profile_id', $profile->id)->exists()) {
+            return response()->json([
+                'message' => 'Ce talent a déjà proposé sa candidature.',
+                'code' => 'duplicate_proposal',
+            ], 409);
+        }
+
+        $already = Notification::where('user_id', $target->id)
+            ->where('type', 'resource_request_invited')
+            ->where('subject_type', ResourceRequest::class)
+            ->where('subject_id', $resourceRequest->id)
+            ->exists();
+
+        if ($already) {
+            return response()->json([
+                'message' => 'Ce talent a déjà été invité.',
+                'code' => 'already_invited',
+            ], 409);
+        }
+
+        $sender = $resourceRequest->company?->name ?? $request->user()->name;
+
+        $notifications->notify(
+            $target,
+            'resource_request_invited',
+            '🎯 Invitation à proposer votre profil',
+            "{$sender} vous invite à postuler : {$resourceRequest->title}",
+            $resourceRequest,
+            [
+                'url' => "/resource-requests/{$resourceRequest->id}",
+                'resource_request_id' => $resourceRequest->id,
+                'actor_id' => $request->user()->id,
+            ]
+        );
+
+        return response()->json(['message' => 'Invitation envoyée.']);
     }
 
     // ============================================
@@ -546,7 +605,7 @@ class ResourceRequestController extends Controller
         $comments = ResourceRequestComment::where('resource_request_id', $resourceRequest->id)
             ->with([
                 'user:id,name,avatar_path',
-                'user.professionalProfile:id,user_id,avatar_path'
+                'user.professionalProfile:id,user_id,avatar_path',
             ])
             ->latest()
             ->limit(50)

@@ -16,7 +16,9 @@ services:
       DB_PASSWORD: root
       APP_URL: https://talentshare.mg
       FRONTEND_URL: https://talentshare.mg
-      PHP_CLI_SERVER_WORKERS: 4
+      APP_DEBUG: "false"
+      LOG_LEVEL: error
+      PHP_CLI_SERVER_WORKERS: 16
     ports:
       - "8001:8001"
     extra_hosts:

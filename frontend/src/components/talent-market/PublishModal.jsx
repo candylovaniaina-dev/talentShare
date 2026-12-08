@@ -17,8 +17,8 @@ import {
   Check,
   ArrowLeft,
   ArrowRight,
-  Sparkles,
-  BriefcaseBusiness,
+  Wand2,
+  ClipboardList,
   Laptop,
   Building2,
   Coins,
@@ -155,7 +155,7 @@ const MISSION_OPTS = [
     v: "full_time",
     label: "Temps plein",
     hint: "Disponibilité complète",
-    icon: BriefcaseBusiness,
+    icon: ClipboardList,
   },
 ];
 
@@ -275,31 +275,31 @@ const EXCHANGE_RATE_EUR_TO_MGA = 4800;
 ========================================================================== */
 
 const fieldClass =
-  "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm font-medium text-[#0B1F33] outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#16B8B1] dark:focus:bg-white/[0.07]";
+  "w-full rounded-xl border border-[#0B3445]/10 bg-[#F2F7FA]/80 px-4 py-3 text-sm font-medium text-[#0B3445] outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-[#0B3445]/15 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:bg-[#F2F7FA]/80 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#16B8B1] dark:focus:bg-white/[0.07]";
 
 const labelClass =
-  "mb-2 block text-xs font-bold text-[#0B1F33] dark:text-slate-200";
+  "mb-2 block text-xs font-bold text-[#0B3445] dark:text-slate-200";
 
 const surfaceClass =
-  "rounded-3xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#0F2536]";
+  "rounded-3xl ring-1 ring-white/90 bg-white/70 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05]";
 
 function SectionHeading({ icon: Icon, title, description, right }) {
   return (
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
         {Icon && (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
             <Icon size={18} />
           </div>
         )}
 
         <div className="min-w-0">
-          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
+          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B3445] dark:text-white">
             {title}
           </h3>
 
           {description && (
-            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs leading-relaxed text-[#0B3445]/60 dark:text-slate-400">
               {description}
             </p>
           )}
@@ -340,16 +340,16 @@ function Choice({
       aria-pressed={active}
       className={`group relative flex min-w-0 flex-col rounded-2xl border p-3.5 text-left transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
         active
-          ? "border-[#16B8B1] bg-[#E8F8F7] ring-4 ring-[#16B8B1]/10 dark:bg-[#16B8B1]/10"
-          : "border-slate-200 bg-white hover:border-[#16B8B1]/50 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-[#16B8B1]/40 dark:hover:bg-white/[0.05]"
+          ? "border-[#16B8B1] bg-[#16B8B1]/10 ring-4 ring-[#16B8B1]/10 dark:bg-[#16B8B1]/10"
+          : "border-[#0B3445]/10 bg-white/75 hover:border-[#16B8B1]/50 hover:bg-[#F2F7FA]/80 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-[#16B8B1]/40 dark:hover:bg-white/[0.05]"
       } ${className}`}
     >
       {Icon && (
         <div
           className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl transition ${
             active
-              ? "bg-[#16B8B1] text-[#0B1F33]"
-              : "bg-slate-100 text-slate-500 group-hover:bg-[#E8F8F7] group-hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-400"
+              ? "bg-[#16B8B1] text-[#0B3445]"
+              : "bg-[#0B3445]/[0.06] text-[#0B3445]/60 group-hover:bg-[#16B8B1]/10 group-hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-400"
           }`}
         >
           <Icon size={16} />
@@ -359,21 +359,21 @@ function Choice({
       <span
         className={`block text-[13px] font-bold ${
           active
-            ? "text-[#0B1F33] dark:text-[#7CF0EA]"
-            : "text-slate-700 dark:text-slate-200"
+            ? "text-[#0B3445] dark:text-[#5EE0DA]"
+            : "text-[#0B3445] dark:text-slate-200"
         }`}
       >
         {label}
       </span>
 
       {sub && (
-        <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <span className="mt-1 block text-[11px] leading-relaxed text-[#0B3445]/60 dark:text-slate-400">
           {sub}
         </span>
       )}
 
       {active && (
-        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33]">
+        <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B3445]">
           <Check size={12} strokeWidth={3.5} />
         </span>
       )}
@@ -386,11 +386,11 @@ function AutoBadge({ auto }) {
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
         auto
-          ? "bg-[#E8F8F7] text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
-          : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"
+          ? "bg-[#16B8B1]/10 text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#5EE0DA]"
+          : "bg-[#0B3445]/[0.06] text-[#0B3445]/60 dark:bg-white/10 dark:text-slate-400"
       }`}
     >
-      {auto && <Sparkles size={11} />}
+      {auto && <Wand2 size={11} />}
       {auto ? "Généré automatiquement" : "Personnalisé"}
     </span>
   );
@@ -411,21 +411,21 @@ function RateGauge({ rate, value }) {
     <div>
       <div className="relative h-2.5 overflow-visible rounded-full bg-gradient-to-r from-[#CFF1EE] via-[#16B8B1] to-[#CFF1EE] dark:from-[#16B8B1]/20 dark:via-[#16B8B1]/60 dark:to-[#16B8B1]/20">
         <span
-          className="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[#0B1F33] dark:bg-white"
+          className="absolute top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[#0B3445] dark:bg-white"
           style={{ left: `${pos(median)}%` }}
         />
 
         {v !== null && (
           <span
-            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#0B1F33] shadow-md dark:border-[#0F2536] dark:bg-white"
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#0B3445] shadow-md dark:border-[#0B2234] dark:bg-white"
             style={{ left: `${pos(v)}%` }}
           />
         )}
       </div>
 
-      <div className="mt-3 flex justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="mt-3 flex justify-between gap-2 text-[11px] text-[#0B3445]/60 dark:text-slate-400">
         <span>{min} €</span>
-        <span className="font-bold text-[#0F9691] dark:text-[#7CF0EA]">
+        <span className="font-bold text-[#0F9691] dark:text-[#5EE0DA]">
           Médiane : {median} €
         </span>
         <span>{max} €</span>
@@ -450,17 +450,17 @@ function ProgressSteps({ step, onGoTo }) {
               aria-current={active ? "step" : undefined}
               className={`group flex min-w-0 items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
                 active
-                  ? "bg-white shadow-sm dark:bg-white/10"
+                  ? "bg-white/75 shadow-sm dark:bg-white/10"
                   : "hover:bg-white/70 dark:hover:bg-white/5"
               }`}
             >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
                   active
-                    ? "bg-[#0B1F33] text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+                    ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B3445] shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]"
                     : done
-                      ? "bg-[#16B8B1] text-[#0B1F33]"
-                      : "bg-slate-200/70 text-slate-400 dark:bg-white/10 dark:text-slate-500"
+                      ? "bg-[#16B8B1] text-[#0B3445]"
+                      : "bg-[#0B3445]/10 text-[#0B3445]/45 dark:bg-white/10 dark:text-slate-500"
                 }`}
               >
                 {done ? <Check size={15} strokeWidth={3.5} /> : <Icon size={15} />}
@@ -470,14 +470,14 @@ function ProgressSteps({ step, onGoTo }) {
                 <span
                   className={`block truncate text-xs font-bold ${
                     active || done
-                      ? "text-[#0B1F33] dark:text-white"
-                      : "text-slate-400"
+                      ? "text-[#0B3445] dark:text-white"
+                      : "text-[#0B3445]/45"
                   }`}
                 >
                   {item.label}
                 </span>
 
-                <span className="block truncate text-[10px] text-slate-400">
+                <span className="block truncate text-[10px] text-[#0B3445]/45">
                   {item.description}
                 </span>
               </span>
@@ -488,7 +488,7 @@ function ProgressSteps({ step, onGoTo }) {
                 className={`h-0.5 min-w-3 flex-1 rounded-full transition-colors duration-300 ${
                   index < step
                     ? "bg-[#16B8B1]"
-                    : "bg-slate-200 dark:bg-white/10"
+                    : "bg-[#0B3445]/10 dark:bg-white/10"
                 }`}
               />
             )}
@@ -514,8 +514,8 @@ function TalentSelector({ employees, activeId, onChange }) {
             onClick={() => onChange(employee.employee_id)}
             className={`inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-xs font-bold transition ${
               active
-                ? "border-[#16B8B1] bg-[#E8F8F7] text-[#0B1F33] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
-                : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+                ? "border-[#16B8B1] bg-[#16B8B1]/10 text-[#0B3445] dark:bg-[#16B8B1]/10 dark:text-[#5EE0DA]"
+                : "border-[#0B3445]/10 bg-white/75 text-[#0B3445]/70 hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
             }`}
           >
             <Avatar
@@ -1004,7 +1004,7 @@ export default function PublishModal({
         type="button"
         onClick={() => goTo(Math.max(0, step - 1))}
         disabled={step === 0 || busy}
-        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:invisible dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-[#0B3445]/60 transition hover:bg-white/70 hover:text-[#0F9691] disabled:invisible dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
       >
         <ArrowLeft size={15} />
         Retour
@@ -1015,7 +1015,7 @@ export default function PublishModal({
           type="button"
           onClick={onClose}
           disabled={busy}
-          className="hidden rounded-xl px-4 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:block dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+          className="hidden rounded-xl px-4 py-2.5 text-xs font-bold text-[#0B3445]/60 transition hover:bg-white/70 hover:text-[#0F9691] sm:block dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
         >
           Annuler
         </button>
@@ -1049,7 +1049,7 @@ export default function PublishModal({
               {busy ? (
                 <Loader2 size={15} className="animate-spin" />
               ) : (
-                <Sparkles size={15} />
+                <Wand2 size={15} />
               )}
               Publier
             </button>
@@ -1075,7 +1075,7 @@ export default function PublishModal({
       headerExtra={stepper}
       footer={footer}
     >
-      <div className="flex h-full min-h-0 flex-col bg-slate-50 dark:bg-[#0B1F33] lg:flex-row">
+      <div className="flex h-full min-h-0 flex-col bg-[#F2F7FA]/80 dark:bg-white/[0.04] lg:flex-row">
         {/* ================================================================
             FORMULAIRE
         ================================================================= */}
@@ -1086,11 +1086,11 @@ export default function PublishModal({
 
             <div className="flex items-center justify-between gap-3">
               <div>
-                <span className="inline-flex rounded-full bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]">
+                <span className="inline-flex rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#5EE0DA]">
                   Étape {step + 1} sur 3
                 </span>
 
-                <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
+                <h2 className="mt-2 text-xl font-extrabold tracking-tight text-[#0B3445] dark:text-white">
                   {[
                     "Définissez la disponibilité",
                     "Valorisez les compétences",
@@ -1098,7 +1098,7 @@ export default function PublishModal({
                   ][step]}
                 </h2>
 
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-[#0B3445]/60 dark:text-slate-400">
                   {[
                     "Configurez les modalités de mise à disposition de vos talents.",
                     "Présentez les savoir-faire qui feront la différence.",
@@ -1107,7 +1107,7 @@ export default function PublishModal({
                 </p>
               </div>
 
-              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0B1F33] text-[#7CF0EA] sm:flex">
+              <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] sm:flex">
                 {React.createElement(STEPS[step].icon, { size: 22 })}
               </div>
             </div>
@@ -1135,7 +1135,7 @@ export default function PublishModal({
             {step === 0 && (
               <>
                 <Section
-                  icon={Sparkles}
+                  icon={Wand2}
                   title="Démarrer avec un modèle"
                   description={
                     restored
@@ -1275,31 +1275,31 @@ export default function PublishModal({
                     </div>
                   )}
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0B1F33] px-5 py-4 text-white">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#A8EDE8]/80 via-[#BBDFFF]/70 to-[#E4DCFF]/80 ring-1 ring-white/90 dark:from-[#16B8B1]/25 dark:via-[#4678D2]/20 dark:to-[#7860D2]/20 dark:ring-white/10 px-5 py-4">
                     <div>
-                      <p className="text-[11px] font-medium text-white/60">
+                      <p className="text-[11px] font-medium text-[#0B3445]/65 dark:text-slate-300">
                         Période sélectionnée
                       </p>
 
                       <p className="mt-1 text-sm font-extrabold">
                         {fmtDate(s.start_at)}{" "}
-                        <span className="font-normal text-[#7CF0EA]">
+                        <span className="font-normal text-[#0F9691] dark:text-[#5EE0DA]">
                           →
                         </span>{" "}
                         {fmtDate(endAt)}
                       </p>
                     </div>
 
-                    <div className="rounded-xl bg-white/10 px-3.5 py-2 text-right">
-                      <p className="text-[10px] font-medium text-white/60">
+                    <div className="rounded-xl bg-white/70 ring-1 ring-white/90 dark:bg-white/10 px-3.5 py-2 text-right">
+                      <p className="text-[10px] font-medium text-[#0B3445]/65 dark:text-slate-300">
                         Durée estimée
                       </p>
 
-                      <p className="text-sm font-extrabold text-[#7CF0EA]">
+                      <p className="text-sm font-extrabold text-[#0F9691] dark:text-[#5EE0DA]">
                         {durLabel || "—"}
                       </p>
 
-                      <p className="text-[10px] text-white/55">
+                      <p className="text-[10px] text-[#0B3445]/65 dark:text-slate-300">
                         {days} jours ouvrés
                       </p>
                     </div>
@@ -1442,7 +1442,7 @@ export default function PublishModal({
                                 location_city: sg.company_city,
                               })
                             }
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#E8F8F7] px-3 py-1.5 text-xs font-bold text-[#0B6F6B] transition hover:bg-[#D3F2F0] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#16B8B1]/10 px-3 py-1.5 text-xs font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#5EE0DA]"
                           >
                             <MapPin size={12} />
                             Utiliser {sg.company_city}
@@ -1471,7 +1471,7 @@ export default function PublishModal({
                     onChange={setActiveId}
                   />
 
-                  <div className="mt-5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.025]">
+                  <div className="mt-5 rounded-2xl border border-[#0B3445]/10 bg-[#F2F7FA]/80 p-4 dark:border-white/10 dark:bg-white/[0.025]">
                     <div className="mb-4 flex items-center gap-3">
                       <Avatar
                         name={active.name}
@@ -1480,20 +1480,20 @@ export default function PublishModal({
                       />
 
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">
+                        <p className="truncate text-sm font-extrabold text-[#0B3445] dark:text-white">
                           {active.name}
                         </p>
 
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-[#0B3445]/60 dark:text-slate-400">
                           {active.position || "Collaborateur"}
                         </p>
                       </div>
 
-                      <div className="ml-auto rounded-xl bg-white px-3.5 py-2 text-center shadow-sm dark:bg-white/10">
-                        <p className="text-lg font-extrabold text-[#0F9691] dark:text-[#7CF0EA]">
+                      <div className="ml-auto rounded-xl bg-white/75 px-3.5 py-2 text-center shadow-sm dark:bg-white/10">
+                        <p className="text-lg font-extrabold text-[#0F9691] dark:text-[#5EE0DA]">
                           {activeSkills.length}
                         </p>
-                        <p className="text-[10px] font-semibold text-slate-400">
+                        <p className="text-[10px] font-semibold text-[#0B3445]/45">
                           Compétences
                         </p>
                       </div>
@@ -1516,14 +1516,14 @@ export default function PublishModal({
                   <div
                     className={`mt-4 flex items-start gap-3 rounded-2xl p-4 ${
                       activeSkills.length >= 3
-                        ? "bg-[#E8F8F7] dark:bg-[#16B8B1]/10"
+                        ? "bg-[#16B8B1]/10 dark:bg-[#16B8B1]/10"
                         : "bg-amber-50 dark:bg-amber-500/10"
                     }`}
                   >
                     <div
                       className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                         activeSkills.length >= 3
-                          ? "bg-[#16B8B1] text-[#0B1F33]"
+                          ? "bg-[#16B8B1] text-[#0B3445]"
                           : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
                       }`}
                     >
@@ -1538,7 +1538,7 @@ export default function PublishModal({
                       <p
                         className={`text-xs font-extrabold ${
                           activeSkills.length >= 3
-                            ? "text-[#0B1F33] dark:text-[#7CF0EA]"
+                            ? "text-[#0B3445] dark:text-[#5EE0DA]"
                             : "text-amber-800 dark:text-amber-200"
                         }`}
                       >
@@ -1550,7 +1550,7 @@ export default function PublishModal({
                       <p
                         className={`mt-1 text-xs leading-relaxed ${
                           activeSkills.length >= 3
-                            ? "text-[#0B6F6B] dark:text-[#7CF0EA]/80"
+                            ? "text-[#0F9691] dark:text-[#5EE0DA]/80"
                             : "text-amber-700 dark:text-amber-300"
                         }`}
                       >
@@ -1576,7 +1576,7 @@ export default function PublishModal({
                         className="text-[#16B8B1]"
                       />
 
-                      <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">
+                      <p className="text-sm font-extrabold text-[#0B3445] dark:text-white">
                         Vos autres talents
                       </p>
                     </div>
@@ -1589,7 +1589,7 @@ export default function PublishModal({
                           onClick={() =>
                             setActiveId(employee.employee_id)
                           }
-                          className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 p-3 text-left transition hover:border-[#16B8B1]/50 hover:bg-[#E8F8F7]/50 dark:border-white/5 dark:hover:border-[#16B8B1]/30 dark:hover:bg-[#16B8B1]/5"
+                          className="flex w-full items-center gap-3 rounded-2xl border border-[#0B3445]/[0.07] p-3 text-left transition hover:border-[#16B8B1]/50 hover:bg-[#16B8B1]/5 dark:border-white/5 dark:hover:border-[#16B8B1]/30 dark:hover:bg-[#16B8B1]/5"
                         >
                           <Avatar
                             name={employee.name}
@@ -1598,23 +1598,23 @@ export default function PublishModal({
                           />
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-bold text-[#0B1F33] dark:text-slate-200">
+                            <p className="truncate text-xs font-bold text-[#0B3445] dark:text-slate-200">
                               {employee.name}
                             </p>
 
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-[#0B3445]/60">
                               {employee.position || "Collaborateur"}
                             </p>
                           </div>
 
-                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                          <span className="rounded-full bg-[#0B3445]/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#0B3445]/70 dark:bg-white/5 dark:text-slate-300">
                             {(skillsBy[employee.employee_id] || []).length}{" "}
                             compétences
                           </span>
 
                           <ArrowRight
                             size={14}
-                            className="text-slate-400"
+                            className="text-[#0B3445]/45"
                           />
                         </button>
                       ))}
@@ -1644,7 +1644,7 @@ export default function PublishModal({
                   <div className="mt-4 space-y-4">
                     <div>
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">
+                        <label className="text-xs font-bold text-[#0B3445] dark:text-slate-200">
                           Titre de l'annonce
                         </label>
 
@@ -1666,7 +1666,7 @@ export default function PublishModal({
                       />
 
                       <div className="mt-1.5 flex justify-end">
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-[#0B3445]/45">
                           {(activeText.title || "").length}/150
                         </span>
                       </div>
@@ -1674,7 +1674,7 @@ export default function PublishModal({
 
                     <div>
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">
+                        <label className="text-xs font-bold text-[#0B3445] dark:text-slate-200">
                           Description détaillée
                         </label>
 
@@ -1685,7 +1685,7 @@ export default function PublishModal({
                             <button
                               type="button"
                               onClick={() => regenerate(active)}
-                              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-[#0F9691] transition hover:bg-[#E8F8F7] dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/10"
+                              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/10 dark:text-[#5EE0DA] dark:hover:bg-[#16B8B1]/10"
                             >
                               <RotateCcw size={12} />
                               Régénérer
@@ -1708,7 +1708,7 @@ export default function PublishModal({
                         placeholder="Présentez le profil, ses compétences et ses disponibilités..."
                       />
 
-                      <p className="mt-1.5 text-[11px] text-slate-400">
+                      <p className="mt-1.5 text-[11px] text-[#0B3445]/45">
                         Une description précise aide les entreprises à comprendre la valeur du profil.
                       </p>
                     </div>
@@ -1741,7 +1741,7 @@ export default function PublishModal({
                               className={`${fieldClass} pr-16`}
                             />
 
-                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[#0B3445]/45">
                               / jour
                             </span>
                           </div>
@@ -1752,7 +1752,7 @@ export default function PublishModal({
                               set({ currency: e.target.value })
                             }
                             disabled={s.rate_open}
-                            className="w-[112px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-bold text-[#0B1F33] outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                            className="w-[112px] rounded-xl border border-[#0B3445]/10 bg-[#F2F7FA]/80 px-3 text-sm font-bold text-[#0B3445] outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white"
                           >
                             <option value="EUR">€ EUR</option>
                             <option value="MGA">Ar MGA</option>
@@ -1760,7 +1760,7 @@ export default function PublishModal({
                         </div>
                       </div>
 
-                      <label className="flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-xs font-bold text-slate-600 transition hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                      <label className="flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#0B3445]/10 bg-[#F2F7FA]/80 px-4 text-xs font-bold text-[#0B3445]/70 transition hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={s.rate_open}
@@ -1775,17 +1775,17 @@ export default function PublishModal({
                     </div>
 
                     {rateNum != null && rateNum > 0 && (
-                      <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 dark:bg-white/[0.035]">
+                      <div className="flex items-center gap-2 rounded-2xl bg-[#F2F7FA]/80 px-4 py-3 dark:bg-white/[0.035]">
                         <Coins
                           size={15}
                           className="shrink-0 text-[#16B8B1]"
                         />
 
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-[#0B3445]/60 dark:text-slate-400">
                           Équivalent estimé :
                         </p>
 
-                        <strong className="text-xs text-[#0B1F33] dark:text-white">
+                        <strong className="text-xs text-[#0B3445] dark:text-white">
                           {s.currency === "EUR"
                             ? `${new Intl.NumberFormat("fr-FR").format(
                                 Math.round(
@@ -1797,21 +1797,21 @@ export default function PublishModal({
                               )} €`}
                         </strong>
 
-                        <span className="ml-auto text-[10px] text-slate-400">
+                        <span className="ml-auto text-[10px] text-[#0B3445]/45">
                           Taux indicatif
                         </span>
                       </div>
                     )}
 
                     {sg?.rate && (
-                      <div className="rounded-2xl border border-[#16B8B1]/20 bg-[#E8F8F7]/50 p-4 dark:border-[#16B8B1]/15 dark:bg-[#16B8B1]/[0.05]">
+                      <div className="rounded-2xl border border-[#16B8B1]/20 bg-[#16B8B1]/5 p-4 dark:border-[#16B8B1]/15 dark:bg-[#16B8B1]/[0.05]">
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <p className="text-xs font-extrabold text-[#0B1F33] dark:text-white">
+                            <p className="text-xs font-extrabold text-[#0B3445] dark:text-white">
                               Référence du marché
                             </p>
 
-                            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="mt-1 text-[11px] text-[#0B3445]/60 dark:text-slate-400">
                               Basée sur {sg.rate.count} offre
                               {sg.rate.count > 1 ? "s" : ""} comparable
                               {sg.rate.count > 1 ? "s" : ""}.
@@ -1826,7 +1826,7 @@ export default function PublishModal({
                                 rate_open: false,
                               })
                             }
-                            className="rounded-xl bg-[#0B1F33] px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-[#123A50] dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+                            className="rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-3.5 py-2 text-[11px] font-extrabold text-[#0B1F33] transition hover:brightness-95 dark:bg-[#16B8B1] dark:text-[#0B3445]"
                           >
                             Appliquer {sg.rate.median} €
                           </button>
@@ -1841,10 +1841,10 @@ export default function PublishModal({
                           <div className="mt-4 flex items-start gap-2 border-t border-[#16B8B1]/20 pt-3">
                             <TrendingUp
                               size={14}
-                              className="mt-0.5 shrink-0 text-[#0F9691] dark:text-[#7CF0EA]"
+                              className="mt-0.5 shrink-0 text-[#0F9691] dark:text-[#5EE0DA]"
                             />
 
-                            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                            <p className="text-[11px] leading-relaxed text-[#0B3445]/70 dark:text-slate-300">
                               {rateNum < sg.rate.median * 0.85
                                 ? "Votre tarif est sous la médiane du marché : votre annonce pourrait être particulièrement attractive."
                                 : rateNum > sg.rate.median * 1.15
@@ -1857,15 +1857,15 @@ export default function PublishModal({
                     )}
 
                     {potential != null && potential > 0 && (
-                      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88] p-4 text-white">
+                      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#A8EDE8]/80 via-[#BBDFFF]/70 to-[#E4DCFF]/80 ring-1 ring-white/90 dark:from-[#16B8B1]/25 dark:via-[#4678D2]/20 dark:to-[#7860D2]/20 dark:ring-white/10 p-4">
                         <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/30 blur-3xl" />
                         <div className="relative flex items-start gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#7CF0EA]">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 ring-1 ring-white/90 text-[#0F9691] dark:text-[#5EE0DA]">
                             <TrendingUp size={18} />
                           </div>
 
                           <div>
-                            <p className="text-[11px] font-medium text-white/65">
+                            <p className="text-[11px] font-medium text-[#0B3445]/65 dark:text-slate-300">
                               Revenu potentiel estimé
                             </p>
 
@@ -1877,7 +1877,7 @@ export default function PublishModal({
                                 : `${money(potential)} €`}
                             </p>
 
-                            <p className="mt-1 text-[11px] text-white/60">
+                            <p className="mt-1 text-[11px] text-[#0B3445]/65 dark:text-slate-300">
                               Pour {days} jours ouvrés, à{" "}
                               {s.workload_unit === "percentage"
                                 ? `${s.workload_value} %`
@@ -1907,8 +1907,8 @@ export default function PublishModal({
                           onClick={() => toggleTag(tag)}
                           className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] font-bold transition ${
                             selected
-                              ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/60 hover:text-[#0F9691] dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+                              ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B3445]"
+                              : "border-[#0B3445]/10 bg-white/75 text-[#0B3445]/70 hover:border-[#16B8B1]/60 hover:text-[#0F9691] dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
                           }`}
                         >
                           {selected && <Check size={11} strokeWidth={3.5} />}
@@ -1967,19 +1967,19 @@ export default function PublishModal({
             APERÇU LATÉRAL
         ================================================================= */}
 
-        <aside className="hidden w-[340px] shrink-0 flex-col overflow-y-auto border-l border-slate-200/80 bg-white p-5 dark:border-white/10 dark:bg-[#0F2536] xl:flex">
+        <aside className="hidden w-[340px] shrink-0 flex-col overflow-y-auto border-l border-[#0B3445]/10 bg-white/75 p-5 dark:border-white/10 dark:bg-white/[0.05] xl:flex">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">
+              <p className="text-sm font-extrabold text-[#0B3445] dark:text-white">
                 Aperçu du marché
               </p>
 
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              <p className="mt-0.5 text-[11px] text-[#0B3445]/45">
                 Rendu de votre annonce
               </p>
             </div>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#5EE0DA]">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16B8B1]" />
               En direct
             </span>
@@ -1987,10 +1987,10 @@ export default function PublishModal({
 
           {/* Carte du talent */}
 
-          <article className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_18px_40px_-26px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#0B1F33]">
-            <div className="relative h-16 bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88]">
+          <article className="overflow-hidden rounded-3xl ring-1 ring-white/90 bg-white/70 backdrop-blur-xl shadow-[0_18px_40px_-26px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-white/[0.04]">
+            <div className="relative h-16 bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF] dark:from-[#16B8B1]/30 dark:via-[#4678D2]/25 dark:to-[#7860D2]/30">
               <span
-                className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                className="pointer-events-none absolute inset-0 opacity-[0.35]"
                 style={{
                   backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
                   backgroundSize: "14px 14px",
@@ -1999,29 +1999,30 @@ export default function PublishModal({
             </div>
 
             <div className="px-4 pb-4">
-              <div className="-mt-7 flex items-end gap-3">
-                <Avatar
-                  name={active.name}
-                  src={active.photo_url}
-                  size={56}
-                  square
-                />
+       <div className="relative z-10 flex flex-col gap-3 px-1">
+  <div className="-mt-8">
+    <Avatar
+      name={active.name}
+      src={active.photo_url}
+      size={56}
+      square
+    />
+  </div>
 
-                <div className="min-w-0 flex-1 pb-0.5">
-                  <p className="truncate text-sm font-extrabold text-[#0B1F33] dark:text-white">
-                    {active.name}
-                  </p>
-
-                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                    {active.position || "Collaborateur"} · {company.name}
-                  </p>
-                </div>
-              </div>
+  <div className="min-w-0">
+    <p className="break-words text-sm font-extrabold leading-tight text-[#0B3445] dark:text-white">
+      {active.name}
+    </p>
+    <p className="break-words text-[11px] leading-tight text-[#0B3445]/60 dark:text-slate-400 mt-1">
+      {company.name}
+    </p>
+  </div>
+</div>
 
               <div className="mt-4 flex items-center justify-between gap-2">
                 <StateBadge state="available" />
 
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0B3445]/45">
                   <MapPin size={11} />
                   {s.location_type === "remote"
                     ? "À distance"
@@ -2030,7 +2031,7 @@ export default function PublishModal({
               </div>
 
               <div className="mt-4">
-                <p className="text-sm font-extrabold leading-snug text-[#0B1F33] dark:text-white">
+                <p className="text-sm font-extrabold leading-snug text-[#0B3445] dark:text-white">
                   {activeText.title || "Titre de votre annonce"}
                 </p>
               </div>
@@ -2040,21 +2041,21 @@ export default function PublishModal({
                   {activeSkills.slice(0, 5).map((skill) => (
                     <span
                       key={skill}
-                      className="rounded-full border border-[#16B8B1]/25 bg-[#E8F8F7] px-2.5 py-1 text-[10px] font-semibold text-[#0B6F6B] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
+                      className="rounded-full border border-[#16B8B1]/25 bg-[#16B8B1]/10 px-2.5 py-1 text-[10px] font-semibold text-[#0F9691] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#5EE0DA]"
                     >
                       {skill}
                     </span>
                   ))}
 
                   {activeSkills.length > 5 && (
-                    <span className="self-center text-[11px] font-bold text-slate-400">
+                    <span className="self-center text-[11px] font-bold text-[#0B3445]/45">
                       +{activeSkills.length - 5}
                     </span>
                   )}
                 </div>
               )}
 
-              <div className="my-4 border-t border-slate-100 dark:border-white/10" />
+              <div className="my-4 border-t border-[#0B3445]/[0.07] dark:border-white/10" />
 
               <dl className="space-y-2.5">
                 {[
@@ -2088,23 +2089,23 @@ export default function PublishModal({
                     key={label}
                     className="flex items-start justify-between gap-3 text-[11px]"
                   >
-                    <dt className="shrink-0 text-slate-400">
+                    <dt className="shrink-0 text-[#0B3445]/45">
                       {label}
                     </dt>
 
-                    <dd className="text-right font-bold text-slate-700 dark:text-slate-200">
+                    <dd className="text-right font-bold text-[#0B3445] dark:text-slate-200">
                       {value || "—"}
                     </dd>
                   </div>
                 ))}
               </dl>
 
-              <div className="mt-4 rounded-2xl bg-[#0B1F33] px-4 py-3 text-white dark:bg-[#16B8B1]/15">
-                <p className="text-[11px] font-medium text-white/60">
+              <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#A8EDE8]/80 via-[#BBDFFF]/70 to-[#E4DCFF]/80 ring-1 ring-white/90 dark:from-[#16B8B1]/25 dark:via-[#4678D2]/20 dark:to-[#7860D2]/20 dark:ring-white/10 px-4 py-3">
+                <p className="text-[11px] font-medium text-[#0B3445]/65 dark:text-slate-300">
                   Tarif journalier
                 </p>
 
-                <p className="mt-0.5 text-lg font-extrabold text-[#7CF0EA]">
+                <p className="mt-0.5 text-lg font-extrabold text-[#0F9691] dark:text-[#5EE0DA]">
                   {rateNum == null
                     ? "À discuter"
                     : s.currency === "MGA"
@@ -2113,7 +2114,7 @@ export default function PublishModal({
                         )} Ar`
                       : `${rateNum} €`}
                   {rateNum != null && (
-                    <span className="ml-1 text-[11px] font-semibold text-white/60">
+                    <span className="ml-1 text-[11px] font-semibold text-[#0B3445]/65 dark:text-slate-300">
                       / jour
                     </span>
                   )}
@@ -2121,12 +2122,12 @@ export default function PublishModal({
               </div>
 
               {conditions && (
-                <div className="mt-4 border-t border-slate-100 pt-3 dark:border-white/10">
-                  <p className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <div className="mt-4 border-t border-[#0B3445]/[0.07] pt-3 dark:border-white/10">
+                  <p className="mb-1.5 text-[11px] font-bold text-[#0B3445]/60 dark:text-slate-400">
                     Conditions
                   </p>
 
-                  <p className="whitespace-pre-line text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#0B3445]/60 dark:text-slate-400">
                     {conditions}
                   </p>
                 </div>
@@ -2136,19 +2137,19 @@ export default function PublishModal({
 
           {/* Qualité de l'annonce */}
 
-          <div className="mt-4 rounded-3xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#0B1F33]">
+          <div className="mt-4 rounded-3xl ring-1 ring-white/90 bg-white/70 backdrop-blur-xl p-4 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold text-[#0B1F33] dark:text-white">
+                <p className="text-xs font-extrabold text-[#0B3445] dark:text-white">
                   Qualité de l'annonce
                 </p>
 
-                <p className="mt-0.5 text-[11px] text-slate-400">
+                <p className="mt-0.5 text-[11px] text-[#0B3445]/45">
                   Complétion de votre profil
                 </p>
               </div>
 
-              <span className="text-2xl font-extrabold tabular-nums text-[#0F9691] dark:text-[#7CF0EA]">
+              <span className="text-2xl font-extrabold tabular-nums text-[#0F9691] dark:text-[#5EE0DA]">
                 {quality}%
               </span>
             </div>
@@ -2174,8 +2175,8 @@ export default function PublishModal({
                   <span
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
                       ok
-                        ? "bg-[#16B8B1] text-[#0B1F33]"
-                        : "bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-slate-500"
+                        ? "bg-[#16B8B1] text-[#0B3445]"
+                        : "bg-[#0B3445]/[0.06] text-[#0B3445]/45 dark:bg-white/5 dark:text-slate-500"
                     }`}
                   >
                     {ok && <Check size={10} strokeWidth={3.5} />}
@@ -2184,8 +2185,8 @@ export default function PublishModal({
                   <span
                     className={`text-[11px] ${
                       ok
-                        ? "font-medium text-slate-500 dark:text-slate-400"
-                        : "text-slate-600 dark:text-slate-300"
+                        ? "font-medium text-[#0B3445]/60 dark:text-slate-400"
+                        : "text-[#0B3445]/70 dark:text-slate-300"
                     }`}
                   >
                     {label}
@@ -2197,11 +2198,11 @@ export default function PublishModal({
 
           {/* Conseil */}
 
-          <div className="mt-4 rounded-2xl bg-slate-50 p-3.5 dark:bg-white/[0.035]">
+          <div className="mt-4 rounded-2xl bg-[#F2F7FA]/80 p-3.5 dark:bg-white/[0.035]">
             <div className="flex items-start gap-2.5">
-              <Sparkles size={14} className="mt-0.5 shrink-0 text-[#16B8B1]" />
+              <Wand2 size={14} className="mt-0.5 shrink-0 text-[#16B8B1]" />
 
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] leading-relaxed text-[#0B3445]/60 dark:text-slate-400">
                 Une annonce complète avec des compétences précises et un tarif clair inspire davantage confiance aux entreprises.
               </p>
             </div>

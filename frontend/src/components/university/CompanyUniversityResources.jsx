@@ -1,28 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 import api from "../../services/api";
 import Toast from "../ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import { useUniConfirm } from "./UniConfirm";
 import {
-  Photo, PhotoStack, TYPE_LABEL, TYPE_STYLE, cx, daysLeft, deadlineText, errText, fmt, plural,
+  Photo, PhotoStack, TYPE_LABEL, TYPE_STYLE, cx, daysLeft, deadlineText, errText, fmt, plural, useJakartaFont,
+  JAKARTA, GLASS, INSET, PANEL, INK, SUB, MUTED, EYEBROW, FIELD, PILL_PRIMARY, PILL_GHOST, PILL_DANGER,
 } from "./uniShared";
 
 /* Emplacement : src/components/university/CompanyUniversityResources.jsx (remplace l'ancien fichier)
  * Onglet « Universités » de la page Ressources disponibles (entreprise). */
-
-function useJakartaFont() {
-  useEffect(() => {
-    if (document.getElementById("jakarta-font")) return;
-    const l = document.createElement("link");
-    l.id = "jakarta-font";
-    l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
-    document.head.appendChild(l);
-  }, []);
-}
 
 const FILTERS = [["", "Toutes"], ["stage", "Stages"], ["alternance", "Alternances"], ["premier_emploi", "Premier emploi"], ["mission", "Missions"]];
 
@@ -50,6 +40,21 @@ const isoIn = (days) => {
   return d.toISOString().slice(0, 10);
 };
 
+const MineBadge = ({ mine }) =>
+  mine ? (
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", mine[2])}>
+      <span className={cx("h-1.5 w-1.5 rounded-full", mine[1])} />
+      {mine[0]}
+    </span>
+  ) : null;
+
+const DrawerSection = ({ title, aside, children, className }) => (
+  <section className={cx(INSET, "rounded-[22px] p-4", className)}>
+    <h4 className={cx(EYEBROW, "mb-3 flex items-center justify-between")}>{title}{aside}</h4>
+    {children}
+  </section>
+);
+
 /* ---------- Carte ---------- */
 function Card({ o, onOpen, onWithdraw }) {
   const T = TYPE_STYLE[o.type] || TYPE_STYLE.autre;
@@ -65,47 +70,42 @@ function Card({ o, onOpen, onWithdraw }) {
 
   return (
     <li className="h-full">
-      <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#16B8B1]/40 hover:shadow-[0_18px_40px_-24px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#0F2A40]">
-        <div className={cx("h-1 bg-gradient-to-r", T.band)} />
+      <article className={cx(GLASS, "group flex h-full flex-col overflow-hidden rounded-[26px] transition duration-200 hover:-translate-y-0.5 hover:ring-[#16B8B1]/40")}>
+        <div className={cx("h-1.5 bg-gradient-to-r", T.band)} />
 
         <button type="button" onClick={() => onOpen(o.id)} className="flex flex-1 flex-col gap-3.5 p-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#0F9691]">{TYPE_LABEL[o.type] || "Ressource"}</span>
-            {mine && (
-              <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium", mine[2])}>
-                <span className={cx("h-1.5 w-1.5 rounded-full", mine[1])} />
-                {mine[0]}
-              </span>
-            )}
+            <span className={EYEBROW}>{TYPE_LABEL[o.type] || "Ressource"}</span>
+            <MineBadge mine={mine} />
           </div>
 
           <div>
-            <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-[#0B1F33] dark:text-white">{o.title}</h3>
-            {o.description && <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">{o.description}</p>}
+            <h3 className={cx("line-clamp-2 text-[16px] font-extrabold leading-snug tracking-tight", INK)}>{o.title}</h3>
+            {o.description && <p className={cx("mt-1.5 line-clamp-2 text-[12.5px] font-medium leading-relaxed", SUB)}>{o.description}</p>}
           </div>
 
           <div className="flex items-center gap-2.5">
-            <Photo src={o.university?.logo_url} name={o.university?.name} size={30} round="rounded-full" className="ring-1 ring-slate-200 dark:ring-white/10" />
-            <p className="min-w-0 truncate text-[12.5px] text-slate-600 dark:text-slate-300">
-              <span className="font-medium text-[#0B1F33] dark:text-white">{o.university?.name}</span>
-              {o.university?.city && <span className="text-slate-400"> · {o.university.city}</span>}
+            <Photo src={o.university?.logo_url} name={o.university?.name} size={30} round="rounded-full" className="ring-1 ring-white/90 dark:ring-white/10" />
+            <p className={cx("min-w-0 truncate text-[12.5px] font-medium", SUB)}>
+              <span className={cx("font-extrabold", INK)}>{o.university?.name}</span>
+              {o.university?.city && <span className={MUTED}> · {o.university.city}</span>}
             </p>
           </div>
 
-          <p className="text-[12px] text-slate-500 dark:text-slate-400">{facts.join(" · ")}</p>
+          <p className={cx("text-[12px] font-semibold", SUB)}>{facts.join(" · ")}</p>
 
           {o.skills?.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {o.skills.slice(0, 4).map((s) => (
-                <span key={s} className={cx("rounded-full px-2.5 py-1 text-[11px] font-medium", T.chip)}>{s}</span>
+                <span key={s} className={cx("rounded-full px-2.5 py-1 text-[11px] font-bold", T.chip)}>{s}</span>
               ))}
-              {o.skills.length > 4 && <span className="self-center text-[11px] text-slate-400">+{o.skills.length - 4}</span>}
+              {o.skills.length > 4 && <span className={cx("self-center text-[11px] font-bold", MUTED)}>+{o.skills.length - 4}</span>}
             </div>
           )}
 
-          <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/5">
+          <div className={cx(INSET, "flex items-center gap-3 rounded-2xl px-3 py-2.5")}>
             <PhotoStack people={o.students} total={o.students_count} size={30} />
-            <p className="min-w-0 flex-1 truncate text-[12px] text-slate-500 dark:text-slate-300">
+            <p className={cx("min-w-0 flex-1 truncate text-[12px] font-medium", SUB)}>
               {names}
               {o.students_count > 2 && ` et ${o.students_count - 2} autre${o.students_count - 2 > 1 ? "s" : ""}`}
             </p>
@@ -114,12 +114,12 @@ function Card({ o, onOpen, onWithdraw }) {
           {o.deadline && o.status === "published" && (
             <div className="mt-auto pt-1">
               <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
-                <span className="text-slate-400">Réponse avant le {fmt(o.deadline)}</span>
-                <span className={cx("font-medium", dl < 0 ? "text-rose-500" : urgent ? "text-amber-600" : "text-[#0F9691]")}>{deadlineText(dl)}</span>
+                <span className={cx("font-medium", MUTED)}>Réponse avant le {fmt(o.deadline)}</span>
+                <span className={cx("font-extrabold", dl < 0 ? "text-rose-500" : urgent ? "text-amber-600" : "text-[#0F9691] dark:text-[#5EE0DA]")}>{deadlineText(dl)}</span>
               </div>
-              <div className="h-1 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10">
                 <div
-                  className={cx("h-full rounded-full", dl < 0 ? "bg-rose-400" : urgent ? "bg-amber-400" : "bg-gradient-to-r from-[#7BE9D3] to-[#16B8B1]")}
+                  className={cx("h-full rounded-full", dl < 0 ? "bg-rose-400" : urgent ? "bg-amber-400" : "bg-gradient-to-r from-[#35E0D6] to-[#16B8B1]")}
                   style={{ width: `${progress(o.created_at, o.deadline)}%` }}
                 />
               </div>
@@ -127,24 +127,14 @@ function Card({ o, onOpen, onWithdraw }) {
           )}
         </button>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 dark:border-white/10">
+        <div className="flex items-center justify-end gap-2 border-t border-[#0B3445]/[0.07] px-4 py-3 dark:border-white/10">
           {o.my_interest === "pending" && (
-            <button type="button" onClick={() => onWithdraw(o)} className="px-2 py-1 text-[12px] font-medium text-rose-600 hover:underline">
-              Retirer
-            </button>
+            <button type="button" onClick={() => onWithdraw(o)} className={PILL_DANGER}>Retirer</button>
           )}
           {o.my_convention_id && (
-            <Link to={`/conventions/${o.my_convention_id}`} className="rounded-full bg-[#16B8B1] px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white">
-              Voir la convention
-            </Link>
+            <Link to={`/conventions/${o.my_convention_id}`} className={PILL_PRIMARY}>Voir la convention</Link>
           )}
-          <button
-            type="button"
-            onClick={() => onOpen(o.id)}
-            className="rounded-full border border-slate-200 px-4 py-1.5 text-[12px] font-medium text-slate-700 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:text-slate-200"
-          >
-            Ouvrir
-          </button>
+          <button type="button" onClick={() => onOpen(o.id)} className={PILL_GHOST}>Ouvrir</button>
         </div>
       </article>
     </li>
@@ -206,140 +196,130 @@ function Drawer({ o, onClose, onSent, onWithdraw, notify }) {
     ["Début possible", o.available_from ? fmt(o.available_from) : "Immédiat"],
   ];
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9000] flex justify-end bg-[#06141F]/55 font-['Plus_Jakarta_Sans',sans-serif] backdrop-blur-[3px]" onClick={onClose}>
-      <aside role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-[580px] flex-col overflow-hidden border-l border-white/10 bg-[#F6F9FC] shadow-2xl dark:bg-[#0D192D]">
-        <div className={cx("h-1 shrink-0 bg-gradient-to-r", T.band)} />
+  const quick = (on) =>
+    cx("rounded-full px-3 py-1 text-[11px] font-bold ring-1 transition",
+      on ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] ring-transparent"
+        : "bg-white/70 text-[#0B3445]/70 ring-white/90 hover:bg-white hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10");
 
-        <header className="shrink-0 border-b border-slate-200/70 bg-white px-6 py-5 dark:border-white/10 dark:bg-[#0D192D]">
+  return createPortal(
+    <div className={cx("fixed inset-0 z-[9000] flex justify-end bg-[#0B3445]/35 backdrop-blur-md", JAKARTA)} onClick={onClose}>
+      <aside role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className={cx(PANEL, "flex h-full w-full max-w-[580px] flex-col overflow-hidden shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] sm:rounded-l-[32px]")}>
+        <div className={cx("h-1.5 shrink-0 bg-gradient-to-r", T.band)} />
+
+        <header className="shrink-0 border-b border-[#0B3445]/[0.07] px-6 py-5 dark:border-white/10">
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#0F9691]">{TYPE_LABEL[o.type]} · {o.university?.name}</p>
-              <h2 className="mt-1.5 text-[19px] font-semibold leading-snug text-[#0B1F33] dark:text-white">{o.title}</h2>
-              {mine && (
-                <span className={cx("mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium", mine[2])}>
-                  <span className={cx("h-1.5 w-1.5 rounded-full", mine[1])} />
-                  {mine[0]}
-                </span>
-              )}
+              <p className={EYEBROW}>{TYPE_LABEL[o.type]} · {o.university?.name}</p>
+              <h2 className={cx("mt-1.5 text-[20px] font-extrabold leading-snug tracking-tight", INK)}>{o.title}</h2>
+              {mine && <div className="mt-3"><MineBadge mine={mine} /></div>}
             </div>
-            <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5">
-              <X size={16} />
+            <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B3445]/5 text-[#0B3445] transition hover:bg-[#0B3445]/10 dark:bg-white/10 dark:text-white">
+              <X size={17} />
             </button>
           </div>
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          <section className="rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-white/10 dark:bg-white/[0.04]">
-            <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Établissement</h4>
+          <DrawerSection title="Établissement">
             <div className="flex items-center gap-3">
               <Photo src={o.university?.logo_url} name={o.university?.name} size={44} round="rounded-full" />
               <div className="min-w-0">
-                <p className="truncate text-[14px] font-semibold text-[#0B1F33] dark:text-white">{o.university?.name}</p>
-                <p className="text-[12px] text-slate-400">{o.university?.city || "Établissement vérifié"} · profils vérifiés par l'établissement</p>
+                <p className={cx("truncate text-[14px] font-extrabold", INK)}>{o.university?.name}</p>
+                <p className={cx("text-[12px] font-medium", MUTED)}>{o.university?.city || "Établissement vérifié"} · profils vérifiés par l'établissement</p>
               </div>
             </div>
-            <dl className="mt-4 divide-y divide-slate-100 border-t border-slate-100 dark:divide-white/5 dark:border-white/5">
+            <dl className="mt-4 divide-y divide-[#0B3445]/[0.07] border-t border-[#0B3445]/[0.07] dark:divide-white/5 dark:border-white/5">
               {facts.map(([k, v]) => (
                 <div key={k} className="flex items-baseline justify-between py-2.5 last:pb-0">
-                  <dt className="text-[12px] text-slate-400">{k}</dt>
-                  <dd className="text-[13px] font-medium text-[#0B1F33] dark:text-white">{v}</dd>
+                  <dt className={cx("text-[12px] font-medium", MUTED)}>{k}</dt>
+                  <dd className={cx("text-[13px] font-bold", INK)}>{v}</dd>
                 </div>
               ))}
             </dl>
-          </section>
+          </DrawerSection>
 
           {o.description && (
-            <section className="rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-white/10 dark:bg-white/[0.04]">
-              <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Présentation</h4>
-              <p className="whitespace-pre-line text-[13.5px] leading-7 text-slate-600 dark:text-slate-300">{o.description}</p>
-            </section>
+            <DrawerSection title="Présentation">
+              <p className={cx("whitespace-pre-line text-[13.5px] font-medium leading-7", SUB)}>{o.description}</p>
+            </DrawerSection>
           )}
 
           {o.skills?.length > 0 && (
-            <section className="rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-white/10 dark:bg-white/[0.04]">
-              <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Compétences réunies</h4>
+            <DrawerSection title="Compétences réunies">
               <div className="flex flex-wrap gap-1.5">
-                {o.skills.map((s) => <span key={s} className={cx("rounded-full px-3 py-1 text-[12px] font-medium", T.chip)}>{s}</span>)}
+                {o.skills.map((s) => <span key={s} className={cx("rounded-full px-3 py-1 text-[12px] font-bold", T.chip)}>{s}</span>)}
               </div>
-            </section>
+            </DrawerSection>
           )}
 
-          <section className="rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-white/10 dark:bg-white/[0.04]">
-            <h4 className="mb-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-              Les étudiants<span className="text-slate-400">{o.students_count}</span>
-            </h4>
+          <DrawerSection title="Les étudiants" aside={<span className={cx("text-[11px] font-bold normal-case tracking-normal", MUTED)}>{o.students_count}</span>}>
             <ul className="space-y-2">
               {(o.students || []).map((s) => (
-                <li key={s.id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/60 dark:bg-white/5 dark:ring-white/10">
-                  <Photo src={s.avatar_url} name={s.name} size={44} round="rounded-xl" />
+                <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
+                  <Photo src={s.avatar_url} name={s.name} size={44} round="rounded-2xl" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{s.name}</p>
-                    <p className="truncate text-[11.5px] text-slate-400">{[s.program, s.level].filter(Boolean).join(" · ") || "—"}</p>
+                    <p className={cx("truncate text-[13px] font-extrabold", INK)}>{s.name}</p>
+                    <p className={cx("truncate text-[11.5px] font-medium", MUTED)}>{[s.program, s.level].filter(Boolean).join(" · ") || "—"}</p>
                     {s.skills?.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
-                        {s.skills.slice(0, 3).map((k) => <span key={k} className="rounded-md bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-[#0F9691] ring-1 ring-slate-200 dark:bg-white/10 dark:ring-white/10">{k}</span>)}
+                        {s.skills.slice(0, 3).map((k) => <span key={k} className="rounded-full bg-[#16B8B1]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#0F9691] dark:bg-[#16B8B1]/20 dark:text-[#5EE0DA]">{k}</span>)}
                       </div>
                     )}
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 text-[12px] font-medium text-[#0F9691]">
+                  <div className="flex shrink-0 flex-col items-end gap-1 text-[12px] font-bold text-[#0F9691] dark:text-[#5EE0DA]">
                     {s.user_id && <Link to={`/talents/${s.user_id}`} className="hover:underline">Profil</Link>}
                     {s.portfolio_slug && <a href={`/portfolio/${s.portfolio_slug}`} target="_blank" rel="noreferrer" className="hover:underline">Portfolio</a>}
                   </div>
                 </li>
               ))}
             </ul>
-          </section>
+          </DrawerSection>
 
           {!o.my_interest && o.status === "published" && (
-            <section className="space-y-4 rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50/80 to-white p-4 dark:border-teal-500/20 dark:from-teal-500/[0.08] dark:to-transparent">
-              <h4 className="text-[13px] font-semibold text-[#0B1F33] dark:text-white">Accueillir ces étudiants</h4>
+            <section className="space-y-4 rounded-[22px] bg-gradient-to-br from-[#A8EDE8]/50 via-white/70 to-[#BBDFFF]/40 p-4 ring-1 ring-[#16B8B1]/25 dark:from-[#16B8B1]/15 dark:via-white/[0.03] dark:to-[#4678D2]/10 dark:ring-[#16B8B1]/25">
+              <h4 className={cx("text-[14px] font-extrabold tracking-tight", INK)}>Accueillir ces étudiants</h4>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-medium text-slate-500">Début souhaité</label>
-                <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-transparent dark:text-white" />
+                <label className={cx("mb-1.5 block text-xs font-bold", SUB)}>Début souhaité</label>
+                <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className={FIELD} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {quickStarts.map(([l, v]) => (
-                    <button key={l} type="button" onClick={() => setStart(v)} className={cx("rounded-full px-3 py-1 text-[11px] font-medium ring-1 transition", start === v ? "bg-[#16B8B1] text-[#0B1F33] ring-[#16B8B1]" : "bg-white text-slate-600 ring-slate-200 hover:ring-[#16B8B1] dark:bg-transparent dark:text-slate-300 dark:ring-white/10")}>
-                      {l}
-                    </button>
+                    <button key={l} type="button" onClick={() => setStart(v)} className={quick(start === v)}>{l}</button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-medium text-slate-500">Message pour l'établissement <span className="font-normal">(facultatif)</span></label>
+                <label className={cx("mb-1.5 block text-xs font-bold", SUB)}>Message pour l'établissement <span className="font-medium">(facultatif)</span></label>
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {templates.map(([l, t]) => (
-                    <button key={l} type="button" onClick={() => setMessage(t)} className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200 transition hover:text-[#0F9691] hover:ring-[#16B8B1] dark:bg-transparent dark:text-slate-300 dark:ring-white/10">
-                      {l}
-                    </button>
+                    <button key={l} type="button" onClick={() => setMessage(t)} className={quick(false)}>{l}</button>
                   ))}
                 </div>
-                <textarea rows={4} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} placeholder="Choisissez un modèle ou rédigez votre message…" className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-6 outline-none focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-transparent dark:text-white" />
-                <p className="mt-1 text-right text-[10.5px] text-slate-400">{message.length}/1000</p>
+                <textarea rows={4} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} placeholder="Choisissez un modèle ou rédigez votre message…" className={cx(FIELD, "resize-y leading-6")} />
+                <p className={cx("mt-1 text-right text-[10.5px] font-medium", MUTED)}>{message.length}/1000</p>
               </div>
             </section>
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0D192D]">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#0B3445]/[0.07] px-5 py-3.5 dark:border-white/10">
           {o.my_interest === "pending" && (
             <>
-              <span className="text-[12.5px] text-slate-500">Votre demande est en attente de réponse</span>
-              <button type="button" onClick={() => onWithdraw(o)} className="rounded-full border border-slate-200 px-4 py-2 text-[12.5px] font-medium text-rose-600 transition hover:bg-rose-50 dark:border-white/10">Retirer ma demande</button>
+              <span className={cx("text-[12.5px] font-medium", SUB)}>Votre demande est en attente de réponse</span>
+              <button type="button" onClick={() => onWithdraw(o)} className={PILL_DANGER}>Retirer ma demande</button>
             </>
           )}
           {o.my_interest === "accepted" && (
             <>
-              <span className="text-[12.5px] font-medium text-emerald-600">Demande acceptée</span>
-              {o.my_convention_id && <Link to={`/conventions/${o.my_convention_id}`} className="rounded-full bg-[#16B8B1] px-4 py-2 text-[12.5px] font-semibold text-[#0B1F33] hover:bg-[#0F9691] hover:text-white">Voir la convention</Link>}
+              <span className="text-[12.5px] font-extrabold text-emerald-600 dark:text-emerald-300">Demande acceptée</span>
+              {o.my_convention_id && <Link to={`/conventions/${o.my_convention_id}`} className={PILL_PRIMARY}>Voir la convention</Link>}
             </>
           )}
           {!o.my_interest && (
             <>
-              <span className="text-[12.5px] text-slate-400">{o.status === "published" ? "L'établissement sera notifié." : "Cette ressource n'est plus ouverte."}</span>
-              <button type="button" onClick={send} disabled={busy || o.status !== "published"} className="inline-flex items-center gap-2 rounded-full bg-[#16B8B1] px-5 py-2 text-[12.5px] font-semibold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white disabled:opacity-50">
+              <span className={cx("text-[12.5px] font-medium", MUTED)}>{o.status === "published" ? "L'établissement sera notifié." : "Cette ressource n'est plus ouverte."}</span>
+              <button type="button" onClick={send} disabled={busy || o.status !== "published"} className={cx(PILL_PRIMARY, "px-5 py-2")}>
                 {busy && <Loader2 size={14} className="animate-spin" />}
                 Envoyer ma demande
               </button>
@@ -438,10 +418,10 @@ export default function CompanyUniversityResources() {
   const current = openId ? (offers || []).find((o) => o.id === openId) : null;
 
   return (
-    <div className="space-y-5 font-['Plus_Jakarta_Sans',sans-serif]">
-      {/* Barre d'outils : onglets soulignés + recherche + tri */}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-slate-200 dark:border-white/10">
-        <div className="flex flex-wrap gap-x-5">
+    <div className={cx("space-y-5", JAKARTA)}>
+      {/* Barre d'outils : filtres en pastilles + recherche + tri */}
+      <div className={cx(GLASS, "flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-2.5")}>
+        <div className="flex flex-wrap gap-1">
           {FILTERS.map(([k, l]) => (
             <button
               key={k || "all"}
@@ -449,36 +429,39 @@ export default function CompanyUniversityResources() {
               onClick={() => setType(k)}
               aria-pressed={type === k}
               className={cx(
-                "-mb-px border-b-2 pb-3 text-[13px] font-medium transition",
-                type === k ? "border-[#16B8B1] text-[#0B1F33] dark:text-white" : "border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-bold transition",
+                type === k
+                  ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]"
+                  : "text-[#0B3445]/60 hover:bg-white/80 hover:text-[#0F9691] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
               )}
             >
               {l}
-              {counts[k] > 0 && <span className="ml-1.5 text-[11px] text-slate-400">{counts[k]}</span>}
+              {counts[k] > 0 && <span className={cx("rounded-md px-1.5 text-[11px]", type === k ? "bg-white/40" : "bg-[#0B3445]/5 dark:bg-white/10")}>{counts[k]}</span>}
             </button>
           ))}
         </div>
 
-        <div className="mb-2.5 flex w-full items-center gap-2 sm:w-auto">
-          <div className="relative flex-1 sm:w-60">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Rechercher une ressource, un étudiant…"
-              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-4 pr-9 text-[12.5px] outline-none focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-transparent dark:text-white"
+              className={cx(FIELD, "rounded-xl py-2.5 pl-9 pr-9 text-[12.5px]")}
             />
             {q ? (
               <button type="button" onClick={() => setQ("")} aria-label="Effacer" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><X size={13} /></button>
             ) : (
-              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-slate-200 px-1.5 text-[10px] text-slate-400 dark:border-white/10">/</kbd>
+              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-[#0B3445]/10 px-1.5 text-[10px] font-bold text-slate-400 dark:border-white/10">/</kbd>
             )}
           </div>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label="Trier"
-            className="rounded-full border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-600 outline-none focus:border-[#16B8B1] dark:border-white/10 dark:bg-transparent dark:text-slate-300"
+            className={cx(FIELD, "w-auto rounded-xl py-2.5 text-[12.5px]")}
           >
             {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
@@ -487,16 +470,16 @@ export default function CompanyUniversityResources() {
 
       {offers === null ? (
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {[0, 1, 2].map((i) => <div key={i} className="h-[380px] animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="h-[380px] animate-pulse rounded-[26px] bg-white/60 dark:bg-white/5" />)}
         </div>
       ) : rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-white/15 dark:bg-white/[0.03]">
-          <p className="text-[14px] font-medium text-[#0B1F33] dark:text-white">{offers.length ? "Aucune ressource ne correspond" : "Aucune ressource disponible pour l'instant"}</p>
-          <p className="mx-auto mt-1 max-w-sm text-[12.5px] leading-5 text-slate-400">
+        <div className={cx(INSET, "rounded-[26px] border border-dashed border-[#16B8B1]/35 px-6 py-14 text-center")}>
+          <p className={cx("text-[14.5px] font-extrabold", INK)}>{offers.length ? "Aucune ressource ne correspond" : "Aucune ressource disponible pour l'instant"}</p>
+          <p className={cx("mx-auto mt-1 max-w-sm text-[12.5px] font-medium leading-5", MUTED)}>
             {offers.length ? "Essayez d'autres mots-clés ou retirez le filtre." : "Les universités partenaires vous notifieront dès qu'elles proposent de nouveaux étudiants."}
           </p>
           {(q || type) && (
-            <button type="button" onClick={() => { setQ(""); setType(""); }} className="mt-4 rounded-full border border-slate-200 px-4 py-1.5 text-[12px] font-medium text-slate-600 hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/10 dark:text-slate-300">
+            <button type="button" onClick={() => { setQ(""); setType(""); }} className={cx(PILL_GHOST, "mt-4")}>
               Réinitialiser
             </button>
           )}

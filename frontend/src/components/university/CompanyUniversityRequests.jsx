@@ -1,222 +1,179 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
 import api from "../../services/api";
-import { Avatar, Badge, Btn, Empty, Input, Modal, errMsg, partnerTone, LABELS, useDebounced, useFetch, useToast } from "../../pages/university/ui";
+import { errMsg, useDebounced, useToast, LABELS, verifTone } from "../../pages/university/ui";
+import { Avatar, Badge, Btn, Card, Field, Input, Modal, Select } from "./uniKit";
+import { cx, useJakartaFont, JAKARTA, INK, SUB, MUTED } from "./uniShared";
 
-/** Panneau entreprise : accepter / demander un partenariat avec un établissement.
- *  À placer dans CompanyProfile.jsx ou Collaborations.jsx.
- *  Emplacement : src/components/university/CompanyUniversityRequests.jsx */
+/** Carte étudiant : demander le rattachement à son université et suivre le statut.
+ *  À placer dans Profile.jsx ou le Dashboard étudiant.
+ *  Emplacement : src/components/university/StudentUniversityLink.jsx */
 
-function useJakartaFont() {
-  useEffect(() => {
-    if (document.getElementById("jakarta-font")) return;
-    const l = document.createElement("link");
-    l.id = "jakarta-font";
-    l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
-    document.head.appendChild(l);
-  }, []);
-}
+const LEVELS = ["L1", "L2", "L3", "M1", "M2"];
 
-const uniId = (p) => p.university?.id ?? p.university_id;
-/* L'API des partenariats renvoie `logo_url` (URL complète) ; l'annuaire renvoie `logo_path` (chemin relatif). */
-const uniLogo = (u) => u?.logo_url || u?.logo_path || null;
-
-function Group({ title, hint, count, children }) {
+function Pill({ active, children, onClick }) {
   return (
-    <div>
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h4 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{title}</h4>
-        <span className="text-[11px] text-slate-400">{hint || count}</span>
-      </div>
-      <div className="space-y-2">{children}</div>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cx(
+        "rounded-full px-3 py-1 text-[11px] font-bold ring-1 transition",
+        active
+          ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] ring-transparent"
+          : "bg-white/70 text-[#0B3445]/70 ring-white/90 hover:bg-white hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10"
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
-export default function CompanyUniversityRequests() {
+export default function StudentUniversityLink() {
   useJakartaFont();
 
-  const { data, reload } = useFetch("/company/university-partnerships");
+  const [links, setLinks] = useState([]);
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const dq = useDebounced(q);
-  const { data: dir } = useFetch(open ? "/academic/directory" : null, { q: dq }, [open]);
+  const [q, setQ] = useState(""); const dq = useDebounced(q);
+  const [unis, setUnis] = useState([]);
+  const [uni, setUni] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [f, setF] = useState({ program_id: "", student_number: "", level: "", academic_year: "" });
+  const [busy, setBusy] = useState(false);
   const [toast, notify] = useToast();
-  const [endingId, setEndingId] = useState(null);
-  const timer = useRef(null);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const load = () => api.get("/student/university").then((r) => setLinks(r.data.links)).catch(() => {});
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (open) api.get("/academic/directory", { params: { q: dq } }).then((r) => setUnis(r.data.universities)).catch(() => {}); }, [open, dq]);
+  useEffect(() => { if (uni) api.get(`/academic/directory/${uni.id}`).then((r) => setDetail(r.data)).catch(() => setDetail(null)); }, [uni]);
 
-  const respond = (id, action) =>
-    api
-      .put(`/company/university-partnerships/${id}`, { action })
-      .then(() => {
-        reload();
-        notify(action === "accept" ? "Partenariat accepté" : action === "decline" ? "Demande refusée" : "Partenariat terminé");
-      })
-      .catch((e) => notify(errMsg(e), "err"));
-
-  const request = (university_id) =>
-    api
-      .post("/company/university-partnerships", { university_id })
-      .then(() => { setOpen(false); setQ(""); reload(); notify("Demande envoyée"); })
-      .catch((e) => notify(errMsg(e), "err"));
-
-  // Confirmation en deux temps, sans fenêtre du navigateur
-  const askEnd = (id) => {
-    if (endingId === id) {
-      clearTimeout(timer.current);
-      setEndingId(null);
-      respond(id, "end");
-      return;
-    }
-    setEndingId(id);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setEndingId(null), 4000);
+  const send = async () => {
+    setBusy(true);
+    try { await api.post("/student/university/request", { university_id: uni.id, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)) }); setOpen(false); setUni(null); load(); notify("Demande envoyée à l'établissement"); }
+    catch (e) { notify(errMsg(e), "err"); } finally { setBusy(false); }
   };
+  const cancel = (id) => api.delete(`/student/university/${id}`).then(load).catch((e) => notify(errMsg(e), "err"));
 
-  const rows = data?.partnerships || [];
+  // Années universitaires proposées automatiquement (raccourcis, remplissent le même champ)
+  const years = useMemo(() => {
+    const y = new Date().getFullYear();
+    const start = new Date().getMonth() >= 8 ? y : y - 1;
+    return [`${start}-${start + 1}`, `${start + 1}-${start + 2}`];
+  }, []);
 
-  // Regroupement automatique par ce qu'il faut faire
-  const groups = useMemo(() => {
-    const toHandle = rows.filter((p) => p.status === "pending" && p.initiated_by === "university");
-    const waiting = rows.filter((p) => p.status === "pending" && p.initiated_by !== "university");
-    const active = rows.filter((p) => p.status === "active");
-    const others = rows.filter((p) => !["pending", "active"].includes(p.status));
-    return { toHandle, waiting, active, others };
-  }, [rows]);
+  const filledCount = ["program_id", "student_number", "level", "academic_year"].filter((k) => f[k]).length;
 
-  const known = useMemo(
-    () => new Map(rows.filter((p) => ["pending", "active"].includes(p.status)).map((p) => [uniId(p), p.status])),
-    [rows]
-  );
-
-  const Row = ({ p, children, highlight }) => (
-    <div
-      className={`flex flex-wrap items-center gap-3 rounded-xl px-3.5 py-3 ring-1 transition ${
-        highlight
-          ? "bg-amber-50/70 ring-amber-200 dark:bg-amber-400/10 dark:ring-amber-400/20"
-          : "bg-white ring-slate-200/70 hover:ring-[#16B8B1]/40 dark:bg-white/[0.04] dark:ring-white/10"
-      }`}
-    >
-      <Avatar name={p.university?.name} src={uniLogo(p.university)} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{p.university?.name}</p>
-        <p className="text-[11.5px] text-slate-400">{p.university?.city || "—"}</p>
-      </div>
-      {children}
-    </div>
-  );
+  const step = (on) =>
+    cx("rounded-full px-3 py-1 text-[11px] font-bold", on ? "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#5EE0DA]" : "bg-[#0B3445]/5 text-[#0B3445]/50 dark:bg-white/10 dark:text-slate-400");
 
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white p-5 font-['Plus_Jakarta_Sans',sans-serif] dark:border-white/10 dark:bg-[#0F2A40]">
+    <Card className={cx("p-5", JAKARTA)}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-[14px] font-semibold text-[#0B1F33] dark:text-white">Universités partenaires</h3>
-          <p className="mt-0.5 text-[12px] text-slate-400">Accueillez des stagiaires et recrutez des jeunes diplômés.</p>
+        <div className="min-w-0 flex-1">
+          <h3 className={cx("text-[15px] font-extrabold tracking-tight", INK)}>Mon établissement</h3>
+          <p className={cx("mt-0.5 text-[12px] font-medium leading-5", SUB)}>Faites certifier votre statut d'étudiant pour rassurer les recruteurs.</p>
         </div>
-        <Btn size="sm" variant="ghost" onClick={() => setOpen(true)}>Trouver un établissement</Btn>
+        <Btn size="sm" onClick={() => setOpen(true)}>{links.length ? "Ajouter" : "Me rattacher"}</Btn>
       </div>
 
-      {rows.length === 0 ? (
-        <div className="mt-4">
-          <Empty title="Aucun partenariat" text="Les établissements peuvent vous inviter, ou vous pouvez les solliciter." />
-        </div>
-      ) : (
-        <div className="mt-5 space-y-5">
-          {groups.toHandle.length > 0 && (
-            <Group title="À traiter" hint="Réponse attendue">
-              {groups.toHandle.map((p) => (
-                <Row key={p.id} p={p} highlight>
-                  <span className="text-[11.5px] font-medium text-amber-700 dark:text-amber-300">Vous invite</span>
-                  <Btn size="sm" onClick={() => respond(p.id, "accept")}>Accepter</Btn>
-                  <Btn size="sm" variant="danger" onClick={() => respond(p.id, "decline")}>Refuser</Btn>
-                </Row>
-              ))}
-            </Group>
-          )}
-
-          {groups.active.length > 0 && (
-            <Group title="Partenaires actifs" count={groups.active.length}>
-              {groups.active.map((p) => (
-                <Row key={p.id} p={p}>
-                  <Badge tone={partnerTone[p.status]}>{LABELS.partnership[p.status]}</Badge>
-                  <button
-                    type="button"
-                    onClick={() => askEnd(p.id)}
-                    className={`rounded-full px-3 py-1.5 text-[11.5px] font-medium transition ${
-                      endingId === p.id ? "bg-rose-600 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-white/5"
-                    }`}
-                  >
-                    {endingId === p.id ? "Confirmer la fin ?" : "Mettre fin"}
-                  </button>
-                </Row>
-              ))}
-            </Group>
-          )}
-
-          {groups.waiting.length > 0 && (
-            <Group title="Demandes envoyées" count={groups.waiting.length}>
-              {groups.waiting.map((p) => (
-                <Row key={p.id} p={p}>
-                  <Badge tone={partnerTone[p.status]}>{LABELS.partnership[p.status]}</Badge>
-                  <span className="text-[11.5px] text-slate-400">En attente de l'établissement</span>
-                </Row>
-              ))}
-            </Group>
-          )}
-
-          {groups.others.length > 0 && (
-            <Group title="Historique" count={groups.others.length}>
-              {groups.others.map((p) => (
-                <Row key={p.id} p={p}>
-                  <Badge tone={partnerTone[p.status]}>{LABELS.partnership[p.status]}</Badge>
-                </Row>
-              ))}
-            </Group>
-          )}
-        </div>
+      {links.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {links.map((l) => (
+            <li
+              key={l.id}
+              className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/60 px-3.5 py-3 ring-1 ring-white/90 transition hover:bg-white/90 hover:ring-[#16B8B1]/40 dark:bg-white/[0.04] dark:ring-white/10"
+            >
+              <Avatar name={l.university?.name} src={l.university?.logo_path} />
+              <div className="min-w-0 flex-1">
+                <p className={cx("truncate text-[13px] font-extrabold", INK)}>{l.university?.name}</p>
+                <p className={cx("truncate text-[11.5px] font-medium", MUTED)}>{[l.program?.name, l.level].filter(Boolean).join(" · ") || "Filière non précisée"}</p>
+              </div>
+              <Badge tone={verifTone[l.verification_status]}>{LABELS.verification[l.verification_status]}</Badge>
+              {l.verification_status === "pending" && <Btn size="sm" variant="ghost" onClick={() => cancel(l.id)}>Annuler</Btn>}
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* Accès à la page complète (pipeline, offres diffusées) */}
-      <Link to="/company/universities"
-        className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-[12px] font-semibold text-[#0F9691] transition hover:text-[#0B1F33] dark:border-white/10 dark:text-[#16B8B1] dark:hover:text-white">
-        Ouvrir les collaborations universitaires <ArrowRight size={14} />
-      </Link>
+      <Modal open={open} onClose={() => setOpen(false)} wide title="Me rattacher à mon établissement" subtitle="Le service des stages vérifiera votre demande."
+        footer={<><Btn variant="ghost" onClick={() => setOpen(false)}>Annuler</Btn><Btn onClick={send} loading={busy} disabled={!uni}>Envoyer la demande</Btn></>}>
+        <div>
+          {/* Indicateur d'étape */}
+          <div className="mb-4 flex items-center gap-2">
+            <span className={step(!uni)}>1 · Établissement</span>
+            <span className="h-px w-5 bg-[#16B8B1]/30" />
+            <span className={step(!!uni)}>2 · Votre parcours</span>
+          </div>
 
-      <Modal open={open} onClose={() => { setOpen(false); setQ(""); }} title="Trouver un établissement" subtitle="Envoyez une demande de partenariat.">
-        <Input autoFocus placeholder="Nom ou ville" value={q} onChange={(e) => setQ(e.target.value)} />
-
-        <div className="mt-3 grid max-h-[50vh] gap-1.5 overflow-y-auto pr-1">
-          {(dir?.universities || []).length === 0 && (
-            <p className="py-6 text-center text-[12.5px] text-slate-400">
-              {dq ? "Aucun établissement ne correspond à cette recherche." : "Commencez à taper pour chercher."}
-            </p>
-          )}
-          {(dir?.universities || []).map((u) => {
-            const state = known.get(u.id);
-            return (
-              <div key={u.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 ring-1 ring-[#E4EBF1] transition hover:ring-[#16B8B1]/40 dark:ring-white/10">
-                <Avatar name={u.name} src={uniLogo(u)} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{u.name}</p>
-                  <p className="text-[11.5px] text-slate-400">{u.city}</p>
-                </div>
-                {state ? (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-500 dark:bg-white/10 dark:text-slate-300">
-                    {state === "active" ? "Déjà partenaire" : "Demande en cours"}
-                  </span>
-                ) : (
-                  <Btn size="sm" onClick={() => request(u.id)}>Demander</Btn>
-                )}
+          {!uni ? (
+            <>
+              <Input autoFocus placeholder="Rechercher votre établissement" value={q} onChange={(e) => setQ(e.target.value)} />
+              <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1">
+                {unis.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => setUni(u)}
+                    className="flex items-center gap-3 rounded-2xl bg-white/60 px-3 py-2.5 text-left ring-1 ring-white/90 transition hover:bg-white hover:ring-[#16B8B1]/50 dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10"
+                  >
+                    <Avatar name={u.name} src={u.logo_path} />
+                    <span className="min-w-0 flex-1">
+                      <span className={cx("block truncate text-[13px] font-extrabold", INK)}>{u.name}</span>
+                      <span className={cx("block text-[11.5px] font-medium", MUTED)}>{u.city}</span>
+                    </span>
+                  </button>
+                ))}
+                {unis.length === 0 && <p className={cx("py-6 text-center text-[12.5px] font-medium", MUTED)}>Aucun établissement trouvé.</p>}
               </div>
-            );
-          })}
+            </>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#16B8B1]/10 px-3.5 py-3 ring-1 ring-[#16B8B1]/20 sm:col-span-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={uni.name} src={uni.logo_path} />
+                  <div className="min-w-0">
+                    <p className={cx("truncate text-[14px] font-extrabold", INK)}>{uni.name}</p>
+                    {uni.city && <p className={cx("text-[11.5px] font-medium", MUTED)}>{uni.city}</p>}
+                  </div>
+                </div>
+                <Btn size="sm" variant="ghost" onClick={() => { setUni(null); setDetail(null); }}>Changer</Btn>
+              </div>
+
+              <Field label="Filière">
+                <Select value={f.program_id} onChange={(e) => setF({ ...f, program_id: e.target.value })}>
+                  <option value="">—</option>
+                  {(detail?.programs || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </Field>
+
+              <Field label="Matricule">
+                <Input value={f.student_number} onChange={(e) => setF({ ...f, student_number: e.target.value })} />
+              </Field>
+
+              <div>
+                <Field label="Niveau">
+                  <Input value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} placeholder="L3, M1…" />
+                </Field>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {LEVELS.map((l) => <Pill key={l} active={f.level === l} onClick={() => setF({ ...f, level: l })}>{l}</Pill>)}
+                </div>
+              </div>
+
+              <div>
+                <Field label="Année universitaire">
+                  <Input value={f.academic_year} onChange={(e) => setF({ ...f, academic_year: e.target.value })} placeholder="2026-2027" />
+                </Field>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {years.map((y) => <Pill key={y} active={f.academic_year === y} onClick={() => setF({ ...f, academic_year: y })}>{y}</Pill>)}
+                </div>
+              </div>
+
+              <p className={cx("text-[11.5px] font-medium sm:col-span-2", MUTED)}>
+                {filledCount === 0 ? "Ces informations aident l'établissement à vérifier votre statut plus vite." : `${filledCount} information${filledCount > 1 ? "s" : ""} renseignée${filledCount > 1 ? "s" : ""} sur 4.`}
+              </p>
+            </div>
+          )}
         </div>
       </Modal>
       {toast}
-    </section>
+    </Card>
   );
 }

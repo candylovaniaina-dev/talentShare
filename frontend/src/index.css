@@ -5,48 +5,64 @@
 @tailwind utilities;
 
 :root {
-  /* ✅ Application de la police Plus Jakarta Sans */
   font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
-  
-  /* ✅ Couleurs de base en mode CLAIR */
+
   --brand-navy: #0B1F33;
   --brand-teal: #16B8B1;
   --brand-teal-deep: #0F9691;
-  --app-background: #F3F6FC; /* Fond bleu pâle comme la maquette */
+  --app-background: #EAF8FF;
   --surface: #FFFFFF;
-  --ink: #0B1437;
-  --muted: #5B6785;
-  --line: #DDE3F1;
-  --focus-ring: rgba(22, 184, 177, .22);
+  --ink: #0B3445;
+  --muted: #4F6B7A;
+  --line: rgba(11, 52, 69, .10);
+  --focus-ring: rgba(22, 184, 177, .25);
+
+  /* Palette Aqua */
+  --aq-glacier: #EAF8FF;
+  --aq-cyan: #C9F3F5;
+  --aq-turquoise: #A8EDE8;
+  --aq-sky: #BBDFFF;
+  --aq-lavender: #E4DCFF;
+  --aq-petrol: #0B3445;
+  --aq-teal: #16B8B1;
+  --aq-glow: #5EE0DA;
+
+  /* Verre */
+  --glass: rgba(255, 255, 255, .58);
+  --glass-strong: rgba(255, 255, 255, .78);
+  --glass-border: rgba(255, 255, 255, .88);
+  --glass-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 18px 44px -26px rgba(11, 52, 69, .30);
+  --ts-ease: cubic-bezier(.2, .75, .25, 1);
 }
 
 html, body, #root { min-height: 100vh; }
-html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 
-body { 
-  margin: 0; 
-  background: var(--app-background); 
-  color: var(--ink); 
-  transition: background-color .2s ease, color .2s ease; 
-  /* ✅ Force la police sur le body */
+body {
+  margin: 0;
+  background: var(--app-background);
+  color: var(--ink);
   font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-::selection { background: rgba(22, 184, 177, .2); color: var(--brand-navy); }
+::selection { background: rgba(22, 184, 177, .22); color: var(--aq-petrol); }
 
-/* ✅ Couleurs de base en mode SOMBRE */
 html.dark {
-  --app-background: #0A1230; /* Bleu marine foncé */
+  --app-background: #08202E;
   --surface: #131E47;
   --ink: #FFFFFF;
   --muted: #A6B2D1;
   --line: rgba(255,255,255,.10);
+  --glass: rgba(16, 34, 66, .55);
+  --glass-strong: rgba(14, 30, 58, .75);
+  --glass-border: rgba(255, 255, 255, .12);
+  --glass-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 18px 44px -26px rgba(0, 0, 0, .6);
 }
 
 html.light { color-scheme: light; }
@@ -61,28 +77,35 @@ button:not(:disabled), a, select { -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; }
 input, textarea, select { max-width: 100%; }
 
-input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="url"], input[type="number"], input[type="date"], input[type="time"], input[type="tel"], textarea, select {
-  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
-  font-family: inherit;
+button, a, input, textarea, select {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, opacity .18s ease;
 }
 input:focus, textarea:focus, select:focus { outline: none; }
 
+/* Barres de défilement */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--app-background); }
-::-webkit-scrollbar-thumb { background: rgba(16, 42, 67, .2); border: 2px solid var(--app-background); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(15, 150, 145, .58); }
-html.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-color: #0A1230; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(11, 52, 69, .22); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(15, 150, 145, .6); background-clip: padding-box; }
+html.dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); background-clip: padding-box; }
 
+/* Accessibilité */
 html.high-contrast { --line: rgba(15, 23, 42, .4); --muted: #334155; }
 html.dark.high-contrast { --line: rgba(255,255,255,.4); --muted: #CBD5E1; }
 html.high-contrast * { font-weight: 500; }
-html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  scroll-behavior: auto !important;
+}
 
 html.light select { color-scheme: light; }
 html.light select option { background: #FFFFFF; color: #102A43; }
 html.dark select option { background: #12364D; color: #FFFFFF; }
 select, select option { font-family: inherit; }
 
+/* Animations communes */
 @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes modalOverlay { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modalContent { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -93,47 +116,12 @@ select, select option { font-family: inherit; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* Couche de cohérence appliquée aux pages connectées. */
-.app-shell { background-color: var(--app-background); }
-.app-content { min-width: 0; }
-.app-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
-  border-color: #D7E1E9;
-  border-radius: .8rem;
-}
-.app-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus {
-  border-color: var(--brand-teal);
-  box-shadow: 0 0 0 4px var(--focus-ring);
-}
-.app-content :is(input, textarea, select):disabled { opacity: .62; }
-.app-content table { width: 100%; border-collapse: separate; border-spacing: 0; }
-.app-content th { color: #52667A; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-align: left; }
-.app-content :is(th, td) { border-bottom: 1px solid var(--line); padding: .8rem 1rem; vertical-align: middle; }
-.app-content tr:last-child td { border-bottom: 0; }
-.app-content :is(button, a) { -webkit-tap-highlight-color: transparent; }
-.app-content button:focus-visible, .app-content a:focus-visible { outline: 3px solid var(--brand-teal); outline-offset: 3px; }
-
-:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) { max-width: 100%; }
-:is(input, textarea, select)::placeholder { opacity: .78; }
-button, [role="button"] { touch-action: manipulation; }
 img { max-width: 100%; }
+button, [role="button"] { touch-action: manipulation; }
+:is(input, textarea, select)::placeholder { opacity: .7; }
+.leaflet-container { z-index: 0; }
 
-/* Surfaces communes */
-:where(#root) :is(div, section, article)[class*="rounded-2xl"][class*="border"][class~="bg-white"],
-:where(#root) :is(div, section, article)[class*="rounded-3xl"][class*="border"][class~="bg-white"] {
-  border-color: var(--line);
-  box-shadow: 0 1px 2px rgba(11, 31, 51, .035), 0 5px 18px rgba(11, 31, 51, .025);
-}
-:where(#root) :is(button, a)[class*="transition"] { transition-timing-function: cubic-bezier(.2, .75, .25, 1); }
-
-@media (hover: hover) {
-  .app-content :is(a, button)[class*="hover:-translate-y"]:hover { box-shadow: 0 10px 24px rgba(11, 31, 51, .08); }
-}
-
-@media (max-width: 640px) {
-  .app-content :is(th, td) { padding: .65rem .7rem; }
-}
-
-/* ... Animations ... */
+/* Animations ponctuelles */
 @keyframes confetti-fall {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
@@ -160,20 +148,275 @@ img { max-width: 100%; }
 .animate-ping-slow { animation: ping-slow 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 .animate-ping-slower { animation: ping-slow 1.8s cubic-bezier(0, 0, 0.2, 1) 0.6s infinite; }
 
-html.dark {
-  .app-shell aside {
-    background-color: transparent !important;
+/* ================================================================== */
+/*  THÈME AQUA : FOND                                                   */
+/* ================================================================== */
+
+/* Le canevas (derrière la barre de défilement) prend la teinte du fond. */
+html:has(.ts-app) { background: #D9F1F7; }
+html.dark:has(.ts-app) { background: #08202E; }
+html:has(.ts-app) body,
+html:has(.ts-app) #root { background: transparent; }
+
+@keyframes tsDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(5vmax, 3vmax, 0) scale(1.1); }
+}
+@keyframes tsRibbon {
+  from { transform: translate3d(-3vmax, 0, 0) rotate(-16deg); }
+  to { transform: translate3d(4vmax, 3vmax, 0) rotate(-12deg); }
+}
+@keyframes tsFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* .ts-app crée son propre contexte d'empilement : le fond (z-index -1)
+   passe sous le contenu mais au-dessus du fond de l'élément. */
+.ts-app { isolation: isolate; }
+
+.ts-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(62vmax 52vmax at 6% -4%, rgba(168, 237, 232, .95), transparent 62%),
+    radial-gradient(58vmax 56vmax at 104% 6%, rgba(187, 223, 255, .95), transparent 60%),
+    radial-gradient(52vmax 52vmax at 96% 104%, rgba(228, 220, 255, .95), transparent 62%),
+    radial-gradient(50vmax 42vmax at -4% 104%, rgba(201, 243, 245, .95), transparent 64%),
+    linear-gradient(135deg, #EAF8FF 0%, #D7F2F7 42%, #D3E6FF 100%);
+}
+html.dark .ts-backdrop {
+  background:
+    radial-gradient(62vmax 52vmax at 6% -4%, rgba(22, 184, 177, .34), transparent 62%),
+    radial-gradient(58vmax 56vmax at 104% 6%, rgba(70, 120, 210, .30), transparent 60%),
+    radial-gradient(52vmax 52vmax at 96% 104%, rgba(120, 96, 210, .30), transparent 62%),
+    linear-gradient(135deg, #071826 0%, #0B3445 48%, #12294D 100%);
+}
+
+.ts-halo { position: absolute; border-radius: 9999px; will-change: transform; }
+.ts-halo-a {
+  width: 46vmax; height: 46vmax; left: 8vw; top: -16vmax;
+  background: radial-gradient(circle, rgba(255, 255, 255, .85), transparent 66%);
+  animation: tsDrift 28s ease-in-out infinite alternate;
+}
+.ts-halo-b {
+  width: 42vmax; height: 42vmax; right: -12vmax; top: 26vh;
+  background: radial-gradient(circle, rgba(22, 184, 177, .24), transparent 66%);
+  animation: tsDrift 34s ease-in-out infinite alternate-reverse;
+}
+.ts-halo-c {
+  width: 48vmax; height: 48vmax; left: 30vw; bottom: -26vmax;
+  background: radial-gradient(circle, rgba(228, 220, 255, .9), transparent 66%);
+  animation: tsDrift 40s ease-in-out infinite alternate;
+}
+/* Ruban lumineux diagonal (esprit « thème Messenger ») */
+.ts-ribbon {
+  position: absolute;
+  left: -10vmax; top: 34vh;
+  width: 120vmax; height: 24vmax;
+  border-radius: 9999px;
+  background: linear-gradient(90deg,
+    rgba(22,184,177,0), rgba(22,184,177,.26) 22%, rgba(187,223,255,.42) 52%, rgba(228,220,255,.46) 76%, rgba(228,220,255,0));
+  filter: blur(46px);
+  transform: rotate(-14deg);
+  animation: tsRibbon 36s ease-in-out infinite alternate;
+  will-change: transform;
+}
+/* Grain très léger : donne de la matière au dégradé */
+.ts-grain {
+  position: absolute;
+  inset: 0;
+  opacity: .22;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+html.dark .ts-halo-a { background: radial-gradient(circle, rgba(94, 224, 218, .18), transparent 66%); }
+html.dark .ts-halo-c { background: radial-gradient(circle, rgba(130, 110, 230, .26), transparent 66%); }
+html.dark .ts-ribbon { opacity: .6; }
+
+/* ================================================================== */
+/*  THÈME AQUA : COMPOSANTS DU SHELL                                    */
+/* ================================================================== */
+
+@layer components {
+  .ts-glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+            backdrop-filter: blur(18px) saturate(1.5);
   }
+  .ts-glass-strong {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+            backdrop-filter: blur(24px) saturate(1.6);
+  }
+
+  .ts-rail {
+    background: rgba(255, 255, 255, .50);
+    border: 1px solid rgba(255, 255, 255, .92);
+    box-shadow: 0 30px 70px -28px rgba(11, 52, 69, .38), inset 0 1px 0 rgba(255, 255, 255, .95);
+    -webkit-backdrop-filter: blur(28px) saturate(1.7);
+            backdrop-filter: blur(28px) saturate(1.7);
+  }
+  html.dark .ts-rail {
+    background: rgba(10, 30, 52, .55);
+    border-color: rgba(255, 255, 255, .12);
+    box-shadow: 0 30px 70px -28px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .07);
+  }
+
+  /* Header : pas de barre. Le titre est posé sur le fond ; un fondu flou
+     adoucit le contenu qui défile dessous. */
+  .ts-header-wrap { isolation: isolate; }
+  .ts-header-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -26px 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(228, 246, 252, .92), rgba(228, 246, 252, .55) 62%, rgba(228, 246, 252, 0));
+    -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent);
+            mask-image: linear-gradient(180deg, #000 58%, transparent);
+  }
+  html.dark .ts-header-wrap::before {
+    background: linear-gradient(180deg, rgba(8, 28, 44, .9), rgba(8, 28, 44, .5) 62%, rgba(8, 28, 44, 0));
+  }
+
+  .ts-page-enter { animation: tsFadeUp .42s var(--ts-ease) backwards; }
+
+  .ts-stagger > * { animation: tsFadeUp .45s var(--ts-ease) backwards; }
+  .ts-stagger > *:nth-child(1) { animation-delay: .00s; }
+  .ts-stagger > *:nth-child(2) { animation-delay: .05s; }
+  .ts-stagger > *:nth-child(3) { animation-delay: .10s; }
+  .ts-stagger > *:nth-child(4) { animation-delay: .15s; }
+  .ts-stagger > *:nth-child(5) { animation-delay: .20s; }
+  .ts-stagger > *:nth-child(6) { animation-delay: .25s; }
+  .ts-stagger > *:nth-child(7) { animation-delay: .30s; }
+  .ts-stagger > *:nth-child(n+8) { animation-delay: .35s; }
+
+  .ts-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #0F9691;
+  }
+  html.dark .ts-eyebrow { color: #5EE0DA; }
 }
 
-html, body, #root, .app-shell, header, aside, main, section, div, button, a, input, textarea, select {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+/* ================================================================== */
+/*  COUCHE DE COMPATIBILITÉ : pages pas encore refondues               */
+/*  Tout est limité à .app-content, et les modales (.fixed) sont       */
+/*  volontairement exclues pour rester opaques et lisibles.            */
+/* ================================================================== */
+
+.app-content { min-width: 0; }
+
+/* 1. Fonds de page opaques posés par les pages elles-mêmes → transparents */
+.app-content [class~="min-h-screen"]:not(.fixed):not(.fixed *) {
+  min-height: 0;
+  background: transparent !important;
 }
 
-/* ✅ LA RÈGLE ULTIME POUR LE FOND GLOBAL */
-html.dark, html.dark body, html.dark #root, html.dark .app-shell {
-  background-color: #0A1230 !important;
+/* 2. Limites de largeur de page → plein écran */
+.app-content :is(
+  [class~="max-w-5xl"], [class~="max-w-6xl"], [class~="max-w-7xl"],
+  [class~="max-w-screen-xl"], [class~="max-w-screen-2xl"],
+  [class~="max-w-[1040px]"], [class~="max-w-[1100px]"], [class~="max-w-[1200px]"],
+  [class~="max-w-[1240px]"], [class~="max-w-[1280px]"], [class~="max-w-[1300px]"],
+  [class~="max-w-[1350px]"], [class~="max-w-[1400px]"], [class~="max-w-[1440px]"],
+  [class~="max-w-[1450px]"], [class~="max-w-[1500px]"], [class~="max-w-[1600px]"],
+  [class~="max-w-[1680px]"]
+):not(.fixed *):not(.fixed) {
+  max-width: none;
 }
-html.light, html.light body, html.light #root, html.light .app-shell {
-  background-color: #F3F6FC !important;
+
+/* 3. Teintes de fond « gris-bleu » des pages → blanc translucide */
+.app-content :is(
+  [class~="bg-[#F3F6FC]"], [class~="bg-[#F4F7FA]"], [class~="bg-[#F5F8FC]"],
+  [class~="bg-[#F5F8FA]"], [class~="bg-[#F6F9FB]"], [class~="bg-[#F7FAFC]"]
+):not(.fixed *):not(.fixed):not([class~="min-h-screen"]) {
+  background-color: rgba(255, 255, 255, .46);
 }
+
+/* 4. Cartes blanches → verre dépoli */
+.app-content .bg-white:not(.fixed):not(.fixed *) {
+  background-color: rgba(255, 255, 255, .64);
+}
+.app-content .bg-white[class*="rounded-"]:not(.fixed):not(.fixed *) {
+  border-color: rgba(255, 255, 255, .92);
+}
+.app-content :is(.bg-white)[class*="rounded-xl"]:not(.fixed):not(.fixed *),
+.app-content :is(.bg-white)[class*="rounded-2xl"]:not(.fixed):not(.fixed *),
+.app-content :is(.bg-white)[class*="rounded-3xl"]:not(.fixed):not(.fixed *),
+.app-content :is(.bg-white)[class*="rounded-[2"]:not(.fixed):not(.fixed *) {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .95) inset, 0 20px 46px -28px rgba(11, 52, 69, .32);
+}
+.app-content :is(.bg-white)[class*="rounded-2xl"]:not(.fixed):not(.fixed *) { border-radius: 24px; }
+.app-content :is(.bg-white)[class*="rounded-3xl"]:not(.fixed):not(.fixed *) { border-radius: 30px; }
+
+/* Flou : seulement sur les grandes cartes, jamais imbriquées, jamais si elles
+   contiennent une modale (backdrop-filter piégerait les éléments fixed). */
+.app-content :is(.bg-white)[class*="rounded-2xl"]:not(.fixed):not(.fixed *):not(:has([class~="fixed"])):not(.bg-white .bg-white),
+.app-content :is(.bg-white)[class*="rounded-3xl"]:not(.fixed):not(.fixed *):not(:has([class~="fixed"])):not(.bg-white .bg-white) {
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+          backdrop-filter: blur(16px) saturate(1.5);
+}
+
+/* 5. Séparateurs et bordures grises → traits fins bleu pétrole */
+.app-content :is(.border-slate-100, .border-slate-200, .border-slate-300, [class~="border-[#E4EBF1]"], [class~="border-[#DDE3F1]"]):not(.bg-white) {
+  border-color: rgba(11, 52, 69, .09);
+}
+
+/* 6. Champs de formulaire */
+.app-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea, select) {
+  background-color: rgba(255, 255, 255, .82);
+  border-color: rgba(11, 52, 69, .12);
+  border-radius: .9rem;
+}
+.app-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus {
+  background-color: #fff;
+  border-color: var(--brand-teal);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+.app-content :is(input, textarea, select):disabled { opacity: .62; }
+
+/* 7. Tableaux */
+.app-content table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.app-content th { color: #3F6071; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-align: left; }
+.app-content :is(th, td) { border-bottom: 1px solid rgba(11, 52, 69, .08); padding: .8rem 1rem; vertical-align: middle; }
+.app-content tr:last-child td { border-bottom: 0; }
+.app-content tbody tr { transition: background-color .15s ease; }
+.app-content tbody tr:hover { background-color: rgba(22, 184, 177, .07); }
+
+.app-content button:focus-visible, .app-content a:focus-visible { outline: 3px solid var(--brand-teal); outline-offset: 3px; }
+
+@media (hover: hover) {
+  .app-content :is(a, button)[class*="hover:-translate-y"]:hover { box-shadow: 0 14px 30px -14px rgba(11, 52, 69, .28); }
+}
+@media (max-width: 640px) {
+  .app-content :is(th, td) { padding: .65rem .7rem; }
+}
+
+/* 8. Mode sombre de la couche de compatibilité */
+html.dark .app-content .bg-white:not(.fixed):not(.fixed *) { background-color: rgba(16, 34, 66, .58); }
+html.dark .app-content .bg-white[class*="rounded-"]:not(.fixed):not(.fixed *) { border-color: rgba(255, 255, 255, .10); }
+html.dark .app-content :is(
+  [class~="bg-[#F3F6FC]"], [class~="bg-[#F4F7FA]"], [class~="bg-[#F5F8FC]"],
+  [class~="bg-[#F5F8FA]"], [class~="bg-[#F6F9FB]"], [class~="bg-[#F7FAFC]"]
+):not(.fixed *):not(.fixed):not([class~="min-h-screen"]) {
+  background-color: rgba(255, 255, 255, .06);
+}
+html.dark .app-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  background-color: rgba(255, 255, 255, .07);
+  border-color: rgba(255, 255, 255, .14);
+}
+html.dark .app-content th { color: #A6B2D1; }
+html.dark .app-content :is(th, td) { border-bottom-color: rgba(255, 255, 255, .08); }

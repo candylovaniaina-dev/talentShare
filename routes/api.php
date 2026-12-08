@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\ResourceSharingController;
 use App\Http\Controllers\Api\CompanyProposalController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\University\ConventionAccessController; // ✅ AJOUT
+use App\Http\Controllers\Api\TalentDirectoryController;
 use Illuminate\Support\Facades\Route;
 
 // =============================================
@@ -98,7 +99,7 @@ Route::post('/resource-requests/mark-seen', [ResourceRequestController::class, '
 Route::get('/resource-requests', [ResourceRequestController::class, 'index']);
 Route::get('/resource-requests/{resourceRequest}', [ResourceRequestController::class, 'show'])
     ->where('resourceRequest', '[0-9]+');
-
+Route::post('/resource-requests/{resourceRequest}/invite', [ResourceRequestController::class, 'invite']);
 Route::get('/job-offers/my', [JobOfferController::class, 'my'])->middleware('auth:sanctum');
 Route::get('/job-offers/count-new', [JobOfferController::class, 'countNew'])->middleware('auth:sanctum');
 Route::post('/job-offers/mark-seen', [JobOfferController::class, 'markSeen'])->middleware('auth:sanctum');
@@ -382,6 +383,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // === Recherche utilisateur ===
     Route::get('/users/search', [UserController::class, 'search']);
     Route::get('/users/suggestions', [UserController::class, 'suggestions']);
+        Route::get('/talents/directory', [TalentDirectoryController::class, 'index']);
 
     // === Recherches sauvegardées + Matching ===
     Route::get   ('/saved-searches',                   [SavedSearchController::class, 'index']);
@@ -514,10 +516,7 @@ Route::delete('student/university-opportunities/{id}/apply', [\App\Http\Controll
 // ROUTES ADMIN
 // =============================================
 
-Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
-    Route::get('/verification-requests', [AdminVerificationController::class, 'index']);
-    Route::patch('/verification-requests/{adminVerificationRequest}/review', [AdminVerificationController::class, 'review']);
-});
+require __DIR__.'/admin.php';
 
 // =============================================
 // ROUTES PUBLIQUES DYNAMIQUES

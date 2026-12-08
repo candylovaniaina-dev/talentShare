@@ -57,7 +57,11 @@ class AuthController extends Controller
         }
 
         if ($user->status !== 'active') {
-            throw ValidationException::withMessages(['email' => ['Ce compte est désactivé ou suspendu. Contactez le support.']]);
+            $msg = 'Ce compte est désactivé ou suspendu. Contactez le support.';
+            if ($user->status === 'suspended' && $user->suspension_reason) {
+                $msg = 'Ce compte est suspendu. Motif : ' . $user->suspension_reason;
+            }
+            throw ValidationException::withMessages(['email' => [$msg]]);
         }
 
         $token = $user->createToken('talentshare')->plainTextToken;

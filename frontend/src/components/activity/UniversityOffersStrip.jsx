@@ -12,6 +12,7 @@ import SuccessFlash from "../ui/SuccessFlash";
 /* Emplacement : src/components/activity/UniversityOffersStrip.jsx
  * Props : offers, profile ({ has_cv, portfolio_slug }), focusId, onOpenJobOffer(id), onChanged() */
 
+const FONT = "font-['Plus_Jakarta_Sans',ui-sans-serif,system-ui,sans-serif]";
 const cx = (...a) => a.filter(Boolean).join(" ");
 const img = (p) => (!p ? null : /^https?:/.test(p) ? p : fileUrl(p));
 const TYPE = { stage: "Stage", alternance: "Alternance", premier_emploi: "Premier emploi", autre: "Opportunité" };
@@ -85,12 +86,12 @@ function Timeline({ status, app }) {
         return (
           <React.Fragment key={s}>
             <div className="flex min-w-0 flex-1 flex-col items-center">
-              <span className={cx("relative flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-extrabold transition-all duration-500",
-                bad ? "bg-rose-500 text-white" : done ? "bg-[#16B8B1] text-[#0B1F33]" : "border border-slate-200 text-slate-400 dark:border-white/10")}>
+              <span className={cx("relative flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold transition-all duration-500",
+                bad ? "bg-rose-500 text-white" : done ? "bg-[#16B8B1] text-[#0B1F33]" : "border border-[#0B3445]/10 text-slate-400 dark:border-white/10")}>
                 {now && <span className="absolute inset-0 animate-ping rounded-full bg-[#16B8B1]/40" />}
                 <span className="relative">{bad ? <X size={14} /> : done ? <Check size={14} strokeWidth={3} /> : n}</span>
               </span>
-              <span className={cx("mt-2 text-center text-[10.5px] font-bold", done ? "text-[#0B1F33] dark:text-white" : "text-slate-400")}>{label}</span>
+              <span className={cx("mt-2 text-center text-[11px] font-semibold", done ? "text-[#0B3445] dark:text-white" : "text-slate-400")}>{label}</span>
               <span className="text-[10px] font-medium text-slate-400">{done && dates[n] ? fmt(dates[n]) : ""}</span>
             </div>
             {!last && <div className={cx("mt-[17px] h-0.5 flex-1 rounded-full transition-all duration-700", n < cur ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-white/10")} />}
@@ -105,19 +106,19 @@ function StatusBanner({ status }) {
   const m = STATUS[status] || STATUS.sent;
   return (
     <div className={cx("rounded-2xl bg-gradient-to-br p-4 ring-1", TONE[m.tone])}>
-      <p className="text-[14.5px] font-extrabold">{m.title}</p>
-      <p className="mt-1 text-[12.5px] leading-relaxed opacity-90">{m.hint}</p>
+      <p className="text-sm font-semibold">{m.title}</p>
+      <p className="mt-1 text-xs leading-relaxed opacity-90">{m.hint}</p>
     </div>
   );
 }
 
 function Tile({ icon: I, label, value, sub }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl bg-[#F3F6FC] p-3 dark:bg-white/5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm dark:bg-white/10"><I size={16} /></span>
+    <div className="flex items-start gap-3 rounded-2xl bg-white/55 p-3 ring-1 ring-white/80 dark:bg-white/5 dark:ring-white/5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm dark:bg-white/10 dark:text-[#16B8B1]"><I size={16} /></span>
       <div className="min-w-0">
-        <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="truncate text-[13px] font-extrabold text-[#0B1F33] dark:text-white">{value}</p>
+        <p className="text-[11px] font-medium text-slate-400">{label}</p>
+        <p className="truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{value}</p>
         {sub && <p className="text-[11px] font-medium text-slate-400">{sub}</p>}
       </div>
     </div>
@@ -128,10 +129,10 @@ function PlacesBar({ o }) {
   if (!o.places_total) return null;
   const pct = Math.min(100, Math.round((o.accepted_count / o.places_total) * 100));
   return (
-    <div className="rounded-2xl border border-slate-200 p-4 dark:border-white/10">
-      <div className="mb-2 flex items-center justify-between text-[12px] font-bold">
-        <span className="text-[#0B1F33] dark:text-white">Places pourvues</span>
-        <span className={o.is_closed ? "text-slate-500" : "text-[#0F9691]"}>{o.accepted_count} / {o.places_total}</span>
+    <div className="rounded-2xl border border-[#0B3445]/10 p-4 dark:border-white/10">
+      <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+        <span className="text-[#0B3445] dark:text-white">Places pourvues</span>
+        <span className={o.is_closed ? "text-slate-500" : "text-[#0F9691] dark:text-[#16B8B1]"}>{o.accepted_count} / {o.places_total}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
         <div className={cx("h-full rounded-full transition-all duration-700", pct >= 100 ? "bg-slate-400" : pct >= 70 ? "bg-amber-400" : "bg-[#16B8B1]")} style={{ width: `${pct}%` }} />
@@ -153,45 +154,45 @@ function ApplyForm({ letter, setLetter, profile }) {
   const parts = [letter.trim().length > 0, !!profile?.has_cv, !!profile?.portfolio_slug];
   const pct = Math.round((parts.filter(Boolean).length / parts.length) * 100);
   const doc = (ok, label, missing) => (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold",
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
       ok ? "bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#16B8B1]" : "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300")}>
       {ok ? <Check size={12} strokeWidth={3} /> : <X size={12} />}{ok ? label : missing}
     </span>
   );
   return (
-    <div className="uo-fade space-y-4 rounded-2xl bg-[#F3F6FC] p-4 dark:bg-white/5">
+    <div className="uo-fade space-y-4 rounded-2xl bg-white/55 p-4 ring-1 ring-white/80 dark:bg-white/5 dark:ring-white/5">
       <div>
-        <div className="mb-1.5 flex items-center justify-between text-[12px] font-bold text-[#0B1F33] dark:text-white">
+        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#0B3445] dark:text-white">
           <span>Dossier complet à {pct} %</span><span className="text-slate-400">{letter.length}/3000</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-white dark:bg-white/10"><div className="h-full rounded-full bg-[#16B8B1] transition-all duration-500" style={{ width: `${pct}%` }} /></div>
       </div>
 
       <div>
-        <label htmlFor="uo-letter" className="mb-2 flex items-center gap-2 text-[13px] font-bold text-[#0B1F33] dark:text-white">
-          Message d'accompagnement <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-white/10">Facultatif</span>
+        <label htmlFor="uo-letter" className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-[#0B3445] dark:text-white">
+          Message d'accompagnement <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/10">Facultatif</span>
         </label>
         <div className="mb-2 flex flex-wrap gap-1.5">
           {QUICK.map((q) => (
             <button key={q} type="button" onClick={() => setLetter((l) => (l ? `${l.trim()} ${q}` : q).slice(0, 3000))}
-              className="rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold text-[#0F9691] shadow-sm transition hover:bg-[#16B8B1] hover:text-[#0B1F33] dark:bg-white/10">
+              className="rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold text-[#0F9691] shadow-sm transition hover:bg-[#16B8B1] hover:text-[#0B1F33] dark:bg-white/10 dark:text-[#16B8B1]">
               + {q.split(",")[0].split(".")[0]}
             </button>
           ))}
         </div>
         <textarea id="uo-letter" rows={5} value={letter} onChange={(e) => setLetter(e.target.value)} maxLength={3000}
           placeholder="Présentez rapidement votre motivation et vos disponibilités…"
-          className="w-full resize-y rounded-xl border border-transparent bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/10 dark:bg-[#0A1230] dark:text-white" />
+          className="w-full resize-y rounded-xl border border-transparent bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/10 dark:bg-[#0B3445] dark:text-white" />
       </div>
 
       <div>
-        <p className="mb-2 text-[12px] font-semibold text-slate-500">Joints automatiquement à votre candidature</p>
+        <p className="mb-2 text-xs font-semibold text-slate-500">Joints automatiquement à votre candidature</p>
         <div className="flex flex-wrap gap-2">
           {doc(!!profile?.has_cv, "CV du profil", "Aucun CV sur votre profil")}
           {doc(!!profile?.portfolio_slug, "Portfolio public", "Aucun portfolio")}
         </div>
         {(!profile?.has_cv || !profile?.portfolio_slug) && (
-          <p className="mt-2 text-[12px] text-slate-500">Complétez votre <Link to="/profile" className="font-bold text-[#0F9691] hover:underline">profil</Link> pour maximiser vos chances.</p>
+          <p className="mt-2 text-xs text-slate-500">Complétez votre <Link to="/profile" className="font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]">profil</Link> pour maximiser vos chances.</p>
         )}
       </div>
     </div>
@@ -243,56 +244,56 @@ function DetailModal({ o, profile, onClose, onOpenJobOffer, onDone, onSummary })
     }
   };
 
-  const chip = "inline-flex items-center gap-1.5 rounded-full bg-[#F3F6FC] px-3 py-1.5 text-[12px] font-semibold text-[#526B83] transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300";
-  const primary = "inline-flex items-center gap-2 rounded-full bg-[#16B8B1] px-5 py-2 text-[12.5px] font-bold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white";
+  const chip = "inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#526B83] ring-1 ring-white/80 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10";
+  const primary = "inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-5 py-2.5 text-[12.5px] font-bold text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] transition hover:brightness-95";
   const tabBtn = (id, label) => (
     <button type="button" onClick={() => setTab(id)}
-      className={cx("flex-1 rounded-xl px-4 py-2 text-[12.5px] font-bold transition", tab === id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500")}>{label}</button>
+      className={cx("flex-1 rounded-xl px-4 py-2 text-[12.5px] font-semibold transition", tab === id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500")}>{label}</button>
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[10040] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={o.title}>
+    <div className={`${FONT} fixed inset-0 z-[10040] flex items-center justify-center p-4`} role="dialog" aria-modal="true" aria-label={o.title}>
       <style>{CSS}</style>
-      <button type="button" aria-label="Fermer" onClick={onClose} className="uo-fade absolute inset-0 cursor-default bg-[#06141F]/60 backdrop-blur-md" />
-      <div className="uo-pop relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-[28px] bg-white shadow-2xl dark:bg-[#131E47]">
-        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#0B1F33] via-[#0F3A4A] to-[#0E6B6B] text-white">
-          {o.cover_url && <img src={o.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" />}
-          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1F33]/90 via-[#0B1F33]/40 to-transparent" />
+      <button type="button" aria-label="Fermer" onClick={onClose} className="uo-fade absolute inset-0 cursor-default bg-[#0B3445]/35 backdrop-blur-md" />
+      <div className="uo-pop relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[30px] bg-white/90 shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] ring-1 ring-white backdrop-blur-2xl dark:bg-[#0E2038]/95 dark:ring-white/10">
+        <div className="relative shrink-0 overflow-hidden border-b border-[#0B3445]/[0.07] bg-gradient-to-br from-[#A8EDE8]/55 via-white/50 to-[#BBDFFF]/55 text-[#0B3445] dark:border-white/10 dark:from-white/5 dark:to-white/5 dark:text-white">
+          {o.cover_url && <img src={o.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />}
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white/95 via-white/55 to-transparent dark:from-[#0E2038]/95 dark:via-[#0E2038]/50" />
           <div className={cx("relative flex items-start gap-3 px-6 py-5", o.cover_url && "pt-16")}>
             <Avatar src={img(o.university_logo)} name={o.university} size={44} rounded="rounded-xl" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#7BE9D3]">{TYPE[o.type] || "Opportunité"} · votre université</p>
-              <h2 className="mt-0.5 text-[18px] font-bold leading-snug">{o.title}</h2>
+              <p className="text-[11px] font-bold text-[#0F9691]">{TYPE[o.type] || "Opportunité"} · votre université</p>
+              <h2 className="mt-0.5 text-base font-extrabold leading-snug text-[#0B3445] dark:text-white">{o.title}</h2>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-[12px] text-white/70">{o.university}</span>
-                {mine && meta && <span className={cx("rounded-full px-2.5 py-0.5 text-[11px] font-extrabold", PILL[meta.tone])}>{mine.status === "accepted" ? "Acceptée" : mine.status === "rejected" ? "Non retenue" : "Candidature en cours"}</span>}
-                {o.is_closed && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">Offre clôturée</span>}
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{o.university}</span>
+                {mine && meta && <span className={cx("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", PILL[meta.tone])}>{mine.status === "accepted" ? "Acceptée" : mine.status === "rejected" ? "Non retenue" : "Candidature en cours"}</span>}
+                {o.is_closed && <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-white/90">Offre clôturée</span>}
               </div>
             </div>
-            <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"><X size={16} /></button>
+            <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B3445]/5 text-[#0B3445] transition hover:bg-[#0B3445]/10 dark:bg-white/10 dark:text-white"><X size={16} /></button>
           </div>
         </div>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {mine && (
-            <div className="flex gap-1 rounded-2xl bg-[#F3F6FC] p-1 dark:bg-white/5">{tabBtn("mine", "Ma candidature")}{tabBtn("overview", "Détails de l'offre")}</div>
+            <div className="flex gap-1 rounded-2xl bg-white/60 p-1 dark:bg-white/5">{tabBtn("mine", "Ma candidature")}{tabBtn("overview", "Détails de l'offre")}</div>
           )}
 
           {tab === "mine" && mine ? (
             <div key="mine" className="uo-fade space-y-4">
               <StatusBanner status={mine.status} />
-              <div className="rounded-2xl border border-slate-200 p-4 dark:border-white/10"><Timeline status={mine.status} app={mine} /></div>
+              <div className="rounded-2xl border border-[#0B3445]/10 p-4 dark:border-white/10"><Timeline status={mine.status} app={mine} /></div>
 
               {mine.status === "rejected" && mine.note && (
                 <div className="rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
-                  <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Message de l'université</p>
+                  <p className="mb-1 text-[11px] font-semibold text-slate-400">Message de l'université</p>
                   <p className="text-[13px] text-slate-600 dark:text-slate-300">{mine.note}</p>
                 </div>
               )}
 
               {!mine.via_job_offer && (
-                <div className="space-y-3 rounded-2xl border border-slate-200 p-4 dark:border-white/10">
-                  <p className="text-[12px] font-extrabold text-[#0B1F33] dark:text-white">Ce que vous avez envoyé</p>
+                <div className="space-y-3 rounded-2xl border border-[#0B3445]/10 p-4 dark:border-white/10">
+                  <p className="text-xs font-semibold text-[#0B3445] dark:text-white">Ce que vous avez envoyé</p>
                   <p className="whitespace-pre-line rounded-xl bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300">{mine.cover_letter || "Aucun message d'accompagnement."}</p>
                   <div className="flex flex-wrap gap-2">
                     {mine.cv_url ? <a href={mine.cv_url} target="_blank" rel="noreferrer" className={chip}><FileText size={13} />Mon CV</a> : <span className={chip}>Pas de CV joint</span>}
@@ -300,12 +301,12 @@ function DetailModal({ o, profile, onClose, onOpenJobOffer, onDone, onSummary })
                   </div>
                 </div>
               )}
-              {mine.via_job_offer && <p className="text-[12px] text-slate-400">Cette candidature est suivie directement par l'entreprise : retrouvez-la dans « Suivi de votre activité ».</p>}
+              {mine.via_job_offer && <p className="text-xs text-slate-400">Cette candidature est suivie directement par l'entreprise : retrouvez-la dans « Suivi de votre activité ».</p>}
 
               {isAccepted(o) && (
                 <button type="button" onClick={() => onSummary(o)}
                   className="group flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#16B8B1] to-[#7BE9D3] px-5 py-4 text-left text-[#0B1F33] shadow-lg shadow-[#16B8B1]/30 transition hover:-translate-y-0.5">
-                  <span><span className="block text-[14px] font-extrabold">Voir mon résumé d'acceptation</span><span className="text-[12px] font-semibold opacity-80">Récapitulatif complet, contact et prochaines étapes</span></span>
+                  <span><span className="block text-sm font-semibold">Voir mon résumé d'acceptation</span><span className="text-xs font-medium opacity-80">Récapitulatif complet, contact et prochaines étapes</span></span>
                   <ArrowRight size={18} className="transition group-hover:translate-x-1" />
                 </button>
               )}
@@ -313,15 +314,15 @@ function DetailModal({ o, profile, onClose, onOpenJobOffer, onDone, onSummary })
           ) : (
             <div key="overview" className="uo-fade space-y-5">
               {o.company?.name && (
-                <div className="flex items-center gap-3 rounded-2xl bg-[#F3F6FC] p-3 dark:bg-white/5">
+                <div className="flex items-center gap-3 rounded-2xl bg-white/55 p-3 ring-1 ring-white/80 dark:bg-white/5 dark:ring-white/5">
                   <Avatar src={img(o.company.logo_path)} name={o.company.name} size={38} rounded="rounded-xl" fit="contain" />
-                  <div><p className="text-[11px] text-slate-400">Entreprise partenaire</p><p className="text-[13px] font-bold text-[#0B1F33] dark:text-white">{o.company.name}</p></div>
+                  <div><p className="text-[11px] text-slate-400">Entreprise partenaire</p><p className="text-[13px] font-semibold text-[#0B3445] dark:text-white">{o.company.name}</p></div>
                 </div>
               )}
 
               {o.description ? <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">{o.description}</p> : <p className="text-[13px] text-slate-400">Aucune description fournie.</p>}
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
                 {o.location && <Tile icon={MapPin} label="Lieu" value={o.location} />}
                 {o.duration && <Tile icon={Clock} label="Durée" value={o.duration} />}
                 <Tile icon={CalendarDays} label="Échéance" value={o.deadline ? fmt(o.deadline) : "Sans limite"} sub={o.deadline ? dlText(dl) : null} />
@@ -332,8 +333,8 @@ function DetailModal({ o, profile, onClose, onOpenJobOffer, onDone, onSummary })
 
               {o.skills?.length > 0 && (
                 <div>
-                  <p className="mb-2 text-[12px] font-bold text-[#0B1F33] dark:text-white">Compétences recherchées</p>
-                  <div className="flex flex-wrap gap-1.5">{o.skills.map((s) => <span key={s} className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[12px] font-semibold text-[#0F9691] dark:text-[#16B8B1]">{s}</span>)}</div>
+                  <p className="mb-2 text-xs font-semibold text-[#0B3445] dark:text-white">Compétences recherchées</p>
+                  <div className="flex flex-wrap gap-1.5">{o.skills.map((s) => <span key={s} className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-xs font-semibold text-[#0F9691] dark:text-[#16B8B1]">{s}</span>)}</div>
                 </div>
               )}
 
@@ -352,10 +353,10 @@ function DetailModal({ o, profile, onClose, onOpenJobOffer, onDone, onSummary })
           {err && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-[12.5px] font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{err}</p>}
         </div>
 
-        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-3.5 dark:border-white/5 dark:bg-white/5">
-          <button type="button" onClick={onClose} className="rounded-full border border-slate-200 px-4 py-2 text-[12.5px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">Fermer</button>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[#0B3445]/[0.07] bg-white/50 px-6 py-3.5 dark:border-white/5 dark:bg-white/5">
+          <button type="button" onClick={onClose} className="rounded-xl border border-[#0B3445]/10 px-4 py-2 text-[12.5px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">Fermer</button>
           {canWithdraw && (
-            <button type="button" onClick={withdraw} disabled={busy} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:hover:bg-rose-500/10">
+            <button type="button" onClick={withdraw} disabled={busy} className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[12.5px] font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:hover:bg-rose-500/10">
               {busy && <Loader2 size={13} className="animate-spin" />}Retirer ma candidature
             </button>
           )}
@@ -364,7 +365,7 @@ function DetailModal({ o, profile, onClose, onOpenJobOffer, onDone, onSummary })
           {!mine && !closed && !o.job_offer_id && mode === "view" && <button type="button" onClick={() => { setTab("overview"); setMode("apply"); }} className={primary}>Postuler <ArrowRight size={14} /></button>}
           {mode === "apply" && (
             <>
-              <button type="button" onClick={() => setMode("view")} disabled={busy} className="rounded-full px-4 py-2 text-[12.5px] font-semibold text-slate-500">Annuler</button>
+              <button type="button" onClick={() => setMode("view")} disabled={busy} className="rounded-xl px-4 py-2 text-[12.5px] font-semibold text-slate-500">Annuler</button>
               <button type="button" onClick={apply} disabled={busy} className={cx(primary, "disabled:opacity-60")}>{busy && <Loader2 size={13} className="animate-spin" />}Envoyer ma candidature</button>
             </>
           )}
@@ -417,77 +418,77 @@ function AcceptanceSummary({ o, profile, onClose }) {
     ["Acceptée le", fmtLong(mine.decided_at || mine.created_at)],
   ].filter(Boolean);
   const info = o.university_info || {};
-  const card = "rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-[#131E47] dark:ring-white/10";
+  const card = "rounded-[26px] bg-white/70 p-5 ring-1 ring-white/90 shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_22px_48px_-28px_rgba(11,52,69,0.34)] backdrop-blur-xl dark:bg-[#102242]/60 dark:ring-white/10";
 
   return createPortal(
-    <div className="ts-print-root fixed inset-0 z-[10050] overflow-y-auto bg-[#F3F6FC] font-['Plus_Jakarta_Sans',sans-serif] dark:bg-[#0A1230]" role="dialog" aria-modal="true" aria-label="Résumé d'acceptation">
+    <div className={`ts-print-root ${FONT} fixed inset-0 z-[10050] overflow-y-auto bg-gradient-to-br from-[#EAF8FF] via-[#D7F2F7] to-[#D3E6FF] dark:from-[#071826] dark:via-[#0B3445] dark:to-[#12294D]`} role="dialog" aria-modal="true" aria-label="Résumé d'acceptation">
       <style>{CSS}</style>
 
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#0B1F33] via-[#0F3A4A] to-[#0E8F8A] text-white">
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#A8EDE8]/70 via-white/40 to-[#E4DCFF]/70 text-[#0B3445] dark:from-white/5 dark:to-white/5 dark:text-white">
         <div className="ts-noprint pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
           {CONFETTI.map((c, i) => <span key={i} className="uo-confetti" style={{ left: c.left, animationDelay: c.delay, animationDuration: c.dur, background: c.color }} />)}
         </div>
-        <div className="relative mx-auto max-w-5xl px-5 pb-10 pt-5">
-          <div className="ts-noprint mb-6 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-bold transition hover:bg-white/20"><X size={14} />Fermer</button>
+        <div className="relative mx-auto w-full max-w-6xl px-5 pb-8 pt-5">
+          <div className="ts-noprint mb-5 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-[12.5px] font-semibold text-[#0B3445] ring-1 ring-white/90 transition hover:bg-white"><X size={14} />Fermer</button>
             <div className="flex gap-2">
-              <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[12.5px] font-bold transition hover:bg-white/20">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copié" : "Copier la référence"}</button>
-              <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-[#16B8B1] px-4 py-2 text-[12.5px] font-bold text-[#0B1F33] transition hover:bg-[#7BE9D3]"><Printer size={14} />Imprimer / PDF</button>
+              <button type="button" onClick={copy} className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-[12.5px] font-semibold text-[#0B3445] ring-1 ring-white/90 transition hover:bg-white">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? "Copié" : "Copier la référence"}</button>
+              <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-4 py-2 text-[12.5px] font-bold text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] transition hover:brightness-95"><Printer size={14} />Imprimer / PDF</button>
             </div>
           </div>
 
           <div className="uo-pop flex flex-col items-center text-center">
-            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-[#16B8B1]/20 ring-8 ring-[#16B8B1]/10">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1]">
-                <svg className="uo-check" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B1F33" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#16B8B1]/20 ring-8 ring-[#16B8B1]/10">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#16B8B1]">
+                <svg className="uo-check" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B1F33" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
               </span>
             </span>
-            <span className="mt-5 rounded-full bg-[#16B8B1] px-4 py-1 text-[11px] font-extrabold uppercase tracking-widest text-[#0B1F33]">Candidature acceptée</span>
-            <h1 className="mt-4 max-w-2xl text-[26px] font-extrabold leading-tight sm:text-[32px]">{o.title}</h1>
-            <p className="mt-2 flex items-center gap-2 text-[14px] text-white/80"><Avatar src={img(o.university_logo)} name={o.university} size={24} rounded="rounded-lg" />{o.university} · acceptée le {fmtLong(mine.decided_at || mine.created_at)}</p>
+            <span className="mt-4 rounded-full bg-[#16B8B1] px-4 py-1 text-[11px] font-semibold text-[#0B1F33]">Candidature acceptée</span>
+            <h1 className="mt-3 max-w-3xl text-lg font-extrabold leading-snug text-[#0B3445] dark:text-white">{o.title}</h1>
+            <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-slate-600 dark:text-slate-300"><Avatar src={img(o.university_logo)} name={o.university} size={24} rounded="rounded-lg" />{o.university} · acceptée le {fmtLong(mine.decided_at || mine.created_at)}</p>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-5xl gap-5 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto grid w-full max-w-6xl gap-5 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <section className={card}>
-            <h2 className="mb-4 text-[15px] font-extrabold text-[#0B1F33] dark:text-white">Récapitulatif de l'offre</h2>
+            <h2 className="mb-4 text-sm font-semibold text-[#0B3445] dark:text-white">Récapitulatif de l'offre</h2>
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               {rows.map(([k, v]) => (
-                <div key={k}><dt className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{k}</dt><dd className="mt-0.5 text-[13.5px] font-bold text-[#0B1F33] dark:text-white">{v}</dd></div>
+                <div key={k}><dt className="text-[11px] font-medium text-slate-400">{k}</dt><dd className="mt-0.5 text-[13.5px] font-semibold text-[#0B3445] dark:text-white">{v}</dd></div>
               ))}
             </dl>
             {o.description && <p className="mt-5 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-[13px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300">{o.description}</p>}
-            {o.skills?.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{o.skills.map((s) => <span key={s} className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[12px] font-semibold text-[#0F9691]">{s}</span>)}</div>}
+            {o.skills?.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{o.skills.map((s) => <span key={s} className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-xs font-semibold text-[#0F9691]">{s}</span>)}</div>}
           </section>
 
           <section className={card}>
-            <h2 className="mb-4 text-[15px] font-extrabold text-[#0B1F33] dark:text-white">Suivi de votre candidature</h2>
+            <h2 className="mb-4 text-sm font-semibold text-[#0B3445] dark:text-white">Suivi de votre candidature</h2>
             <Timeline status="accepted" app={mine} />
           </section>
 
           <section className={card}>
-            <h2 className="mb-3 text-[15px] font-extrabold text-[#0B1F33] dark:text-white">Votre dossier</h2>
+            <h2 className="mb-3 text-sm font-semibold text-[#0B3445] dark:text-white">Votre dossier</h2>
             <p className="whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-[13px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300">{mine.cover_letter || "Aucun message d'accompagnement."}</p>
             <div className="ts-noprint mt-3 flex flex-wrap gap-2">
-              {mine.cv_url && <a href={mine.cv_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F6FC] px-3 py-1.5 text-[12px] font-semibold text-[#526B83] hover:text-[#0F9691] dark:bg-white/5"><FileText size={13} />Mon CV</a>}
-              {profile?.portfolio_slug && <a href={`/portfolio/${profile.portfolio_slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F6FC] px-3 py-1.5 text-[12px] font-semibold text-[#526B83] hover:text-[#0F9691] dark:bg-white/5"><Globe size={13} />Mon portfolio</a>}
+              {mine.cv_url && <a href={mine.cv_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#526B83] ring-1 ring-white/80 hover:text-[#0F9691] dark:bg-white/5"><FileText size={13} />Mon CV</a>}
+              {profile?.portfolio_slug && <a href={`/portfolio/${profile.portfolio_slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-semibold text-[#526B83] ring-1 ring-white/80 hover:text-[#0F9691] dark:bg-white/5"><Globe size={13} />Mon portfolio</a>}
             </div>
           </section>
         </div>
 
         <aside className="space-y-5">
           <section className={cx(card, "text-center")}>
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Référence</p>
-            <p className="mt-1 font-mono text-[18px] font-extrabold tracking-wide text-[#0B1F33] dark:text-white">{ref}</p>
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[12px] font-extrabold text-emerald-800"><Check size={12} strokeWidth={3} />Statut : Acceptée</span>
+            <p className="text-[11px] font-medium text-slate-400">Référence</p>
+            <p className="mt-1 font-mono text-base font-semibold tracking-wide text-[#0B3445] dark:text-white">{ref}</p>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"><Check size={12} strokeWidth={3} />Statut : Acceptée</span>
           </section>
 
           <section className={card}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[15px] font-extrabold text-[#0B1F33] dark:text-white">Prochaines étapes</h2>
-              <span className="text-[12px] font-extrabold text-[#0F9691]">{pct} %</span>
+              <h2 className="text-sm font-semibold text-[#0B3445] dark:text-white">Prochaines étapes</h2>
+              <span className="text-xs font-semibold text-[#0F9691] dark:text-[#16B8B1]">{pct} %</span>
             </div>
             <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-[#16B8B1] transition-all duration-500" style={{ width: `${pct}%` }} /></div>
             <ul className="space-y-2">
@@ -495,11 +496,11 @@ function AcceptanceSummary({ o, profile, onClose }) {
                 const on = done.includes(t.id);
                 return (
                   <li key={t.id}>
-                    <button type="button" onClick={() => toggle(t.id)} className={cx("flex w-full items-start gap-3 rounded-2xl p-3 text-left transition", on ? "bg-[#16B8B1]/10" : "bg-[#F3F6FC] hover:bg-[#16B8B1]/5 dark:bg-white/5")}>
+                    <button type="button" onClick={() => toggle(t.id)} className={cx("flex w-full items-start gap-3 rounded-2xl p-3 text-left transition", on ? "bg-[#16B8B1]/10" : "bg-slate-50 hover:bg-[#16B8B1]/5 dark:bg-white/5")}>
                       <span className={cx("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition", on ? "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]" : "border-slate-300")}>{on && <Check size={11} strokeWidth={4} />}</span>
-                      <span className={cx("text-[12.5px] font-semibold leading-snug", on ? "text-slate-400 line-through" : "text-[#0B1F33] dark:text-slate-200")}>{t.label}</span>
+                      <span className={cx("text-[12.5px] font-medium leading-snug", on ? "text-slate-400 line-through" : "text-[#0B1F33] dark:text-slate-200")}>{t.label}</span>
                     </button>
-                    {t.href && <a href={t.href} target="_blank" rel="noreferrer" className="ts-noprint ml-11 mt-1 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#0F9691] hover:underline"><ExternalLink size={11} />Ouvrir le document</a>}
+                    {t.href && <a href={t.href} target="_blank" rel="noreferrer" className="ts-noprint ml-11 mt-1 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0F9691] hover:underline"><ExternalLink size={11} />Ouvrir le document</a>}
                   </li>
                 );
               })}
@@ -507,8 +508,8 @@ function AcceptanceSummary({ o, profile, onClose }) {
           </section>
 
           <section className={card}>
-            <h2 className="mb-3 text-[15px] font-extrabold text-[#0B1F33] dark:text-white">Contact et lieu</h2>
-            <ul className="space-y-2.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+            <h2 className="mb-3 text-sm font-semibold text-[#0B3445] dark:text-white">Contact et lieu</h2>
+            <ul className="space-y-2.5 text-[13px] font-medium text-slate-600 dark:text-slate-300">
               <li className="flex items-center gap-2.5"><GraduationCap size={15} className="text-[#16B8B1]" />{o.university}</li>
               {o.contact_email && <li><a href={`mailto:${o.contact_email}`} className="flex items-center gap-2.5 hover:text-[#0F9691]"><Mail size={15} className="text-[#16B8B1]" />{o.contact_email}</a></li>}
               {info.website && <li><a href={href(info.website)} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 hover:text-[#0F9691]"><Globe size={15} className="text-[#16B8B1]" />{info.website}</a></li>}
@@ -557,16 +558,16 @@ export default function UniversityOffersStrip({ offers = [], profile, focusId, o
   const sorted = [...offers].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)));
 
   return (
-    <section className="rounded-[24px] bg-white p-5 shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70 dark:bg-[#131E47] dark:ring-white/10">
+    <section className={`${FONT} w-full rounded-[26px] bg-white/70 p-5 ring-1 ring-white/90 shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_22px_48px_-28px_rgba(11,52,69,0.34)] backdrop-blur-xl dark:bg-[#102242]/60 dark:ring-white/10`}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#16B8B1]"><GraduationCap size={18} /></span>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E4DCFF] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90"><GraduationCap size={18} /></span>
           <div>
-            <h2 className="text-base font-extrabold text-[#0B1F33] dark:text-white">De votre université</h2>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Opportunités réservées à vos étudiants</p>
+            <h2 className="text-sm font-extrabold text-[#0B3445] dark:text-white">De votre université</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Opportunités réservées à vos étudiants</p>
           </div>
         </div>
-        <span className="rounded-full bg-[#16B8B1]/10 px-3 py-1 text-[11px] font-extrabold text-[#0F9691] dark:text-[#16B8B1]">{offers.length}</span>
+        <span className="rounded-full bg-[#16B8B1]/10 px-3 py-1 text-[11px] font-semibold text-[#0F9691] dark:bg-[#16B8B1]/20 dark:text-[#16B8B1]">{offers.length}</span>
       </div>
 
       <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none]">
@@ -577,30 +578,30 @@ export default function UniversityOffersStrip({ offers = [], profile, focusId, o
           const acc = isAccepted(o);
           return (
             <button key={o.id} type="button" onClick={() => (acc ? openSummary(o) : setOpenId(o.id))}
-              className={cx("group flex w-[280px] shrink-0 flex-col overflow-hidden rounded-[22px] border bg-[#F8FAFD] text-left transition hover:-translate-y-0.5 hover:shadow-md dark:bg-white/5",
-                acc ? "border-[#16B8B1] ring-2 ring-[#16B8B1]/30" : "border-[#E4EBF1] hover:border-[#16B8B1]/50 dark:border-white/10",
+              className={cx("group flex min-w-[270px] flex-1 basis-[270px] flex-col overflow-hidden rounded-2xl border bg-white/60 text-left transition hover:-translate-y-0.5 hover:bg-white/85 hover:shadow-[0_20px_36px_-22px_rgba(11,52,69,0.4)] dark:bg-white/5",
+                acc ? "border-[#16B8B1] ring-2 ring-[#16B8B1]/30" : "border-white/90 hover:border-[#16B8B1]/50 dark:border-white/10",
                 closed && !o.my_application && "opacity-70")}>
               {o.cover_url && <img src={o.cover_url} alt="" className="h-24 w-full object-cover" />}
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="flex items-center gap-2.5">
                   <Avatar src={img(o.university_logo)} name={o.university} size={30} rounded="rounded-lg" />
-                  <p className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#526B83] dark:text-slate-300">{o.university}</p>
+                  <p className="min-w-0 flex-1 truncate text-xs font-semibold text-[#526B83] dark:text-slate-300">{o.university}</p>
                   {closed
-                    ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">Offre clôturée</span>
-                    : <span className="rounded-full bg-[#16B8B1]/12 px-2 py-0.5 text-[10.5px] font-bold text-[#0F9691] dark:text-[#16B8B1]">{TYPE[o.type] || "Opportunité"}</span>}
+                    ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">Offre clôturée</span>
+                    : <span className="rounded-full bg-[#16B8B1]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#0F9691] dark:text-[#16B8B1]">{TYPE[o.type] || "Opportunité"}</span>}
                 </div>
-                <h3 className="line-clamp-2 text-[14.5px] font-extrabold leading-snug text-[#0B1F33] dark:text-white">{o.title}</h3>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-slate-500">
+                <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#0B3445] dark:text-white">{o.title}</h3>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                   {o.company?.name && <span className="flex items-center gap-1.5"><Building2 size={12} />{o.company.name}</span>}
                   {o.location && <span className="flex items-center gap-1.5"><MapPin size={12} />{o.location}</span>}
                   {o.places_total && <span className="flex items-center gap-1.5"><Users size={12} />{o.is_closed ? `${o.accepted_count}/${o.places_total} pourvues` : `${o.places_left}/${o.places_total} places`}</span>}
                 </div>
-                <div className="mt-auto flex items-center justify-between text-[11.5px]">
+                <div className="mt-auto flex items-center justify-between border-t border-[#0B3445]/[0.07] pt-3 text-[11.5px] dark:border-white/5">
                   {o.my_application
-                    ? <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-bold", acc ? "bg-emerald-100 text-emerald-800" : "bg-[#16B8B1]/12 text-[#0F9691]")}><Check size={12} strokeWidth={3} />{acc ? "Acceptée" : o.my_application.status === "rejected" ? "Non retenue" : "Postulé"}</span>
-                    : closed ? <span className="font-bold text-slate-500">{o.is_closed ? "Offre clôturée" : "Candidatures closes"}</span>
-                      : <span className={urgent ? "font-bold text-amber-600" : "font-medium text-slate-400"}>{dlText(dl)}</span>}
-                  <span className="inline-flex items-center gap-1 font-bold text-[#0F9691] dark:text-[#16B8B1]">{acc ? "Résumé" : o.my_application ? "Suivre" : closed ? "Voir" : "Postuler"}<ArrowRight size={13} className="transition group-hover:translate-x-0.5" /></span>
+                    ? <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold", acc ? "bg-emerald-100 text-emerald-800" : "bg-[#16B8B1]/12 text-[#0F9691]")}><Check size={12} strokeWidth={3} />{acc ? "Acceptée" : o.my_application.status === "rejected" ? "Non retenue" : "Postulé"}</span>
+                    : closed ? <span className="font-semibold text-slate-500">{o.is_closed ? "Offre clôturée" : "Candidatures closes"}</span>
+                      : <span className={urgent ? "font-semibold text-amber-600" : "font-medium text-slate-400"}>{dlText(dl)}</span>}
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#0F9691] dark:text-[#16B8B1]">{acc ? "Résumé" : o.my_application ? "Suivre" : closed ? "Voir" : "Postuler"}<ArrowRight size={13} className="transition group-hover:translate-x-0.5" /></span>
                 </div>
               </div>
             </button>

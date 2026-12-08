@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
-  X, CheckCircle, MapPin, Building2, UserRound, CalendarDays,
-  Banknote, FileText, Target, Send, Clock3, BriefcaseBusiness,
-  Monitor, Users, MessageCircle, AlertCircle, LoaderCircle, Tags,
-  Layers, Hourglass, Percent,
+  CheckCircle, MapPin, Building2, UserRound, CalendarDays, Banknote, FileText, Target, Send, Clock3,
+  ClipboardList, Monitor, Users, MessageCircle, AlertCircle, LoaderCircle, Tags, Layers, Hourglass, Percent,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -14,11 +12,14 @@ import SuccessOverlay from "./SuccessOverlay";
 import ProposalsList from "./ProposalsList";
 import useRequestProposals from "../../hooks/useRequestProposals";
 import ProposeTalentModal from "../resource-sharing/ProposeTalentModal";
+import {
+  Avatar, BACKDROP, BTN_PRIMARY, BTN_SECONDARY, CARD, CloseButton, FONT, Fact, INK, INSET, LevelBars, MUTED, ModalHeader,
+  PANEL, Pill, RequestStyle, Section, SUB, cx, fileUrl, useDialog,
+} from "./RequestKit";
 
-const FONT = "font-['Plus_Jakarta_Sans',sans-serif]";
-
-const BASE_URL = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
-const fileUrl = (p) => (!p ? null : /^https?:/.test(p) ? p : `${BASE_URL}/storage/${p}`);
+/* Emplacement : src/components/requests/RequestDetailModal.jsx
+ * Détail d'une demande de ressource : en-tête d'identité, faits clés, description, compétences,
+ * compatibilité, postes, échéance. Le propriétaire ouvre un second panneau (propositions / matching). */
 
 /* ───────────────────────── Libellés ───────────────────────── */
 
@@ -27,22 +28,8 @@ const STATUS_LABELS = {
   closed: "Fermée", filled: "Pourvue", expired: "Expirée",
 };
 
-const STATUS_STYLES = {
-  draft: "bg-white/15 text-white",
-  published: "bg-[#16B8B1]/20 text-[#7CF0EA]",
-  paused: "bg-amber-400/20 text-amber-200",
-  closed: "bg-rose-400/20 text-rose-200",
-  filled: "bg-sky-400/20 text-sky-200",
-  expired: "bg-white/15 text-white/70",
-};
-
-const STATUS_DOT = {
-  draft: "bg-white/70",
-  published: "bg-[#16B8B1]",
-  paused: "bg-amber-300",
-  closed: "bg-rose-300",
-  filled: "bg-sky-300",
-  expired: "bg-white/50",
+const STATUS_TONES = {
+  draft: "slate", published: "teal", paused: "amber", closed: "rose", filled: "sky", expired: "slate",
 };
 
 const CONTRACT_LABELS = {
@@ -113,70 +100,7 @@ function getMatchLevel(score) {
   return { color: "#64748B", label: "Faible", description: "Peu d'éléments de correspondance ont été détectés." };
 }
 
-/* ───────────────────────── Briques UI ───────────────────────── */
-
-function Card({ children, className = "", ...props }) {
-  return (
-    <section
-      className={`rounded-2xl border border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#0F2536] ${className}`}
-      {...props}
-    >
-      {children}
-    </section>
-  );
-}
-
-function SectionTitle({ icon: Icon, title, aside }) {
-  return (
-    <div className="mb-3.5 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
-        {Icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
-            <Icon size={16} strokeWidth={2} />
-          </span>
-        )}
-        <h2 className="text-sm font-bold tracking-tight text-[#0B1F33] dark:text-white">{title}</h2>
-      </div>
-      {aside}
-    </div>
-  );
-}
-
-function Fact({ icon: Icon, label, value }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3 px-4 py-3.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
-        <Icon size={16} strokeWidth={2} />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="truncate text-[13px] font-bold text-[#0B1F33] dark:text-white">{value ?? "Non précisé"}</p>
-      </div>
-    </div>
-  );
-}
-
-function Pill({ children, className = "" }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${className}`}>
-      {children}
-    </span>
-  );
-}
-
-function LevelBars({ level }) {
-  const steps = LEVEL_STEPS[level] || 2;
-  return (
-    <span className="flex items-center gap-1" aria-hidden="true">
-      {[1, 2, 3, 4].map((i) => (
-        <span
-          key={i}
-          className={`h-1.5 w-4 rounded-full ${i <= steps ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-white/10"}`}
-        />
-      ))}
-    </span>
-  );
-}
+/* ───────────────────────── Briques locales ───────────────────────── */
 
 function MatchCircle({ score, size = 84 }) {
   const safeScore = clampScore(score);
@@ -186,14 +110,9 @@ function MatchCircle({ score, size = 84 }) {
   const offset = circumference * (1 - safeScore / 100);
 
   return (
-    <div
-      className="relative shrink-0"
-      style={{ width: size, height: size }}
-      role="img"
-      aria-label={`Compatibilité : ${safeScore} %`}
-    >
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`Compatibilité : ${safeScore} %`}>
       <svg className="-rotate-90" viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" className="text-slate-100 dark:text-white/10" strokeWidth="7" />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" className="text-[#0B3445]/10 dark:text-white/10" strokeWidth="7" />
         <circle
           cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round"
           strokeDasharray={circumference} strokeDashoffset={offset}
@@ -209,24 +128,28 @@ function MatchCircle({ score, size = 84 }) {
 
 function ActionButton({ children, onClick, variant = "primary", disabled = false, icon: Icon, className = "" }) {
   const variants = {
-    primary:
-      "bg-[#0B1F33] text-white hover:bg-[#123A50] dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#36D0C8]",
-    success:
-      "bg-[#16B8B1] text-[#0B1F33] hover:bg-[#0F9691] hover:text-white",
-    secondary:
-      "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/5",
+    primary: BTN_PRIMARY,
+    success: "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-2 text-[13px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/40 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-400/20",
+    secondary: BTN_SECONDARY,
   };
-
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
-    >
-      {Icon && <Icon size={15} strokeWidth={2} />}
+    <button type="button" onClick={onClick} disabled={disabled} className={cx(variants[variant], "disabled:cursor-not-allowed disabled:opacity-50", className)}>
+      {Icon && <Icon size={15} strokeWidth={2.1} />}
       {children}
     </button>
+  );
+}
+
+/* Petite fenêtre centrée (chargement / erreur) */
+function CenteredCard({ children, onClose }) {
+  return (
+    <div className={cx(FONT, "fixed inset-0 z-[60] flex items-center justify-center p-4")} onClick={onClose}>
+      <RequestStyle />
+      <div className={cx("rq-fade absolute inset-0", BACKDROP)} />
+      <div className={cx("rq-pop relative w-full max-w-sm rounded-[28px] p-7", PANEL)} onClick={(e) => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -262,6 +185,9 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
 
   const [conflictMission, setConflictMission] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
+
+  /* Focus clavier + retour du focus au déclencheur (Échap et scroll restent gérés ci-dessous) */
+  const dialogRef = useDialog({ escape: false, lockScroll: false, active: !loading && !error && !!request });
 
   /* ── Entreprises de l'utilisateur ── */
   useEffect(() => {
@@ -353,7 +279,7 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
     }
   }, [request, user, autoOpenCandidates]);
 
-  /* ── Échap + blocage du scroll ── */
+  /* ── Échap (par couches) + blocage du scroll ── */
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event) => {
@@ -388,15 +314,15 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
 
   if (loading) {
     return (
-      <div className={`${FONT} fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1F33]/60 p-4 backdrop-blur-sm`}>
-        <div className="w-full max-w-xs rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-2xl dark:border-white/10 dark:bg-[#0F2536]">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8F8F7] dark:bg-[#16B8B1]/10">
-            <LoaderCircle size={26} className="animate-spin text-[#16B8B1]" />
+      <CenteredCard>
+        <div className="text-center" role="status">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] ring-1 ring-white/90">
+            <LoaderCircle size={26} className="animate-spin text-[#0F9691]" />
           </div>
-          <p className="mt-4 text-sm font-bold text-[#0B1F33] dark:text-white">Chargement de la demande</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Quelques instants…</p>
+          <p className={cx("mt-4 text-sm font-extrabold", INK)}>Chargement de la demande</p>
+          <p className={cx("mt-1 text-xs font-medium", MUTED)}>Quelques instants…</p>
         </div>
-      </div>
+      </CenteredCard>
     );
   }
 
@@ -404,21 +330,15 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
     const forbidden = error === "forbidden";
     const notFound = error === "not_found";
     return (
-      <div
-        className={`${FONT} fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1F33]/60 p-4 backdrop-blur-sm`}
-        onClick={onClose}
-      >
-        <div
-          className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-7 shadow-2xl dark:border-white/10 dark:bg-[#0F2536]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+      <CenteredCard onClose={onClose}>
+        <div role="alert">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 dark:bg-rose-500/10">
             <AlertCircle size={22} />
           </div>
-          <h2 className="mt-4 text-lg font-extrabold text-[#0B1F33] dark:text-white">
+          <h2 className={cx("mt-4 text-lg font-extrabold", INK)}>
             {forbidden ? "Accès refusé" : notFound ? "Demande introuvable" : "Impossible de charger la demande"}
           </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+          <p className={cx("mt-2 text-sm font-medium leading-6", SUB)}>
             {forbidden
               ? "Vous ne disposez pas des autorisations nécessaires."
               : notFound
@@ -427,7 +347,7 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
           </p>
           <ActionButton onClick={onClose} className="mt-6 w-full">Fermer</ActionButton>
         </div>
-      </div>
+      </CenteredCard>
     );
   }
 
@@ -492,8 +412,8 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
     request.mission_type ||
     "Non précisé";
 
-  const workloadLabel =
-    request.workload_percent != null ? `${request.workload_percent} %` : "Non précisée";
+  const workloadLabel = request.workload_percent != null ? `${request.workload_percent} %` : "Non précisée";
+  const periodLabel = `${formatDate(request.start_at)} → ${isCDI ? "Indéterminée" : formatDate(request.end_at)}`;
 
   const description = request.description || "";
   const shouldTruncate = description.length > 320;
@@ -504,14 +424,7 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
     ? request.author?.professional_profile?.avatar_path || request.author?.avatar_path
     : request.company?.logo_path;
 
-  const maxWidth = showRightPanel ? "max-w-[1240px]" : "max-w-5xl";
-
-  const tabClass = (active) =>
-    `flex-1 border-b-2 px-4 py-3 text-sm font-bold transition ${
-      active
-        ? "border-[#16B8B1] text-[#0B1F33] dark:text-[#16B8B1]"
-        : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-white"
-    }`;
+  const maxWidth = showRightPanel ? "max-w-[1320px]" : "max-w-6xl";
 
   const helperText = canSeeRightPanel
     ? "Consultez les propositions reçues ou proposez de nouveaux talents."
@@ -527,310 +440,199 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
     ? "Contactez l'auteur de la demande."
     : "";
 
+  const panelTabs = [
+    { key: "proposals", label: `Propositions (${receivedProposals.length})` },
+    { key: "matching", label: "Matching" },
+  ];
+
+  const mobileTab = (active) =>
+    cx("flex-1 border-b-2 px-4 py-3 text-sm font-extrabold transition",
+      active ? "border-[#16B8B1] text-[#0F9691]" : "border-transparent text-[#0B3445]/50 hover:text-[#0B3445]");
+
   /* ───────────── Rendu ───────────── */
 
   return (
     <>
       <div
-        className={`${FONT} fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5`}
+        className={cx(FONT, "fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-5")}
         role="dialog"
         aria-modal="true"
         aria-labelledby="request-detail-title"
       >
-        <button
-          type="button"
-          aria-label="Fermer la fenêtre"
-          onClick={onClose}
-          className="absolute inset-0 bg-[#071522]/70 backdrop-blur-sm"
-        />
+        <RequestStyle />
+        <button type="button" aria-label="Fermer la fenêtre" onClick={onClose} className={cx("rq-fade absolute inset-0 h-full w-full cursor-default", BACKDROP)} />
 
-        <div className={`relative z-10 flex w-full items-stretch justify-center gap-4 ${maxWidth}`}>
+        <div className={cx("relative z-10 flex w-full items-stretch justify-center gap-4", maxWidth)}>
           {/* ═════════ PANNEAU PRINCIPAL ═════════ */}
           <div
-            className={`flex max-h-[94vh] min-h-0 flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 shadow-[0_30px_80px_-20px_rgba(7,21,34,0.55)] dark:border-white/10 dark:bg-[#0B1F33] ${
+            ref={dialogRef}
+            tabIndex={-1}
+            className={cx(
+              "rq-pop flex max-h-[94dvh] min-h-0 flex-col overflow-hidden rounded-t-[30px] outline-none sm:rounded-[30px]",
+              PANEL,
               showRightPanel ? "hidden w-full lg:flex lg:w-1/2" : "w-full"
-            }`}
+            )}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {/* ── HERO ── */}
-              <header className="relative overflow-hidden bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88] px-5 pb-14 pt-5 text-white sm:px-8">
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-[0.14]"
-                  style={{
-                    backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
-                    backgroundSize: "16px 16px",
-                  }}
+            {/* ── EN-TÊTE : identité, statut, titre, lieu ── */}
+            <ModalHeader
+              eyebrow={isTalentRequest ? "Profil de talent" : "Besoin en ressources"}
+              title={request.title || "Demande de ressource"}
+              titleId="request-detail-title"
+              onClose={onClose}
+              lead={
+                <Avatar
+                  src={fileUrl(heroImage)}
+                  name={authorName || ""}
+                  size={56}
+                  fit={isTalentRequest ? "cover" : "contain"}
+                  icon={isTalentRequest ? UserRound : Building2}
+                  className="ring-1 ring-white/90 shadow-sm"
                 />
-                <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[#16B8B1]/30 blur-3xl" />
-
-                <div className="relative flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur">
-                      {heroImage ? (
-                        <img
-                          src={fileUrl(heroImage)}
-                          alt={authorName || ""}
-                          className={`h-full w-full rounded-xl ${isTalentRequest ? "object-cover" : "object-contain"}`}
-                        />
-                      ) : isTalentRequest ? (
-                        <UserRound size={22} className="text-[#7CF0EA]" />
-                      ) : (
-                        <Building2 size={22} className="text-[#7CF0EA]" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-white/60">
-                        {isTalentRequest ? "Profil de talent" : "Besoin en ressources"}
-                      </p>
-                      <p className="truncate text-base font-bold text-white">{authorName || "—"}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Fermer"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <div className="relative mt-6 flex flex-wrap items-center gap-2">
-                  <Pill className={STATUS_STYLES[request.display_status] || STATUS_STYLES.draft}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[request.display_status] || STATUS_DOT.draft}`} />
-                    {STATUS_LABELS[request.display_status] || "Statut inconnu"}
+              }
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {authorName && <span className={cx("mr-1 text-[13px] font-extrabold", INK)}>{authorName}</span>}
+                <Pill tone={STATUS_TONES[request.display_status] || "slate"} dot>
+                  {STATUS_LABELS[request.display_status] || "Statut inconnu"}
+                </Pill>
+                {request.urgency === "urgent" && <Pill tone="amber" dot>Urgent</Pill>}
+                {isExpiringSoon && (
+                  <Pill tone="amber">
+                    <Clock3 size={12} />
+                    {request.days_until_expiry === 0 ? "Dernier jour" : `${request.days_until_expiry} j restants`}
                   </Pill>
-                  {request.urgency === "urgent" && (
-                    <Pill className="bg-amber-400/20 text-amber-200">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-                      Urgent
-                    </Pill>
-                  )}
-                  {isExpiringSoon && (
-                    <Pill className="bg-amber-400/20 text-amber-200">
-                      <Clock3 size={12} />
-                      {request.days_until_expiry === 0 ? "Dernier jour" : `${request.days_until_expiry} j restants`}
-                    </Pill>
-                  )}
-                  {alreadyApplied && (
-                    <Pill className="bg-[#16B8B1]/25 text-[#7CF0EA]">
-                      <CheckCircle size={12} /> Candidature envoyée
-                    </Pill>
-                  )}
-                </div>
+                )}
+                {alreadyApplied && <Pill tone="emerald"><CheckCircle size={12} /> Candidature envoyée</Pill>}
+                {(request.city || request.country) && (
+                  <Pill tone="slate"><MapPin size={12} className="text-[#16B8B1]" />{[request.city, request.country].filter(Boolean).join(", ")}</Pill>
+                )}
+                {request.remote && <Pill tone="slate"><Monitor size={12} className="text-[#16B8B1]" />Télétravail possible</Pill>}
+                <Pill tone="slate">
+                  {isTalentRequest ? <UserRound size={12} className="text-[#16B8B1]" /> : <Building2 size={12} className="text-[#16B8B1]" />}
+                  {isTalentRequest ? "Demande de talent" : "Demande d'entreprise"}
+                </Pill>
+              </div>
+            </ModalHeader>
 
-                <h1
-                  id="request-detail-title"
-                  className="relative mt-3 max-w-3xl break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-[28px]"
-                >
-                  {request.title || "Demande de ressource"}
-                </h1>
-
-                <div className="relative mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-white/75">
-                  {(request.city || request.country) && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin size={14} className="text-[#7CF0EA]" />
-                      {[request.city, request.country].filter(Boolean).join(", ")}
-                    </span>
-                  )}
-                  {request.remote && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Monitor size={14} className="text-[#7CF0EA]" />
-                      Télétravail possible
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1.5">
-                    {isTalentRequest ? <UserRound size={14} className="text-[#7CF0EA]" /> : <Building2 size={14} className="text-[#7CF0EA]" />}
-                    {isTalentRequest ? "Demande de talent" : "Demande d'entreprise"}
-                  </span>
-                </div>
-              </header>
-
-              {/* ── BANDEAU DES FAITS CLÉS ── */}
-              <div className="relative z-10 -mt-8 px-4 sm:px-8">
-                <div className="grid grid-cols-2 divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-[0_12px_30px_-12px_rgba(11,31,51,0.25)] dark:divide-white/10 dark:border-white/10 dark:bg-[#0F2536] sm:grid-cols-4 sm:divide-x">
-                  <Fact icon={BriefcaseBusiness} label="Contrat" value={contractLabel} />
-                  <Fact icon={CalendarDays} label="Début" value={formatDate(request.start_at)} />
-                  <Fact icon={Hourglass} label="Fin" value={isCDI ? "Indéterminée" : formatDate(request.end_at)} />
+            {/* ── CORPS (défile) ── */}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="space-y-4 p-4 sm:p-7">
+                {/* Faits clés : une seule bande, la rémunération en tête */}
+                <div className={cx(CARD, "grid grid-cols-2 divide-[#0B3445]/[0.07] sm:grid-cols-4 sm:divide-x dark:divide-white/10")}>
+                  <Fact
+                    icon={Banknote}
+                    label="Rémunération"
+                    highlight={hasBudget}
+                    value={hasBudget ? `${request.budget_min} – ${request.budget_max} € / jour` : "Non précisée"}
+                  />
+                  <Fact icon={ClipboardList} label="Contrat" value={contractLabel} />
+                  <Fact icon={CalendarDays} label="Période" value={periodLabel} />
                   <Fact icon={Percent} label="Charge" value={workloadLabel} />
                 </div>
-              </div>
 
-              {/* ── CORPS ── */}
-              <div className="space-y-4 p-4 sm:p-8 sm:pt-6">
                 {canApply && !alreadyApplied && conflictMission && (
-                  <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+                  <div role="alert" className="flex items-start gap-3 rounded-2xl bg-amber-50 p-3.5 text-xs text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
                     <AlertCircle size={16} className="mt-0.5 shrink-0" />
-                    <p className="font-medium leading-5">
+                    <p className="font-bold leading-5">
                       Vous avez déjà une mission en cours sur cette période
-                      {conflictMission.end_at
-                        ? ` (jusqu'au ${formatDate(conflictMission.end_at)})`
-                        : " (sans date de fin)"}
-                      .
+                      {conflictMission.end_at ? ` (jusqu'au ${formatDate(conflictMission.end_at)})` : " (sans date de fin)"}.
                     </p>
                   </div>
                 )}
 
-                <div className={`grid grid-cols-1 gap-4 ${showRightPanel ? "" : "lg:grid-cols-5"}`}>
+                <div className={cx("grid grid-cols-1 gap-4", showRightPanel ? "" : "lg:grid-cols-[minmax(0,1fr)_310px]")}>
                   {/* Colonne principale */}
-                  <div className={`space-y-4 ${showRightPanel ? "" : "lg:col-span-3"}`}>
+                  <div className="min-w-0 space-y-4">
                     {description && (
-                      <Card className="p-5">
-                        <SectionTitle icon={FileText} title="Description" />
-                        <p className="whitespace-pre-line break-words text-[13px] leading-7 text-slate-600 dark:text-slate-300">
-                          {displayedDescription}
-                        </p>
+                      <Section icon={FileText} title="Description">
+                        <p className={cx("whitespace-pre-line break-words text-[13.5px] font-medium leading-7", SUB)}>{displayedDescription}</p>
                         {shouldTruncate && (
-                          <button
-                            type="button"
-                            onClick={() => setIsExpanded(!isExpanded)}
-                            className="mt-2 text-xs font-bold text-[#0F9691] hover:underline dark:text-[#16B8B1]"
-                          >
+                          <button type="button" onClick={() => setIsExpanded(!isExpanded)} aria-expanded={isExpanded} className="mt-2 text-xs font-extrabold text-[#0F9691] hover:underline dark:text-[#5EE0DA]">
                             {isExpanded ? "Voir moins" : "Lire la suite"}
                           </button>
                         )}
-                      </Card>
+                      </Section>
                     )}
 
                     {skillsList.length > 0 && (
-                      <Card className="p-5">
-                        <SectionTitle
-                          icon={Layers}
-                          title="Compétences requises"
-                          aside={
-                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-300">
-                              {skillsList.length}
-                            </span>
-                          }
-                        />
+                      <Section
+                        icon={Layers}
+                        title="Compétences requises"
+                        aside={<span className="rounded-full bg-[#16B8B1]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0F9691] dark:text-[#5EE0DA]">{skillsList.length}</span>}
+                      >
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {skillsList.map((skill, index) => (
-                            <div
-                              key={skill.id ?? `${skill.name}-${index}`}
-                              className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3 dark:border-white/10 dark:bg-white/[0.03]"
-                            >
-                              <p className="break-words text-[13px] font-bold text-[#0B1F33] dark:text-white">{skill.name}</p>
+                            <div key={skill.id ?? `${skill.name}-${index}`} className={cx(INSET, "px-3.5 py-3")}>
+                              <p className={cx("break-words text-[13px] font-extrabold", INK)}>{skill.name}</p>
                               <div className="mt-2 flex items-center justify-between gap-2">
-                                <LevelBars level={skill.pivot?.min_level} />
-                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                                  {LEVEL_LABEL[skill.pivot?.min_level] || "Intermédiaire"}
-                                </span>
+                                <LevelBars steps={LEVEL_STEPS[skill.pivot?.min_level] || 2} />
+                                <span className={cx("text-[11px] font-semibold", MUTED)}>{LEVEL_LABEL[skill.pivot?.min_level] || "Intermédiaire"}</span>
                               </div>
                             </div>
                           ))}
                         </div>
-                      </Card>
+                      </Section>
                     )}
 
                     {tagsList.length > 0 && (
-                      <Card className="p-5">
-                        <SectionTitle icon={Tags} title="Mots-clés" />
+                      <Section icon={Tags} title="Mots-clés">
                         <div className="flex flex-wrap gap-2">
                           {tagsList.map((tag, index) => {
                             const label = getTagLabel(tag);
                             if (!label) return null;
-                            return (
-                              <span
-                                key={`${label}-${index}`}
-                                className="rounded-full border border-[#16B8B1]/25 bg-[#E8F8F7] px-3 py-1 text-[11px] font-semibold text-[#0B6F6B] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
-                              >
-                                {label}
-                              </span>
-                            );
+                            return <Pill key={`${label}-${index}`} tone="teal">{label}</Pill>;
                           })}
                         </div>
-                      </Card>
+                      </Section>
                     )}
                   </div>
 
-                  {/* Colonne latérale */}
-                  <aside className={`space-y-4 ${showRightPanel ? "" : "lg:col-span-2"}`}>
+                  {/* Colonne latérale : compatibilité, postes, échéance */}
+                  <aside className="min-w-0 space-y-4">
                     {showMatch && (
-                      <Card className="overflow-hidden p-5">
-                        <SectionTitle icon={Target} title="Compatibilité" />
+                      <Section icon={Target} title="Compatibilité">
                         <div className="flex items-center gap-4">
                           <MatchCircle score={matchScore} />
                           <div className="min-w-0">
-                            <p className="text-sm font-extrabold" style={{ color: matchLevel.color }}>
-                              {matchLevel.label}
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                              {matchLevel.description}
-                            </p>
+                            <p className="text-sm font-extrabold" style={{ color: matchLevel.color }}>{matchLevel.label}</p>
+                            <p className={cx("mt-1 text-xs font-medium leading-5", SUB)}>{matchLevel.description}</p>
                           </div>
                         </div>
-                        {skillsText && (
-                          <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
-                            {skillsText}
-                          </p>
-                        )}
-                        <div
-                          className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"
-                          role="progressbar"
-                          aria-valuenow={matchScore}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                        >
-                          <div
-                            className="h-full rounded-full transition-all duration-700"
-                            style={{ width: `${matchScore}%`, backgroundColor: matchLevel.color }}
-                          />
+                        {skillsText && <p className={cx(INSET, "mt-4 px-3 py-2 text-xs font-bold", SUB)}>{skillsText}</p>}
+                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10" role="progressbar" aria-valuenow={matchScore} aria-valuemin={0} aria-valuemax={100}>
+                          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${matchScore}%`, backgroundColor: matchLevel.color }} />
                         </div>
-                      </Card>
+                      </Section>
                     )}
 
-                    <Card className="p-5">
-                      <SectionTitle icon={Banknote} title="Rémunération" />
-                      {hasBudget ? (
-                        <div>
-                          <p className="text-2xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
-                            {request.budget_min} – {request.budget_max} €
-                          </p>
-                          <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">par jour</p>
-                        </div>
-                      ) : (
-                        <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-400 dark:bg-white/[0.04] dark:text-slate-500">
-                          Rémunération non précisée
-                        </p>
-                      )}
-                    </Card>
-
-                    <Card className="p-5">
-                      <SectionTitle icon={Users} title="Postes disponibles" />
+                    <Section icon={Users} title="Postes disponibles">
                       <div className="flex items-end justify-between gap-3">
-                        <p className="text-2xl font-extrabold tracking-tight text-[#0B1F33] dark:text-white">
+                        <p className={cx("text-3xl font-extrabold leading-none tracking-tight tabular-nums", INK)}>
                           {remainingPositions !== null ? remainingPositions : totalPositions}
-                          {remainingPositions !== null && (
-                            <span className="text-sm font-semibold text-slate-400"> / {totalPositions}</span>
-                          )}
+                          {remainingPositions !== null && <span className={cx("text-sm font-bold", MUTED)}> / {totalPositions}</span>}
                         </p>
                         {remainingPositions !== null && (
-                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <span className={cx("text-[11px] font-semibold", MUTED)}>
                             {totalPositions - remainingPositions} pourvu{totalPositions - remainingPositions > 1 ? "s" : ""}
                           </span>
                         )}
                       </div>
                       {remainingPositions !== null && (
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                          <div className="h-full rounded-full bg-[#16B8B1] transition-all duration-700" style={{ width: `${filledPct}%` }} />
+                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10">
+                          <div className="h-full rounded-full bg-gradient-to-r from-[#35E0D6] to-[#16B8B1] transition-all duration-700" style={{ width: `${filledPct}%` }} />
                         </div>
                       )}
-                    </Card>
+                    </Section>
 
                     {request.expires_at && (
-                      <Card className="flex items-center justify-between gap-3 p-4">
-                        <span className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                          <CalendarDays size={15} /> Réponse avant le
-                        </span>
-                        <span
-                          className={`text-xs font-bold ${
-                            isExpiringSoon ? "text-amber-600 dark:text-amber-400" : "text-[#0B1F33] dark:text-white"
-                          }`}
-                        >
-                          {formatDate(request.expires_at)}
-                        </span>
-                      </Card>
+                      <Section icon={Hourglass} title="Réponse avant le">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className={cx("text-[15px] font-extrabold", isExpiringSoon ? "text-amber-600 dark:text-amber-400" : INK)}>{formatDate(request.expires_at)}</p>
+                          {isExpiringSoon && (
+                            <Pill tone="amber">{request.days_until_expiry === 0 ? "Dernier jour" : `J-${request.days_until_expiry}`}</Pill>
+                          )}
+                        </div>
+                      </Section>
                     )}
                   </aside>
                 </div>
@@ -838,97 +640,65 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
             </div>
 
             {/* ── BARRE D'ACTIONS ── */}
-            <footer className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0F2536] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-              <p className="text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">
-                <span className="font-bold text-[#0B1F33] dark:text-white">
-                  {isOwner ? "Gestion de la demande" : "Vous êtes intéressé ?"}
-                </span>
+            <footer className="flex shrink-0 flex-col gap-3 border-t border-[#0B3445]/[0.07] bg-white/60 px-5 py-3.5 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:px-7 dark:border-white/10 dark:bg-white/[0.03]">
+              <p className={cx("text-xs font-medium leading-5", SUB)}>
+                <span className={cx("font-extrabold", INK)}>{isOwner ? "Gestion de la demande" : "Vous êtes intéressé ?"}</span>
                 {helperText && <span className="block sm:inline"> {helperText}</span>}
               </p>
 
               <div className="flex flex-wrap items-center gap-2">
                 {!isOwner && !isTalentRequest && (
-                  <ActionButton onClick={handleDiscuss} icon={MessageCircle} variant="secondary">
-                    Discuter
-                  </ActionButton>
+                  <ActionButton onClick={handleDiscuss} icon={MessageCircle} variant="secondary">Discuter</ActionButton>
                 )}
                 {canSeeRightPanel && !showRightPanel && (
-                  <ActionButton
-                    onClick={() => { setRightPanelTab("proposals"); setShowRightPanel(true); }}
-                    icon={Users}
-                  >
+                  <ActionButton onClick={() => { setRightPanelTab("proposals"); setShowRightPanel(true); }} icon={Users}>
                     Voir les propositions{receivedProposals.length > 0 ? ` (${receivedProposals.length})` : ""}
                   </ActionButton>
                 )}
                 {canApply && !alreadyApplied && (
-                  <ActionButton
-                    onClick={() => setShowApply(true)}
-                    disabled={checkingApplied || !!conflictMission}
-                    icon={Send}
-                  >
+                  <ActionButton onClick={() => setShowApply(true)} disabled={checkingApplied || !!conflictMission} icon={Send}>
                     Proposer ma candidature
                   </ActionButton>
                 )}
                 {canApply && alreadyApplied && (
-                  <ActionButton
-                    variant="success"
-                    icon={CheckCircle}
-                    onClick={() => { onClose(); setTimeout(() => { navigate("/my-activity?tab=profile"); }, 50); }}
-                  >
+                  <ActionButton variant="success" icon={CheckCircle} onClick={() => { onClose(); setTimeout(() => { navigate("/my-activity?tab=profile"); }, 50); }}>
                     Candidature envoyée
                   </ActionButton>
                 )}
-                {canProposeTalent && (
-                  <ActionButton onClick={() => setShowApply(true)} icon={Send}>
-                    Proposer une offre
-                  </ActionButton>
-                )}
-                {canProposeEmployee && (
-                  <ActionButton onClick={() => setShowProposeEmployee(true)} icon={Users}>
-                    Proposer un salarié
-                  </ActionButton>
-                )}
+                {canProposeTalent && <ActionButton onClick={() => setShowApply(true)} icon={Send}>Proposer une offre</ActionButton>}
+                {canProposeEmployee && <ActionButton onClick={() => setShowProposeEmployee(true)} icon={Users}>Proposer un salarié</ActionButton>}
               </div>
             </footer>
           </div>
 
           {/* ═════════ PANNEAU DROIT (bureau) ═════════ */}
           {showRightPanel && canSeeRightPanel && (
-            <div className="hidden max-h-[94vh] w-full flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_-20px_rgba(7,21,34,0.55)] dark:border-white/10 dark:bg-[#0F2536] lg:flex lg:w-1/2">
-              <div className="relative flex shrink-0 items-center justify-between overflow-hidden bg-gradient-to-br from-[#0B1F33] via-[#0C3A48] to-[#0F8C88] px-4 py-3.5">
-                <div className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-[#16B8B1]/25 blur-3xl" />
-
-                <div className="relative z-10 flex rounded-full bg-white/10 p-1 backdrop-blur-sm">
-                  {[
-                    { key: "proposals", label: `Propositions (${receivedProposals.length})` },
-                    { key: "matching", label: "Matching" },
-                  ].map((t) => (
+            <div className={cx("rq-pop hidden max-h-[94dvh] w-full flex-col overflow-hidden rounded-[30px] lg:flex lg:w-1/2", PANEL)}>
+              <div className="relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b border-[#0B3445]/[0.07] px-4 py-3 dark:border-white/10">
+                <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-14 h-32 w-60 rounded-full bg-gradient-to-r from-[#A8EDE8]/70 to-[#BBDFFF]/50 blur-3xl" />
+                <div role="tablist" className="relative inline-flex gap-1 rounded-2xl bg-white/70 p-1.5 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10">
+                  {panelTabs.map((t) => (
                     <button
                       key={t.key}
                       type="button"
+                      role="tab"
+                      aria-selected={rightPanelTab === t.key}
                       onClick={() => setRightPanelTab(t.key)}
-                      className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-300 ${
+                      className={cx(
+                        "rounded-xl px-4 py-2 text-[13px] font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30",
                         rightPanelTab === t.key
-                          ? "bg-[#16B8B1] text-[#0B1F33] shadow-sm"
-                          : "text-white/70 hover:text-white"
-                      }`}
+                          ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]"
+                          : "text-[#0B3445]/60 hover:bg-white/80 hover:text-[#0F9691] dark:text-slate-400"
+                      )}
                     >
                       {t.label}
                     </button>
                   ))}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowRightPanel(false)}
-                  aria-label="Fermer le panneau"
-                  className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
-                >
-                  <X size={18} />
-                </button>
+                <CloseButton onClick={() => setShowRightPanel(false)} label="Fermer le panneau" className="relative" />
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-4 dark:bg-[#0B1F33]/40 sm:p-5">
+              <div className="min-h-0 flex-1 overflow-y-auto bg-[#F2F7FA]/50 p-4 sm:p-5 dark:bg-transparent">
                 {rightPanelTab === "proposals" ? (
                   <ProposalsList received={receivedProposals} sent={sentProposals} loading={proposalsLoading} />
                 ) : (
@@ -948,22 +718,15 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
 
         {/* ═════════ PANNEAU DROIT (mobile) ═════════ */}
         {showRightPanel && canSeeRightPanel && (
-          <div className="fixed inset-0 z-[55] overflow-y-auto bg-white dark:bg-[#0F2536] lg:hidden">
-            <div className="sticky top-0 z-10 flex items-center border-b border-slate-100 bg-white px-4 pt-2 dark:border-white/10 dark:bg-[#0F2536]">
-              <button type="button" onClick={() => setRightPanelTab("proposals")} className={tabClass(rightPanelTab === "proposals")}>
+          <div className="fixed inset-0 z-[55] overflow-y-auto bg-white/95 backdrop-blur-xl lg:hidden dark:bg-[#0B2234]/95">
+            <div className="sticky top-0 z-10 flex items-center border-b border-[#0B3445]/[0.07] bg-white/90 px-4 pt-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#0B2234]/90">
+              <button type="button" onClick={() => setRightPanelTab("proposals")} className={mobileTab(rightPanelTab === "proposals")}>
                 Propositions ({receivedProposals.length})
               </button>
-              <button type="button" onClick={() => setRightPanelTab("matching")} className={tabClass(rightPanelTab === "matching")}>
+              <button type="button" onClick={() => setRightPanelTab("matching")} className={mobileTab(rightPanelTab === "matching")}>
                 Matching
               </button>
-              <button
-                type="button"
-                onClick={() => setShowRightPanel(false)}
-                aria-label="Fermer le panneau"
-                className="ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10"
-              >
-                <X size={18} />
-              </button>
+              <CloseButton onClick={() => setShowRightPanel(false)} label="Fermer le panneau" className="ml-2" />
             </div>
 
             {rightPanelTab === "proposals" ? (
@@ -1006,9 +769,7 @@ export default function RequestDetailModal({ requestId, onClose, autoOpenCandida
       {showSuccessOverlay && (
         <SuccessOverlay
           title={successTitle}
-          subtitle={`Votre proposition a bien été transmise à ${
-            request.author?.name || request.company?.name || "l'utilisateur"
-          }. Vous recevrez une notification dès qu'elle sera consultée.`}
+          subtitle={`Transmise à ${request.author?.name || request.company?.name || "l'utilisateur"}. Vous serez notifié dès sa consultation.`}
           duration={2600}
           onComplete={() => {
             setShowSuccessOverlay(false);

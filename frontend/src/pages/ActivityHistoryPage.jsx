@@ -4,7 +4,7 @@ import {
   XCircle, Clock, AlertCircle, FileText,
   Video, UserCheck, Heart, MessageCircle, Inbox, LoaderCircle,
   CalendarDays, RefreshCw, Activity, Rocket,
-  ChevronRight, Search, Filter, RotateCcw, ArrowRight
+  ChevronRight, Search, Filter, RotateCcw, ArrowRight,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import AppShell from "../components/layout/AppShell";
@@ -12,25 +12,36 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
 /* ============================================================
-   CONFIGURATION DES ÉVÉNEMENTS
+   CONFIGURATION DES ÉVÉNEMENTS (tuiles pastel Aqua)
 ============================================================ */
+const T = {
+  blue: { tile: "bg-gradient-to-br from-[#E3F0FF] to-[#BBDFFF] text-[#1F5FB0]", dot: "#4F9BF0" },
+  amber: { tile: "bg-gradient-to-br from-[#FFF0CF] to-[#FFD98A] text-[#8A5A00]", dot: "#F5A524" },
+  green: { tile: "bg-gradient-to-br from-[#C9F3F5] to-[#A8EDE8] text-[#0B6F6B]", dot: "#16B8B1" },
+  rose: { tile: "bg-gradient-to-br from-[#FFE9EE] to-[#FFC2CF] text-[#B42343]", dot: "#F27A8F" },
+  violet: { tile: "bg-gradient-to-br from-[#EEE9FF] to-[#D6CCFF] text-[#5B49C9]", dot: "#8B7CF0" },
+  slate: { tile: "bg-gradient-to-br from-[#EEF3F6] to-[#DCE6EC] text-[#5B7585]", dot: "#94A8B5" },
+};
+
+const cfg = (icon, tone) => ({ icon, ...T[tone] });
+
 const ICONS = {
-  new_message: { icon: MessageSquare, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/10", ring: "ring-blue-100 dark:ring-blue-500/20" },
-  offer_viewed: { icon: Eye, color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-500/10", ring: "ring-amber-100 dark:ring-amber-500/20" },
-  proposal_accepted: { icon: CheckCircle, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", ring: "ring-emerald-100 dark:ring-emerald-500/20" },
-  proposal_declined: { icon: XCircle, color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-50 dark:bg-rose-500/10", ring: "ring-rose-100 dark:ring-rose-500/20" },
-  mission_accepted: { icon: CheckCircle, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", ring: "ring-emerald-100 dark:ring-emerald-500/20" },
-  mission_declined: { icon: XCircle, color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-50 dark:bg-rose-500/10", ring: "ring-rose-100 dark:ring-rose-500/20" },
-  new_application: { icon: FileText, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", ring: "ring-emerald-100 dark:ring-emerald-500/20" },
-  proposal_sent: { icon: FileText, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", ring: "ring-emerald-100 dark:ring-emerald-500/20" },
-  application_viewed: { icon: Eye, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/10", ring: "ring-blue-100 dark:ring-blue-500/20" },
-  application_shortlisted: { icon: UserCheck, color: "text-violet-600 dark:text-violet-400", bg: "bg-violet-50 dark:bg-violet-500/10", ring: "ring-violet-100 dark:ring-violet-500/20" },
-  application_interview: { icon: Video, color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-500/10", ring: "ring-amber-100 dark:ring-amber-500/20" },
-  application_accepted: { icon: CheckCircle, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-500/10", ring: "ring-emerald-100 dark:ring-emerald-500/20" },
-  application_rejected: { icon: XCircle, color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-50 dark:bg-rose-500/10", ring: "ring-rose-100 dark:ring-rose-500/20" },
-  offer_liked: { icon: Heart, color: "text-rose-600 dark:text-rose-400", bg: "bg-rose-50 dark:bg-rose-500/10", ring: "ring-rose-100 dark:ring-rose-500/20" },
-  offer_commented: { icon: MessageCircle, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-500/10", ring: "ring-blue-100 dark:ring-blue-500/20" },
-  default: { icon: History, color: "text-slate-600 dark:text-slate-400", bg: "bg-slate-100 dark:bg-white/10", ring: "ring-slate-200 dark:ring-white/20" },
+  new_message: cfg(MessageSquare, "blue"),
+  offer_viewed: cfg(Eye, "amber"),
+  proposal_accepted: cfg(CheckCircle, "green"),
+  proposal_declined: cfg(XCircle, "rose"),
+  mission_accepted: cfg(CheckCircle, "green"),
+  mission_declined: cfg(XCircle, "rose"),
+  new_application: cfg(FileText, "green"),
+  proposal_sent: cfg(FileText, "green"),
+  application_viewed: cfg(Eye, "blue"),
+  application_shortlisted: cfg(UserCheck, "violet"),
+  application_interview: cfg(Video, "amber"),
+  application_accepted: cfg(CheckCircle, "green"),
+  application_rejected: cfg(XCircle, "rose"),
+  offer_liked: cfg(Heart, "rose"),
+  offer_commented: cfg(MessageCircle, "blue"),
+  default: cfg(History, "slate"),
 };
 
 const API_BASE = "http://127.0.0.1:8001";
@@ -50,6 +61,13 @@ const PERIODS = [
   { key: "week", label: "7 derniers jours" },
   { key: "month", label: "Ce mois-ci" },
 ];
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@keyframes ah-rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+.ah-rise { animation: ah-rise .5s cubic-bezier(.22,1,.36,1) backwards }
+@media (prefers-reduced-motion: reduce) { .ah-rise { animation: none } }
+`;
 
 function formatTime(dateStr) {
   if (!dateStr) return "";
@@ -77,38 +95,38 @@ function ActorAvatar({ actor, size = 48, typeConfig }) {
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       {imageUrl && !error ? (
-        <img src={imageUrl} alt={actor?.name || "Profil"} onError={() => setError(true)} className="h-full w-full rounded-2xl border border-slate-200 object-cover shadow-sm dark:border-white/10" />
+        <img src={imageUrl} alt={actor?.name || "Profil"} onError={() => setError(true)} className="h-full w-full rounded-2xl object-cover ring-2 ring-white shadow-[0_10px_20px_-12px_rgba(11,52,69,.5)]" />
       ) : (
-        <div className="flex h-full w-full items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+        <div className="flex h-full w-full items-center justify-center rounded-2xl bg-gradient-to-br from-[#E4DCFF] to-[#BBDFFF] text-sm font-extrabold text-[#0B3445] ring-2 ring-white">
           {initials || <Icon size={20} />}
         </div>
       )}
-      <span className={`absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white shadow-sm dark:border-[#112A3A] ${typeConfig?.bg || "bg-slate-100"} ${typeConfig?.color || "text-slate-600"}`}>
+      <span className={`absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full ring-2 ring-white ${typeConfig?.tile || T.slate.tile}`}>
         <Icon size={12} strokeWidth={2.5} />
       </span>
     </div>
   );
 }
 
-/* Bandeau compact : les cases se répartissent automatiquement */
+/* Bande de synthèse unique : les 4 mesures dans une seule surface */
 function StatStrip({ items }) {
-  const accents = {
-    teal: "bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400",
-    blue: "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
-    violet: "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400",
-    amber: "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400",
+  const tiles = {
+    teal: "from-[#7CF0E8] to-[#16B8B1] text-[#06303A]",
+    blue: "from-[#9CCBFF] to-[#4F9BF0] text-[#0A2A55]",
+    violet: "from-[#CFC6FF] to-[#8B7CF0] text-[#2A1F66]",
+    amber: "from-[#FFD479] to-[#F5A524] text-[#5A3500]",
   };
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-px overflow-hidden rounded-3xl bg-slate-200/70 ring-1 ring-slate-200/70 dark:bg-white/10 dark:ring-white/10">
-      {items.map(({ label, value, icon: Icon, accent, note }) => (
-        <div key={label} className="flex items-center gap-3.5 bg-white px-5 py-4 dark:bg-[#112A3A]">
-          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${accents[accent] || accents.teal}`}>
-            <Icon size={18} />
+    <div className="ah-rise ts-glass-strong grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] overflow-hidden rounded-[30px]">
+      {items.map(({ label, value, icon: Icon, accent, note }, i) => (
+        <div key={label} className={`flex items-center gap-4 px-5 py-5 ${i > 0 ? "sm:border-l sm:border-[#0B3445]/[0.07]" : ""}`}>
+          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ring-1 ring-white/40 shadow-[0_14px_24px_-12px_rgba(11,52,69,.5)] ${tiles[accent] || tiles.teal}`}>
+            <Icon size={20} />
           </span>
           <div className="min-w-0">
-            <p className="text-[22px] font-extrabold leading-none tracking-tight text-slate-800 dark:text-white">{value}</p>
-            <p className="mt-1 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</p>
-            {note && <p className="truncate text-[11px] text-slate-400 dark:text-slate-500">{note}</p>}
+            <p className="text-[28px] font-extrabold leading-none tracking-tight tabular-nums text-[#0B3445]">{value}</p>
+            <p className="mt-1.5 truncate text-xs font-extrabold text-[#0B3445]/70">{label}</p>
+            {note && <p className="truncate text-[11px] font-medium text-[#0B3445]/45">{note}</p>}
           </div>
         </div>
       ))}
@@ -134,6 +152,8 @@ function getTargetUrl(item) {
 
   return null;
 }
+
+const panel = "ah-rise ts-glass rounded-[30px]";
 
 export default function ActivityHistoryPage() {
   const navigate = useNavigate();
@@ -209,8 +229,8 @@ export default function ActivityHistoryPage() {
         url: `/applications/${app.id}`,
         actor: {
           name: isCompany ? talentName : companyName,
-          avatar_path: isCompany ? talentAvatar : companyAvatar
-        }
+          avatar_path: isCompany ? talentAvatar : companyAvatar,
+        },
       });
     });
 
@@ -232,8 +252,8 @@ export default function ActivityHistoryPage() {
         url: `/proposals/${p.id}`,
         actor: {
           name: isCompany ? talentName : companyName,
-          avatar_path: isCompany ? talentAvatar : companyAvatar
-        }
+          avatar_path: isCompany ? talentAvatar : companyAvatar,
+        },
       });
     });
 
@@ -270,21 +290,21 @@ export default function ActivityHistoryPage() {
       items.push({
         id: `mission-${m.id}`,
         type: "mission_accepted",
-        title: title,
-        body: body,
+        title,
+        body,
         created_at: m.created_at,
         url: `/missions/${m.id}`,
         actor: {
           name: isCompany ? talentName : companyName,
-          avatar_path: isCompany ? talentAvatar : companyAvatar
-        }
+          avatar_path: isCompany ? talentAvatar : companyAvatar,
+        },
       });
     });
 
     history.forEach((group) => {
       if (Array.isArray(group.items)) {
         group.items.forEach((it) => {
-          if (!items.find(existing => existing.id === it.id)) {
+          if (!items.find((existing) => existing.id === it.id)) {
             items.push(it);
           }
         });
@@ -345,202 +365,228 @@ export default function ActivityHistoryPage() {
 
   return (
     <AppShell>
-      <div className="min-h-[calc(100vh-4rem)] bg-[#F8FAFC] font-['Plus_Jakarta_Sans',sans-serif] dark:bg-[#081D2D]">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+      <style>{CSS}</style>
 
-          {/* Bandeau compact */}
-          <div className="mb-6">
-            <StatStrip items={[
-              { label: isCompany ? "Candidatures reçues" : "Candidatures", value: activityTypes.applications, icon: FileText, accent: "blue", note: "Offres & demandes" },
-              { label: "Missions", value: activityTypes.missions, icon: Rocket, accent: "teal", note: "Suivi des missions" },
-              { label: "Messages", value: activityTypes.messages, icon: MessageSquare, accent: "violet", note: "Nouveaux messages" },
-              { label: "Interactions", value: activityTypes.social, icon: Heart, accent: "amber", note: "J'aime et commentaires" },
-            ]} />
-          </div>
+      <div className="w-full space-y-5 font-['Plus_Jakarta_Sans',sans-serif] text-[#0B3445]">
+        <StatStrip items={[
+          { label: isCompany ? "Candidatures reçues" : "Candidatures", value: activityTypes.applications, icon: FileText, accent: "blue", note: "Offres & demandes" },
+          { label: "Missions", value: activityTypes.missions, icon: Rocket, accent: "teal", note: "Suivi des missions" },
+          { label: "Messages", value: activityTypes.messages, icon: MessageSquare, accent: "violet", note: "Nouveaux messages" },
+          { label: "Interactions", value: activityTypes.social, icon: Heart, accent: "amber", note: "J'aime et commentaires" },
+        ]} />
 
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-            <main className="min-w-0">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <main className="min-w-0 space-y-5">
 
-              {/* BARRE DE FILTRES */}
-              <div className="mb-6 rounded-3xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#112A3A]">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="flex items-center gap-2 px-1 text-sm font-bold tracking-tight text-slate-700 dark:text-slate-300">
-                    <Filter size={16} className="text-teal-500 dark:text-teal-400" />
-                    Filtrer
-                  </div>
-                  <div className="relative w-full lg:max-w-xs">
-                    <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
-                    <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Rechercher..." className="w-full rounded-full border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:bg-white focus:ring-4 focus:ring-teal-100 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:focus:ring-teal-500/10" />
-                  </div>
+            {/* BARRE DE FILTRES */}
+            <div className={`${panel} p-4 sm:p-5`}>
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-center gap-2.5 text-sm font-extrabold text-[#0B3445]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_10px_18px_-10px_rgba(22,184,177,.9)]"><Filter size={15} /></span>
+                  Filtrer l'historique
                 </div>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {FILTERS.map((filter) => {
-                      const Icon = filter.icon;
-                      const active = activeFilter === filter.key;
-                      return (
-                        <button key={filter.key} type="button" onClick={() => setActiveFilter(filter.key)} className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${active ? "border-slate-800 bg-slate-800 text-white shadow-md dark:border-teal-400 dark:bg-teal-400 dark:text-[#081D2D]" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:bg-white/10"}`}>
-                          <Icon size={14} />
-                          {filter.label}
-                          <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${active ? "bg-white/20" : "bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-slate-500"}`}>{countsByFilter[filter.key]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="hidden h-5 w-px bg-slate-200 sm:block dark:bg-white/10"></div>
-
-                  <select value={activePeriod} onChange={(e) => setActivePeriod(e.target.value)} className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-600 outline-none focus:border-teal-400 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-                    {PERIODS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
-                  </select>
-
-                  {hasActiveFilters && (
-                    <button onClick={resetFilters} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
-                      <RotateCcw size={14} /> Effacer
-                    </button>
-                  )}
+                <div className="flex w-full items-center gap-2.5 rounded-2xl bg-white/80 px-4 py-2.5 ring-1 ring-white transition focus-within:bg-white focus-within:ring-2 focus-within:ring-[#16B8B1]/50 lg:max-w-xs">
+                  <Search size={16} className="shrink-0 text-[#0B3445]/40" />
+                  <input
+                    type="search"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Rechercher…"
+                    className="w-full !rounded-none !border-0 !bg-transparent !p-0 text-sm text-[#0B3445] !shadow-none placeholder:text-[#0B3445]/40 focus:!outline-none focus:!ring-0 focus:!shadow-none"
+                  />
                 </div>
               </div>
 
-              {/* LISTE DE L'HISTORIQUE */}
-              <section className="overflow-hidden rounded-3xl border border-slate-200/60 bg-white shadow-sm dark:border-white/10 dark:bg-[#112A3A]">
-                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/10">
-                  <div className="flex items-center gap-2.5">
-                    <span className="h-4 w-1 rounded-full bg-teal-500" />
-                    <h2 className="text-base font-bold tracking-tight text-slate-800 dark:text-white">Activité récente</h2>
-                    {refreshing && <LoaderCircle size={14} className="animate-spin text-teal-500" />}
-                  </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <div className="flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {FILTERS.map((filter) => {
+                    const Icon = filter.icon;
+                    const active = activeFilter === filter.key;
+                    return (
+                      <button
+                        key={filter.key}
+                        type="button"
+                        onClick={() => setActiveFilter(filter.key)}
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-bold transition ${
+                          active
+                            ? "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_12px_22px_-12px_rgba(22,184,177,.9)]"
+                            : "bg-white/70 text-[#0B3445]/65 ring-1 ring-white hover:bg-white hover:text-[#0B3445]"
+                        }`}
+                      >
+                        <Icon size={14} />
+                        {filter.label}
+                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${active ? "bg-white/40" : "bg-[#0B3445]/[0.07] text-[#0B3445]/50"}`}>{countsByFilter[filter.key]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="hidden h-5 w-px bg-[#0B3445]/10 sm:block" />
 
+                <select value={activePeriod} onChange={(e) => setActivePeriod(e.target.value)} className="!rounded-2xl px-3.5 py-2 text-xs font-bold text-[#0B3445]/75 outline-none">
+                  {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+                </select>
+
+                {hasActiveFilters && (
+                  <button onClick={resetFilters} className="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50">
+                    <RotateCcw size={14} /> Effacer
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* LISTE DE L'HISTORIQUE */}
+            <section className={`${panel} overflow-hidden`}>
+              <div className="flex items-center justify-between border-b border-[#0B3445]/8 px-5 py-4 sm:px-6">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-5 w-1 rounded-full bg-gradient-to-b from-[#5EE0DA] to-[#16B8B1]" />
+                  <h2 className="text-base font-extrabold tracking-tight text-[#0B3445]">Activité récente</h2>
+                  {refreshing && <LoaderCircle size={14} className="animate-spin text-[#16B8B1]" />}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => load({ quiet: true })} disabled={refreshing} aria-label="Actualiser" className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/70 text-[#0B3445]/60 ring-1 ring-white transition hover:bg-white hover:text-[#0F9691] disabled:opacity-50">
+                    <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+                  </button>
                   {activeFilter === "missions" && (
                     <Link
                       to="/missions"
-                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+                      className="inline-flex items-center gap-2 rounded-xl bg-white/70 px-3.5 py-2 text-xs font-bold text-[#0B3445]/70 ring-1 ring-white transition hover:bg-white hover:text-[#0F9691]"
                     >
                       Voir tout
                       <ArrowRight size={14} />
                     </Link>
                   )}
                 </div>
-                <div className="p-4 sm:p-5">
-                  {error ? (
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/20 dark:bg-rose-500/10">
-                      <div className="flex items-start gap-3">
-                        <AlertCircle className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" size={18} />
-                        <div>
-                          <p className="text-sm font-semibold text-rose-700 dark:text-rose-400">Chargement impossible</p>
-                          <button type="button" onClick={() => load()} className="mt-2 inline-flex items-center gap-2 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700"><RefreshCw size={12} /> Réessayer</button>
-                        </div>
+              </div>
+
+              <div className="p-4 sm:p-6">
+                {error ? (
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50/90 p-4">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="mt-0.5 shrink-0 text-rose-600" size={18} />
+                      <div>
+                        <p className="text-sm font-bold text-rose-700">Chargement impossible</p>
+                        <button type="button" onClick={() => load()} className="mt-2 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700"><RefreshCw size={12} /> Réessayer</button>
                       </div>
                     </div>
-                  ) : loading ? (
-                    <div className="flex flex-col items-center justify-center py-16"><LoaderCircle size={28} className="animate-spin text-teal-500" /><p className="mt-3 text-sm font-medium text-slate-500 dark:text-slate-400">Chargement...</p></div>
-                  ) : filteredHistory.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 dark:bg-white/5 dark:text-slate-500">{searchTerm ? <Search size={24} /> : <Inbox size={26} strokeWidth={1.6} />}</span>
-                      <h3 className="mt-4 text-base font-bold tracking-tight text-slate-700 dark:text-white">{searchTerm ? "Aucun résultat" : "Aucune activité"}</h3>
-                      {(searchTerm || activeFilter !== "all" || activePeriod !== "all") && (
-                        <button onClick={resetFilters} className="mt-4 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10">Réinitialiser</button>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-7">
-                      {filteredHistory.map((group, groupIndex) => (
-                        <div key={group.date || group.label || groupIndex}>
-                          <div className="mb-3 flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400"><CalendarDays size={14} /></span>
-                            <h3 className="text-[13px] font-bold capitalize text-slate-600 dark:text-slate-300">{group.label || group.date}</h3>
-                            <div className="h-px flex-1 bg-slate-100 dark:bg-white/10" />
-                          </div>
-                          <div className="relative ml-3.5 space-y-3 border-l-2 border-slate-100 pl-4 sm:ml-4 sm:pl-6 dark:border-white/5">
-                            {group.items.map((item, itemIndex) => {
-                              const cfg = ICONS[item.type] || ICONS.default;
-                              const targetUrl = getTargetUrl(item);
+                  </div>
+                ) : loading ? (
+                  <div className="flex flex-col items-center justify-center py-16"><LoaderCircle size={28} className="animate-spin text-[#16B8B1]" /><p className="mt-3 text-sm font-semibold text-[#0B3445]/55">Chargement...</p></div>
+                ) : filteredHistory.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-[#C9F3F5] to-[#E4DCFF] text-[#0F9691]">{searchTerm ? <Search size={26} /> : <Inbox size={28} strokeWidth={1.6} />}</span>
+                    <h3 className="mt-4 text-base font-extrabold tracking-tight text-[#0B3445]">{searchTerm ? "Aucun résultat" : "Aucune activité"}</h3>
+                    <p className="mt-1 max-w-xs text-xs text-[#0B3445]/50">{searchTerm ? "Essayez un autre mot-clé." : "Vos candidatures, missions et messages apparaîtront ici."}</p>
+                    {hasActiveFilters && (
+                      <button onClick={resetFilters} className="mt-4 rounded-xl bg-white/80 px-4 py-2 text-xs font-bold text-[#0B3445]/70 ring-1 ring-white transition hover:bg-white">Réinitialiser</button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-7">
+                    {filteredHistory.map((group, groupIndex) => (
+                      <div key={group.date || group.label || groupIndex}>
+                        <div className="mb-3 flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#C9F3F5] to-[#A8EDE8] text-[#0B6F6B]"><CalendarDays size={14} /></span>
+                          <h3 className="text-[13px] font-extrabold capitalize text-[#0B3445]/75">{group.label || group.date}</h3>
+                          <div className="h-px flex-1 bg-gradient-to-r from-[#0B3445]/10 to-transparent" />
+                        </div>
+                        <div className="relative ml-3.5 space-y-3 border-l-2 border-[#0B3445]/[0.07] pl-4 sm:ml-4 sm:pl-6">
+                          {group.items.map((item, itemIndex) => {
+                            const c = ICONS[item.type] || ICONS.default;
+                            const targetUrl = getTargetUrl(item);
 
-                              return (
-                                <div
-                                  key={item.id ?? `${group.date}-${item.type}-${itemIndex}`}
-                                  onClick={() => targetUrl && navigate(targetUrl)}
-                                  className="group relative cursor-pointer rounded-2xl border border-slate-100 bg-white p-4 transition duration-200 hover:border-teal-300/60 hover:shadow-[0_18px_36px_-22px_rgba(11,31,51,.35)] dark:border-white/5 dark:bg-white/5 dark:hover:border-white/20"
-                                >
-                                  <span className={`absolute -left-[22px] top-6 h-2.5 w-2.5 rounded-full border-2 border-white ${cfg.bg} ring-2 ${cfg.ring} sm:-left-[32px] dark:border-[#112A3A]`} />
-                                  <div className="flex items-start gap-3.5">
-                                    <ActorAvatar actor={item.actor} typeConfig={cfg} size={42} />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
-                                        <div className="min-w-0">
-                                          <h4 className="text-sm font-bold leading-tight tracking-tight text-slate-800 group-hover:text-teal-600 dark:text-white dark:group-hover:text-teal-400">{item.title || "Activité"}</h4>
-                                          {item.body && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">{item.body}</p>}
-                                        </div>
-                                        <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-400 ring-1 ring-slate-100 dark:bg-white/5 dark:text-slate-500 dark:ring-white/10"><Clock size={12} />{formatTime(item.created_at) || "—"}</span>
+                            return (
+                              <div
+                                key={item.id ?? `${group.date}-${item.type}-${itemIndex}`}
+                                onClick={() => targetUrl && navigate(targetUrl)}
+                                className={`group relative rounded-[22px] bg-white/60 p-4 ring-1 ring-white transition duration-200 hover:bg-white/95 hover:shadow-[0_20px_36px_-22px_rgba(11,52,69,.45)] ${targetUrl ? "cursor-pointer" : ""}`}
+                              >
+                                <span className="absolute -left-[22px] top-7 h-3 w-3 rounded-full border-2 border-white sm:-left-[32px]" style={{ background: c.dot, boxShadow: `0 0 10px ${c.dot}99` }} />
+                                <div className="flex items-start gap-3.5">
+                                  <ActorAvatar actor={item.actor} typeConfig={c} size={44} />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
+                                      <div className="min-w-0">
+                                        <h4 className="text-sm font-extrabold leading-tight tracking-tight text-[#0B3445] transition group-hover:text-[#0F9691]">{item.title || "Activité"}</h4>
+                                        {item.body && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[#0B3445]/60">{item.body}</p>}
                                       </div>
-                                    </div>
-                                    <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition group-hover:bg-teal-50 group-hover:text-teal-600 sm:flex dark:bg-white/5 dark:text-slate-500 dark:group-hover:bg-teal-500/20 dark:group-hover:text-teal-400">
-                                      <ChevronRight size={16} />
+                                      <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-[#0B3445]/50 ring-1 ring-white"><Clock size={12} />{formatTime(item.created_at) || "—"}</span>
                                     </div>
                                   </div>
+                                  {targetUrl && (
+                                    <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#0B3445]/40 transition group-hover:bg-[#16B8B1] group-hover:text-white sm:flex">
+                                      <ChevronRight size={16} />
+                                    </div>
+                                  )}
                                 </div>
-                              );
-                            })}
-                          </div>
+                              </div>
+                            );
+                          })}
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
-            </main>
-
-            {/* SIDEBAR */}
-            <aside className="space-y-4">
-              <section className="rounded-3xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#112A3A]">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400"><Activity size={16} /></span>
-                  <h2 className="text-sm font-bold tracking-tight text-slate-800 dark:text-white">Dernières activités</h2>
-                </div>
-                <div className="mt-4 space-y-3">
-                  {recentActivities.length === 0 ? (
-                    <p className="text-xs text-slate-400 dark:text-slate-500">Aucune activité.</p>
-                  ) : (
-                    recentActivities.map((item, i) => {
-                      const cfg = ICONS[item.type] || ICONS.default;
-                      return (
-                        <div key={i} className="flex items-center gap-2.5 text-xs">
-                          <span className={`h-2 w-2 shrink-0 rounded-full ${cfg.color.replace('text-', 'bg-')}`} />
-                          <p className="truncate font-medium text-slate-600 dark:text-slate-300">{item.title}</p>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-
-              <section className="rounded-3xl border border-slate-200/60 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#112A3A]">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400"><Rocket size={16} /></span>
-                  <h2 className="text-sm font-bold tracking-tight text-slate-800 dark:text-white">Vue d'ensemble</h2>
-                </div>
-                <div className="mt-4 space-y-3.5">
-                  {[
-                    { label: isCompany ? "Candidatures reçues" : "Candidatures", value: activityTypes.applications, color: "bg-blue-400" },
-                    { label: "Missions", value: activityTypes.missions, color: "bg-teal-400" },
-                    { label: "Messages", value: activityTypes.messages, color: "bg-violet-400" },
-                    { label: "Interactions", value: activityTypes.social, color: "bg-amber-400" },
-                  ].map((row) => {
-                    const percent = allItems.length ? Math.round((row.value / allItems.length) * 100) : 0;
-                    return (
-                      <div key={row.label}>
-                        <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-slate-500 dark:text-slate-400">{row.label}</span>
-                          <span className="font-bold text-slate-800 dark:text-white">{row.value}</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className={`h-full rounded-full ${row.color} transition-all duration-500`} style={{ width: `${percent}%` }} /></div>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          </main>
+
+          {/* PANNEAU LATÉRAL */}
+          <aside className="space-y-5 xl:sticky xl:top-[104px]">
+            <section className={`${panel} p-5`}>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_12px_22px_-12px_rgba(22,184,177,.9)]"><Activity size={17} /></span>
+                <h2 className="text-sm font-extrabold tracking-tight text-[#0B3445]">Dernières activités</h2>
+              </div>
+              <div className="mt-4 space-y-1">
+                {recentActivities.length === 0 ? (
+                  <p className="text-xs text-[#0B3445]/45">Aucune activité.</p>
+                ) : (
+                  recentActivities.map((item, i) => {
+                    const c = ICONS[item.type] || ICONS.default;
+                    const targetUrl = getTargetUrl(item);
+                    return (
+                      <button
+                        key={item.id ?? i}
+                        type="button"
+                        onClick={() => targetUrl && navigate(targetUrl)}
+                        className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-xs transition hover:translate-x-0.5 hover:bg-white/70"
+                      >
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.dot, boxShadow: `0 0 8px ${c.dot}88` }} />
+                        <span className="min-w-0 flex-1 truncate font-bold text-[#0B3445]/75">{item.title}</span>
+                      </button>
                     );
-                  })}
-                </div>
-              </section>
-            </aside>
-          </div>
+                  })
+                )}
+              </div>
+            </section>
+
+            <section className={`${panel} p-5`}>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#CFC6FF] to-[#8B7CF0] text-[#2A1F66] shadow-[0_12px_22px_-12px_rgba(139,124,240,.9)]"><Rocket size={17} /></span>
+                <h2 className="text-sm font-extrabold tracking-tight text-[#0B3445]">Vue d'ensemble</h2>
+              </div>
+              <div className="mt-5 space-y-4">
+                {[
+                  { label: isCompany ? "Candidatures reçues" : "Candidatures", value: activityTypes.applications, color: "linear-gradient(90deg,#9CCBFF,#4F9BF0)" },
+                  { label: "Missions", value: activityTypes.missions, color: "linear-gradient(90deg,#7CF0E8,#16B8B1)" },
+                  { label: "Messages", value: activityTypes.messages, color: "linear-gradient(90deg,#CFC6FF,#8B7CF0)" },
+                  { label: "Interactions", value: activityTypes.social, color: "linear-gradient(90deg,#FFD479,#F5A524)" },
+                ].map((row) => {
+                  const percent = allItems.length ? Math.round((row.value / allItems.length) * 100) : 0;
+                  return (
+                    <div key={row.label}>
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-[#0B3445]/60">{row.label}</span>
+                        <span className="font-extrabold text-[#0B3445]">{row.value}<span className="ml-1 font-semibold text-[#0B3445]/40">· {percent}%</span></span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-[#0B3445]/[0.07]"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${percent}%`, background: row.color }} /></div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </aside>
         </div>
       </div>
     </AppShell>

@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import AppShell from "../components/layout/AppShell";
 import RequestDetailModal from "../components/requests/RequestDetailModal";
 
@@ -12,18 +12,26 @@ const FONT_CSS = `
 @media (prefers-reduced-motion: reduce){.ts-shimmer{animation:none}}
 `;
 
+const GLASS =
+  "border border-white/90 bg-white/60 shadow-[0_1px_0_rgba(255,255,255,.95)_inset,0_14px_34px_-26px_rgba(16,45,67,.35)] backdrop-blur-xl";
+
 /* Fond discret derrière la modale : reprend la structure d'une page
- * (titre + cartes) pour éviter un écran vide pendant le chargement. */
+ * (titre, informations, panneau latéral) pour éviter un écran vide pendant le chargement. */
 function Backdrop() {
   const bar =
-    "ts-shimmer rounded-xl bg-gradient-to-r from-slate-200/70 via-slate-100 to-slate-200/70 dark:from-white/5 dark:via-white/10 dark:to-white/5";
+    "ts-shimmer rounded-xl bg-gradient-to-r from-[#B9EDEB]/40 via-white/80 to-[#B9EDEB]/40 dark:from-white/5 dark:via-white/10 dark:to-white/5";
   return (
-    <div className="mx-auto max-w-[1100px] space-y-4 px-4 py-8 sm:px-6 lg:px-8" aria-hidden="true">
-      <div className={`h-6 w-56 ${bar}`} />
-      <div className={`h-4 w-80 max-w-full ${bar}`} />
-      <div className="grid gap-4 pt-4 md:grid-cols-[minmax(0,1fr)_320px]">
-        <div className={`h-72 rounded-2xl ${bar}`} />
-        <div className={`h-72 rounded-2xl ${bar}`} />
+    <div className="w-full max-w-none space-y-4 px-4 py-6 sm:px-6 lg:px-8" aria-hidden="true">
+      <div className={`${GLASS} flex items-center gap-4 rounded-2xl p-4`}>
+        <div className={`h-9 w-9 shrink-0 ${bar}`} />
+        <div className="flex-1 space-y-2">
+          <div className={`h-5 w-64 max-w-full ${bar}`} />
+          <div className={`h-3.5 w-80 max-w-full ${bar}`} />
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className={`${GLASS} h-72 rounded-3xl p-5`}><div className={`h-full ${bar}`} /></div>
+        <div className={`${GLASS} h-72 rounded-3xl p-5`}><div className={`h-full ${bar}`} /></div>
       </div>
     </div>
   );
@@ -34,23 +42,28 @@ export default function ResourceRequestDetail() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
+  // Anciens liens (?candidates=1) et notifications : on ouvre la vraie page des candidats
+  if (searchParams.get("candidates") === "1") {
+    return <Navigate to={`/resource-requests/${id}/candidates`} replace />;
+  }
+
   const handleClose = () => navigate(-1);
 
   return (
     <AppShell>
       <style>{FONT_CSS}</style>
 
-      {/* Fond neutre aux couleurs du thème, derrière la modale */}
-      <div className="ts-font min-h-screen bg-slate-50 dark:bg-[#0B1F33]">
+      {/* Fond transparent : le dégradé aqua de l'application reste visible derrière la modale */}
+      <div className="ts-font min-h-[60vh] bg-transparent">
         <Backdrop />
       </div>
 
-      {/* ✅ TÉLÉPORTATION DU MODAL DANS LE BODY */}
+      {/* Téléportation de la modale dans le body */}
       {createPortal(
         <div translate="no" className="ts-font relative z-[100]">
           <RequestDetailModal
             requestId={id}
-            autoOpenCandidates={searchParams.get("candidates") === "1"}
+            autoOpenCandidates={false}
             onClose={handleClose}
           />
         </div>,

@@ -29,10 +29,10 @@ function StudentDrawer({ id, onClose, onChanged, canWrite, programs }) {
   return (
     <div className="fixed inset-0 z-[55]">
       <button aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[#06141F]/50 backdrop-blur-sm" />
-      <aside className="absolute bottom-3 right-3 top-3 flex w-[460px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px] bg-white shadow-2xl dark:bg-[#131E47]">
+      <aside className="absolute bottom-3 right-3 top-3 flex w-[460px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px] bg-white/75 shadow-2xl dark:bg-white/[0.06]">
         {loading || !s ? <Spinner /> : (
           <>
-            <div className="relative bg-gradient-to-br from-[#0B1F33] to-[#0F3B4A] px-6 pb-5 pt-6 text-white">
+            <div className="relative bg-gradient-to-br from-[#0B3445] to-[#0F3B4A] px-6 pb-5 pt-6 text-white">
               <button onClick={onClose} className="absolute right-4 top-4 rounded-full px-2.5 py-1 text-[12px] font-medium text-white/70 hover:bg-white/10">Fermer</button>
               <div className="flex items-center gap-4">
                 <Avatar name={s.full_name} size={56} round="rounded-2xl" />
@@ -60,22 +60,22 @@ function StudentDrawer({ id, onClose, onChanged, canWrite, programs }) {
               )}
 
               <section>
-                <h3 className="mb-2 text-[13px] font-semibold text-[#0B1F33] dark:text-white">Parcours</h3>
+                <h3 className="mb-2 text-[13px] font-semibold text-[#0B3445] dark:text-white">Parcours</h3>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[12.5px]">
                   {[["Filière", s.program?.name], ["Niveau", s.level], ["Matricule", s.student_number], ["Année universitaire", s.academic_year], ["Diplôme prévu", s.graduation_year], ["Référencé le", fmtDate(s.created_at)]].map(([k, v]) => (
-                    <div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-0.5 font-medium text-[#0B1F33] dark:text-white">{v || "—"}</dd></div>
+                    <div key={k}><dt className="text-slate-400">{k}</dt><dd className="mt-0.5 font-medium text-[#0B3445] dark:text-white">{v || "—"}</dd></div>
                   ))}
                 </dl>
               </section>
 
               {s.user_id && (
                 <section>
-                  <h3 className="mb-2 text-[13px] font-semibold text-[#0B1F33] dark:text-white">Profil et disponibilité</h3>
+                  <h3 className="mb-2 text-[13px] font-semibold text-[#0B3445] dark:text-white">Profil et disponibilité</h3>
                   {profile ? (
                     <div className="space-y-3 text-[12.5px]">
-                      {(profile.headline || profile.title) && <p className="font-medium text-[#0B1F33] dark:text-white">{profile.headline || profile.title}</p>}
-                      {availText && <p className="text-[#526B83] dark:text-slate-400">Disponibilité : <span className="font-medium text-[#0B1F33] dark:text-white">{String(availText)}</span></p>}
-                      {profile.city && <p className="text-[#526B83] dark:text-slate-400">{[profile.city, profile.country].filter(Boolean).join(", ")}</p>}
+                      {(profile.headline || profile.title) && <p className="font-medium text-[#0B3445] dark:text-white">{profile.headline || profile.title}</p>}
+                      {availText && <p className="text-[#0B3445]/60 dark:text-slate-400">Disponibilité : <span className="font-medium text-[#0B3445] dark:text-white">{String(availText)}</span></p>}
+                      {profile.city && <p className="text-[#0B3445]/60 dark:text-slate-400">{[profile.city, profile.country].filter(Boolean).join(", ")}</p>}
                       {snap.skills?.length > 0 && <div className="flex flex-wrap gap-1.5">{snap.skills.map((k) => <Badge key={k} tone="slate">{k}</Badge>)}</div>}
                       <div className="flex gap-3 text-[12px] font-medium text-[#0F9691]">
                         <Link to={`/talents/${s.user_id}`}>Profil public</Link>
@@ -84,16 +84,16 @@ function StudentDrawer({ id, onClose, onChanged, canWrite, programs }) {
                     </div>
                   ) : <p className="text-[12.5px] text-slate-400">Cet étudiant n'a pas encore complété son profil.</p>}
                   {snap?.missions?.count > 0 && (
-                    <div className="mt-3 rounded-xl bg-[#F3F6FC] p-3 dark:bg-white/5">
-                      <p className="mb-1 text-[12px] font-medium text-[#526B83] dark:text-slate-300">{snap.missions.count} mission{snap.missions.count > 1 ? "s" : ""} / stage{snap.missions.count > 1 ? "s" : ""}</p>
-                      {snap.missions.recent.map((m) => <p key={m.id} className="flex justify-between text-[12px] text-[#102A43] dark:text-slate-200"><span className="truncate">{m.title}</span><span className="text-slate-400">{m.status}</span></p>)}
+                    <div className="mt-3 rounded-xl bg-white/60 p-3 dark:bg-white/5">
+                      <p className="mb-1 text-[12px] font-medium text-[#0B3445]/60 dark:text-slate-300">{snap.missions.count} mission{snap.missions.count > 1 ? "s" : ""} / stage{snap.missions.count > 1 ? "s" : ""}</p>
+                      {snap.missions.recent.map((m) => <p key={m.id} className="flex justify-between text-[12px] text-[#0B3445] dark:text-slate-200"><span className="truncate">{m.title}</span><span className="text-slate-400">{m.status}</span></p>)}
                     </div>
                   )}
                 </section>
               )}
 
               <section>
-                <h3 className="mb-2 text-[13px] font-semibold text-[#0B1F33] dark:text-white">Insertion professionnelle</h3>
+                <h3 className="mb-2 text-[13px] font-semibold text-[#0B3445] dark:text-white">Insertion professionnelle</h3>
                 {place && (
                   <div className="space-y-3">
                     <Select disabled={!canWrite} value={place.placement_status} onChange={(e) => setPlace({ ...place, placement_status: e.target.value })}>
@@ -113,13 +113,13 @@ function StudentDrawer({ id, onClose, onChanged, canWrite, programs }) {
 
               {s.conventions?.length > 0 && (
                 <section>
-                  <h3 className="mb-2 text-[13px] font-semibold text-[#0B1F33] dark:text-white">Conventions</h3>
-                  {s.conventions.map((c) => <p key={c.id} className="flex justify-between border-t border-[#E4EBF1] py-2 text-[12.5px] first:border-0 dark:border-white/10"><span className="truncate">{c.title}</span><Badge tone={c.status === "signed" ? "teal" : "amber"}>{LABELS.convention[c.status]}</Badge></p>)}
+                  <h3 className="mb-2 text-[13px] font-semibold text-[#0B3445] dark:text-white">Conventions</h3>
+                  {s.conventions.map((c) => <p key={c.id} className="flex justify-between border-t border-[#0B3445]/10 py-2 text-[12.5px] first:border-0 dark:border-white/10"><span className="truncate">{c.title}</span><Badge tone={c.status === "signed" ? "teal" : "amber"}>{LABELS.convention[c.status]}</Badge></p>)}
                 </section>
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-[#E4EBF1] px-6 py-4 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2 border-t border-[#0B3445]/10 px-6 py-4 dark:border-white/10">
               {s.user_id ? <Btn variant="soft" onClick={() => nav(`/messages?to=${s.user_id}`)}>Envoyer un message</Btn> : <span className="text-[11.5px] text-slate-400">Pas encore de compte TalentShare</span>}
               <Btn variant="ghost" onClick={() => nav("/university/collaborations?tab=conventions", { state: { studentId: s.id } })}>Préparer une convention</Btn>
             </div>

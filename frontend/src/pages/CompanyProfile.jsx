@@ -1,9 +1,18 @@
 /* Emplacement : src/pages/CompanyProfile.jsx
- * Refonte design uniquement : mêmes appels API, mêmes données, même logique.
- * Police : Plus Jakarta Sans · Palette : #0B2235 / #163650 / #16B8B1 / #3478E8
- * Messages : succès en écran plein écran, erreurs et confirmations en modale (plus de toast). */
+ * Refonte UI/UX complète de « Mon activité · Profil » (espace entreprise).
+ * Mêmes appels API, mêmes données, mêmes règles métier, mêmes modales.
+ *
+ * Correctifs majeurs :
+ *  - Le rechargement intempestif est supprimé : l'ancien code relançait loadCompany() (qui affiche
+ *    le loader plein écran et démonte toute la page) à chaque focus de la fenêtre, à chaque
+ *    changement de visibilité et une seconde fois dès que company.id changeait.
+ *    Désormais : chargement initial unique + rafraîchissement SILENCIEUX et limité (60 s).
+ *  - Messages : toasts partagés (src/context/ToastContext.jsx via ui/Feedback.jsx), plus d'écran plein.
+ *
+ * Direction artistique Aqua : fond lumineux d'AppShell, panneaux de verre, accents turquoise.
+ * Police : Plus Jakarta Sans. */
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AppShell from "../components/layout/AppShell";
 import api from "../services/api";
@@ -16,6 +25,7 @@ import CompanyOnboarding from "./CreateCompanyPage";
 import ProposeTalentModal from "../components/resource-sharing/ProposeTalentModal";
 import CreateOfferModal from "../components/publications/CreateJobOfferModal";
 import CompanyUniversityRequests from "../components/university/CompanyUniversityRequests";
+import { FeedbackHost, notify as showToast, askConfirm } from "../components/ui/Feedback";
 
 import {
   Building2, MapPin, Globe, Phone, Users, Edit, Camera, X, Plus,
@@ -23,7 +33,8 @@ import {
   Link2, ShieldCheck, Search, Mail, ArrowRight, ArrowUpRight,
   Layers, Star, Calendar, FileText, Clock, Heart, Badge,
   MessageCircle, Send, Zap, Euro, Quote, UserPlus, BadgeCheck, RefreshCw,
-  LayoutGrid, Flame, GraduationCap, RotateCcw, Repeat,
+  Flame, GraduationCap, RotateCcw, Repeat, ClipboardList, Sparkles,
+  Briefcase, ChevronDown, ChevronUp, ExternalLink, TrendingUp, Handshake,
 } from "lucide-react";
 
 /* -------------------------------------------------------------------------- */
@@ -39,11 +50,14 @@ const COMPANY_SIZES = [
   { value: "1000+", label: "1000+ employés" },
 ];
 
+const DEFAULT_MONTHS = { internship: 3, apprenticeship: 12, fixed_term: 6 };
+
+/* Types de recrutement réellement disponibles à la création (cf. CreateJobOfferModal) */
 const OFFER_TYPE_OPTIONS = [
-  { value: "internship", label: "Stage", hint: "Durée déterminée", icon: GraduationCap, color: "bg-[#0B2235]" },
-  { value: "apprenticeship", label: "Alternance", hint: "Rythme école / entreprise", icon: RotateCcw, color: "bg-[#163650]" },
-  { value: "fixed_term", label: "CDD", hint: "Durée déterminée", icon: Calendar, color: "bg-[#0F9691]" },
-  { value: "permanent", label: "Recrutement permanent", hint: "CDI · sans date de fin", icon: ShieldCheck, color: "bg-[#16B8B1]" },
+  { value: "internship", label: "Stage", hint: "Durée déterminée", icon: GraduationCap, accent: "blue", note: `${DEFAULT_MONTHS.internship} mois par défaut` },
+  { value: "apprenticeship", label: "Alternance", hint: "Rythme école / entreprise", icon: RotateCcw, accent: "violet", note: `${DEFAULT_MONTHS.apprenticeship} mois par défaut` },
+  { value: "fixed_term", label: "CDD", hint: "Contrat à durée déterminée", icon: Calendar, accent: "amber", note: `${DEFAULT_MONTHS.fixed_term} mois par défaut` },
+  { value: "permanent", label: "Recrutement permanent", hint: "CDI · sans date de fin", icon: ShieldCheck, accent: "teal", note: "Période d'essai possible" },
 ];
 
 const OFFER_TYPE_LABELS = {
@@ -53,13 +67,11 @@ const OFFER_TYPE_LABELS = {
 };
 
 const CONTRACT_GROUPS = [
-  { id: "interns", label: "Stagiaires", types: ["internship"], icon: GraduationCap },
-  { id: "apprentices", label: "Alternants", types: ["apprenticeship"], icon: RotateCcw },
-  { id: "fixed", label: "Salariés CDD", types: ["fixed_term"], icon: Calendar },
-  { id: "permanent", label: "Salariés permanents (CDI)", types: ["permanent"], icon: ShieldCheck },
+  { id: "interns", label: "Stagiaires", types: ["internship"], icon: GraduationCap, accent: "blue" },
+  { id: "apprentices", label: "Alternants", types: ["apprenticeship"], icon: RotateCcw, accent: "violet" },
+  { id: "fixed", label: "Salariés CDD", types: ["fixed_term"], icon: Calendar, accent: "amber" },
+  { id: "permanent", label: "Salariés permanents (CDI)", types: ["permanent"], icon: ShieldCheck, accent: "teal" },
 ];
-
-const DEFAULT_MONTHS = { internship: 3, apprenticeship: 12, fixed_term: 6 };
 
 const employeeContract = (e) => e.contract_type || "permanent";
 
@@ -129,11 +141,32 @@ const EMPTY_FORM = {
 
 const API_BASE = "http://localhost:8001";
 
+/* Champs de formulaire (les modales héritent automatiquement de ce style) */
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 placeholder:text-slate-400 transition focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8B1]/20 dark:border-white/10 dark:bg-[#0A1230] dark:text-white";
+  "w-full rounded-xl border border-[#0B3445]/12 bg-white/85 px-3.5 py-2.5 text-sm font-medium text-[#0B3445] placeholder:text-[#0B3445]/40 shadow-[inset_0_1px_2px_rgba(11,52,69,0.05)] transition focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:text-white";
 
+/* Panneau flottant en verre */
 const card =
-  "rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(11,34,53,0.04)] dark:border-white/10 dark:bg-[#131E47]";
+  "ts-rise rounded-[28px] border border-white/90 bg-white/70 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_22px_48px_-28px_rgba(11,52,69,0.35)] dark:border-white/10 dark:bg-[#0F2338]/80";
+
+/* Tuiles d'icône dégradées aux couleurs Aqua */
+const TILE = {
+  navy: "from-[#2B6B88] to-[#0B3445] text-[#BFF6EF]",
+  teal: "from-[#7CF0E8] to-[#16B8B1] text-[#06303A]",
+  blue: "from-[#9CCBFF] to-[#4F9BF0] text-[#0A2A55]",
+  amber: "from-[#FFD479] to-[#F5A524] text-[#5A3500]",
+  violet: "from-[#CFC6FF] to-[#8B7CF0] text-[#2A1F66]",
+};
+
+const GLOW = {
+  navy: "shadow-[0_14px_24px_-10px_rgba(11,52,69,0.7)]",
+  teal: "shadow-[0_14px_24px_-10px_rgba(22,184,177,0.85)]",
+  blue: "shadow-[0_14px_24px_-10px_rgba(79,155,240,0.8)]",
+  amber: "shadow-[0_14px_24px_-10px_rgba(245,165,36,0.8)]",
+  violet: "shadow-[0_14px_24px_-10px_rgba(139,124,240,0.8)]",
+};
+
+const HEX = { navy: "#0B3445", teal: "#16B8B1", blue: "#4F9BF0", amber: "#F5A524", violet: "#8B7CF0" };
 
 /* -------------------------------------------------------------------------- */
 /*                                  HELPERS                                   */
@@ -170,15 +203,19 @@ const asList = (res) =>
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+/* Compteur animé : repart de la valeur précédente (pas de retour à 0 à chaque mise à jour) */
 function useCountUp(target = 0, duration = 900) {
   const [val, setVal] = useState(0);
+  const prev = useRef(0);
   useEffect(() => {
-    if (prefersReducedMotion()) { setVal(target); return; }
+    if (prefersReducedMotion()) { setVal(target); prev.current = target; return undefined; }
+    const from = prev.current;
     let raf; const start = performance.now();
     const tick = (now) => {
       const p = Math.min((now - start) / duration, 1);
-      setVal(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      setVal(Math.round(from + (target - from) * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(tick);
+      else prev.current = target;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -186,7 +223,38 @@ function useCountUp(target = 0, duration = 900) {
   return val;
 }
 
-function buildActivities(myOffers = [], myProposals = []) {
+/* Nombre d'éléments créés par semaine sur les N dernières semaines (données réelles) */
+function weeklyCounts(dates = [], weeks = 8) {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (weeks - 1) * 7);
+  const starts = Array.from({ length: weeks }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i * 7); return d.getTime(); });
+  return starts.map((a, i) => {
+    const b = i < weeks - 1 ? starts[i + 1] : Infinity;
+    return dates.filter((x) => { const t = x ? new Date(x).getTime() : NaN; return !Number.isNaN(t) && t >= a && t < b; }).length;
+  });
+}
+
+const dayGroupOf = (dateStr) => {
+  const d = dateStr ? new Date(dateStr) : null;
+  if (!d || Number.isNaN(d.getTime())) return "Plus ancien";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.floor((today - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return "Aujourd'hui";
+  if (days < 7) return "Cette semaine";
+  if (days < 31) return "Ce mois-ci";
+  return "Plus ancien";
+};
+
+const GROUP_ORDER = ["Aujourd'hui", "Cette semaine", "Ce mois-ci", "Plus ancien"];
+
+const REQUEST_STATUS = {
+  open: "Ouverte", published: "Publiée", closed: "Clôturée", draft: "Brouillon",
+  filled: "Pourvue", cancelled: "Annulée", expired: "Expirée",
+};
+
+/* Missions (propositions acceptées), publications (offres) et demandes de ressources */
+function buildActivities(myOffers = [], myProposals = [], myRequests = []) {
   const list = [];
 
   myProposals.forEach((p) => {
@@ -206,11 +274,20 @@ function buildActivities(myOffers = [], myProposals = []) {
         p.job_offer?.title ||
         `Mission de ${p.profile?.user?.name || "un talent"}`;
 
+      const start = p.mission?.start_at || p.start_at || null;
+      const end = p.mission?.end_at || p.end_at || null;
+
       list.push({
         id: `prop-${p.id}`, rawId: p.id, type: "mission",
         title: missionTitle,
         subtitle: `Avec ${p.profile?.user?.name || "un talent"}`,
         date: p.updated_at || p.created_at, status: displayStatus, tone,
+        meta: {
+          talent: p.profile?.user?.name || null,
+          headline: p.profile?.headline || null,
+          start, end, pct: elapsedPct(start, end),
+          missionId: p.mission?.id || null,
+        },
       });
     }
   });
@@ -223,6 +300,32 @@ function buildActivities(myOffers = [], myProposals = []) {
       date: o.created_at,
       status: o.status === "published" ? "Publiée" : "Brouillon",
       tone: o.status === "published" ? "positive" : "neutral",
+      meta: {
+        category: OFFER_TYPE_LABELS[o.offer_type] || o.offer_type || null,
+        city: o.city || null,
+        remote: !!o.remote,
+        deadline: o.application_deadline || null,
+        applications: o.applications_count,
+        published: o.status === "published",
+      },
+    });
+  });
+
+  myRequests.forEach((r) => {
+    list.push({
+      id: `req-${r.id}`, rawId: r.id, type: "request",
+      title: r.title || "Demande sans titre",
+      subtitle: "Demande de ressources",
+      date: r.created_at,
+      status: REQUEST_STATUS[r.status] || "Publiée",
+      tone: r.status === "closed" || r.status === "cancelled" || r.status === "expired" ? "neutral" : "positive",
+      meta: {
+        city: r.city || null,
+        urgent: r.urgency === "urgent",
+        budget: r.budget_min && r.budget_max ? `${r.budget_min}–${r.budget_max} €/j` : null,
+        skills: Array.isArray(r.skills) ? r.skills.length : 0,
+        start: r.start_at || null, end: r.end_at || null,
+      },
     });
   });
 
@@ -230,134 +333,11 @@ function buildActivities(myOffers = [], myProposals = []) {
 }
 
 const TONES = {
-  positive: "bg-teal-50 text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]",
-  info: "bg-blue-50 text-[#3478E8] dark:bg-[#3478E8]/10 dark:text-blue-300",
-  danger: "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400",
-  neutral: "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400",
+  positive: "bg-[#16B8B1]/15 text-[#0B6F6B] ring-1 ring-[#16B8B1]/25 dark:text-[#5EE0DA]",
+  info: "bg-[#4F9BF0]/12 text-[#1F5FB0] ring-1 ring-[#4F9BF0]/25 dark:text-blue-300",
+  danger: "bg-rose-50 text-rose-600 ring-1 ring-rose-100 dark:bg-rose-500/10 dark:text-rose-400",
+  neutral: "bg-[#0B3445]/[0.06] text-[#0B3445]/60 ring-1 ring-[#0B3445]/10 dark:bg-white/10 dark:text-slate-400",
 };
-
-/* -------------------------------------------------------------------------- */
-/*          RETOURS UTILISATEUR : succès plein écran, erreur, confirmation     */
-/* -------------------------------------------------------------------------- */
-
-let feedbackHost = null;
-
-/* Même signature que l'ancien toast : showToast(message, "success" | "error" | "info") */
-const showToast = (message, type = "success") => {
-  if (feedbackHost) feedbackHost.notify(message, type);
-};
-
-const askConfirm = (opts) =>
-  feedbackHost ? feedbackHost.confirm(opts) : Promise.resolve(window.confirm(opts.title));
-
-function SuccessOverlay({ title, text, onClose, actionLabel, busyLabel }) {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="ts-root ts-fade fixed inset-0 z-[10000] flex items-center justify-center bg-[#0B2235]/95 p-6 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div className="ts-pop flex w-full max-w-md flex-col items-center text-center" onClick={(e) => e.stopPropagation()}>
-        <div className="relative flex h-28 w-28 items-center justify-center">
-          <span className="ts-ring absolute inset-0 rounded-full bg-[#16B8B1]/25" />
-          <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B2235]">
-            <svg viewBox="0 0 24 24" className="h-11 w-11" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path className="ts-check" d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-        </div>
-
-        <h2 className="mt-8 text-2xl font-bold tracking-tight text-white">{title}</h2>
-        {text && <p className="mt-3 max-w-sm text-sm font-medium leading-6 text-slate-300">{text}</p>}
-
-        {actionLabel && onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-9 inline-flex h-11 min-w-[200px] items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-6 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95"
-          >
-            {actionLabel} <ArrowRight size={15} />
-          </button>
-        )}
-
-        {busyLabel && (
-          <div className="mt-8 flex items-center gap-2 text-sm font-medium text-[#16B8B1]">
-            <Loader2 size={16} className="animate-spin" /> {busyLabel}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function DialogBox({ tone = "error", title, text, children, onClose }) {
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const toneCls = {
-    error: "bg-rose-50 text-rose-500 dark:bg-rose-500/10",
-    warn: "bg-amber-50 text-amber-500 dark:bg-amber-400/10",
-    info: "bg-blue-50 text-[#3478E8] dark:bg-[#3478E8]/10",
-  }[tone];
-
-  return (
-    <div className="ts-root ts-fade fixed inset-0 z-[10050] flex items-center justify-center bg-[#0B2235]/70 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="ts-pop w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex flex-col items-center px-6 pb-2 pt-8 text-center">
-          <span className={`flex h-14 w-14 items-center justify-center rounded-full ${toneCls}`}><AlertCircle size={26} /></span>
-          <h3 className="mt-4 text-[16px] font-bold text-[#0B2235] dark:text-white">{title}</h3>
-          {text && <p className="mt-2 text-[13px] font-medium leading-6 text-slate-500 dark:text-slate-400">{text}</p>}
-        </div>
-        <div className="flex gap-2 px-6 pb-6 pt-5">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-function FeedbackHost() {
-  const [notice, setNotice] = useState(null);
-  const [ask, setAsk] = useState(null);
-
-  useEffect(() => {
-    feedbackHost = {
-      notify: (message, type) => setNotice({ message, type, id: Date.now() + Math.random() }),
-      confirm: (opts) => new Promise((resolve) => setAsk({ ...opts, resolve })),
-    };
-    return () => { feedbackHost = null; };
-  }, []);
-
-  useEffect(() => {
-    if (notice?.type !== "success") return undefined;
-    const t = setTimeout(() => setNotice(null), 2600);
-    return () => clearTimeout(t);
-  }, [notice?.id]);
-
-  const closeNotice = () => setNotice(null);
-  const answer = (v) => { ask?.resolve(v); setAsk(null); };
-
-  return (
-    <>
-      {notice?.type === "success" && <SuccessOverlay title={notice.message} onClose={closeNotice} actionLabel="Continuer" />}
-
-      {notice && notice.type !== "success" && (
-        <DialogBox tone={notice.type === "info" ? "info" : "error"} title={notice.type === "info" ? "Information" : "Action impossible"} text={notice.message} onClose={closeNotice}>
-          <button type="button" onClick={closeNotice} className="h-10 flex-1 rounded-xl bg-[#0B2235] text-[12px] font-bold text-white transition hover:bg-[#163650] active:scale-95 dark:bg-[#16B8B1] dark:text-[#0B2235]">Fermer</button>
-        </DialogBox>
-      )}
-
-      {ask && (
-        <DialogBox tone="warn" title={ask.title} text={ask.text} onClose={() => answer(false)}>
-          <button type="button" onClick={() => answer(false)} className="h-10 flex-1 rounded-xl border border-slate-200 bg-white text-[12px] font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300">Annuler</button>
-          <button type="button" onClick={() => answer(true)} className="h-10 flex-1 rounded-xl bg-rose-500 text-[12px] font-bold text-white transition hover:bg-rose-600 active:scale-95">{ask.confirmLabel || "Confirmer"}</button>
-        </DialogBox>
-      )}
-    </>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /*                           PETITS COMPOSANTS UI                             */
@@ -366,7 +346,7 @@ function FeedbackHost() {
 function Field({ label, icon: Icon, children }) {
   return (
     <div>
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#0B3445]/70 dark:text-slate-400">
         {Icon && <Icon size={12} className="text-[#16B8B1]" />} {label}
       </label>
       {children}
@@ -382,7 +362,7 @@ function Avatar({ path, name, size = "md", rounded = "full" }) {
     lg: "h-16 w-16 text-lg",
     xl: "h-24 w-24 text-2xl",
   };
-  const roundedCls = rounded === "full" ? "rounded-full" : "rounded-xl";
+  const roundedCls = rounded === "full" ? "rounded-full" : "rounded-2xl";
   const initials = (name || "?").split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 
   const [error, setError] = useState(false);
@@ -390,7 +370,7 @@ function Avatar({ path, name, size = "md", rounded = "full" }) {
 
   if (!path || error) {
     return (
-      <div className={`${sizes[size]} ${roundedCls} flex shrink-0 items-center justify-center bg-[#16B8B1] font-bold text-[#0B2235]`}>
+      <div className={`${sizes[size]} ${roundedCls} flex shrink-0 items-center justify-center bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] font-extrabold text-[#06303A]`}>
         {initials}
       </div>
     );
@@ -401,25 +381,31 @@ function Avatar({ path, name, size = "md", rounded = "full" }) {
       src={buildImageUrl(path)}
       alt={name}
       onError={() => setError(true)}
-      className={`${sizes[size]} shrink-0 ${roundedCls} border border-slate-200 bg-white object-cover dark:border-white/10`}
+      className={`${sizes[size]} shrink-0 ${roundedCls} border border-white bg-white object-cover shadow-sm dark:border-white/10`}
     />
   );
 }
 
-function ProgressRing({ value }) {
+function ProgressRing({ value, size = 80 }) {
   const r = 30;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative h-20 w-20 shrink-0">
-      <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" stroke="#e2e8f0" strokeWidth="8" className="dark:stroke-white/10" />
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90 drop-shadow-[0_8px_12px_rgba(22,184,177,0.3)]">
+        <defs>
+          <linearGradient id="cp-ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#7CF0E8" />
+            <stop offset="100%" stopColor="#16B8B1" />
+          </linearGradient>
+        </defs>
+        <circle cx="40" cy="40" r={r} fill="none" stroke="rgba(11,52,69,0.08)" strokeWidth="8" />
         <circle
-          cx="40" cy="40" r={r} fill="none" stroke="#16B8B1" strokeWidth="8" strokeLinecap="round"
+          cx="40" cy="40" r={r} fill="none" stroke="url(#cp-ring)" strokeWidth="8" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c - (c * value) / 100}
           style={{ transition: "stroke-dashoffset .9s cubic-bezier(.16,1,.3,1)" }}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-base font-bold text-[#0B2235] dark:text-white">{value}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-base font-extrabold text-[#0B3445] dark:text-white">{value}%</span>
     </div>
   );
 }
@@ -428,32 +414,44 @@ function MiniStat({ value, label }) {
   const n = useCountUp(value, 700);
   return (
     <div>
-      <p className="text-lg font-bold tabular-nums text-[#0B2235] dark:text-white">{n}</p>
-      <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="text-lg font-extrabold tabular-nums text-[#0B3445] dark:text-white">{n}</p>
+      <p className="text-[10px] font-semibold text-[#0B3445]/50 dark:text-slate-400">{label}</p>
     </div>
   );
 }
 
-/* Accès rapide compact (remplace les grandes tuiles de statistiques) */
-function QuickStat({ value, label, onClick, suffix = "" }) {
-  const n = useCountUp(value, 800);
+/* Mini courbe d'évolution (données réelles uniquement) */
+function Spark({ values = [], color = "#16B8B1" }) {
+  const w = 86; const h = 28;
+  const max = Math.max(...values, 1);
+  const pts = values.map((v, i) => [2 + (i * (w - 4)) / Math.max(values.length - 1, 1), h - 4 - (v / max) * (h - 9)]);
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const flat = values.every((v) => v === 0);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${card} group flex items-center gap-3 px-4 py-3 text-left transition duration-200 hover:border-[#16B8B1]/50 hover:shadow-[0_10px_24px_-14px_rgba(11,34,53,0.3)] active:scale-[0.98]`}
-    >
-      <span className="text-xl font-bold tabular-nums leading-none text-[#0B2235] dark:text-white">{n}{suffix}</span>
-      <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
-      <ArrowUpRight size={13} className="shrink-0 text-slate-300 transition group-hover:text-[#16B8B1]" />
-    </button>
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="shrink-0">
+      <path d={d} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={flat ? "2 4" : undefined} opacity={flat ? 0.45 : 1} />
+      {!flat && <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.8" fill="#fff" stroke={color} strokeWidth="2" />}
+    </svg>
   );
 }
 
 function FeedSkeleton() {
   return (
     <div className="space-y-5">
-      {[0, 1, 2].map((i) => <div key={i} className="ts-skel h-56 rounded-2xl" style={{ animationDelay: `${i * 120}ms` }} />)}
+      {[0, 1, 2].map((i) => <div key={i} className="ts-skel h-56 rounded-[28px]" style={{ animationDelay: `${i * 120}ms` }} />)}
+    </div>
+  );
+}
+
+function EmptyBox({ icon: Icon = FileText, title, text, children, tone = "teal" }) {
+  return (
+    <div className="rounded-[22px] border border-dashed border-[#0B3445]/15 bg-white/40 px-5 py-9 text-center">
+      <span className={`ts-float mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${TILE[tone]} ${GLOW[tone]}`}>
+        <Icon size={21} />
+      </span>
+      <p className="mt-3 text-sm font-extrabold text-[#0B3445] dark:text-slate-200">{title}</p>
+      {text && <p className="mx-auto mt-1 max-w-sm text-xs font-medium leading-5 text-[#0B3445]/55 dark:text-slate-400">{text}</p>}
+      {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }
@@ -476,29 +474,29 @@ function ModalShell({ icon: Icon = Plus, title, subtitle, onClose, children, foo
 
   return (
     <div
-      className="ts-root ts-fade fixed inset-0 z-[9999] flex items-center justify-center bg-[#0B2235]/60 p-4 backdrop-blur-md"
+      className="ts-root ts-fade fixed inset-0 z-[9999] flex items-center justify-center bg-[#0B3445]/40 p-4 backdrop-blur-md"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        className={`ts-pop flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-[#131E47]`}
+        className={`ts-pop flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-[30px] bg-white shadow-[0_40px_90px_-30px_rgba(11,52,69,0.6)] dark:bg-[#0F2338]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex items-center gap-3.5 overflow-hidden bg-gradient-to-br from-[#0B2235] to-[#163650] px-6 py-5">
-          <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/25 blur-2xl" />
-          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#16B8B1] backdrop-blur">
+        <div className="relative flex items-center gap-3.5 overflow-hidden bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF] px-6 py-5">
+          <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/60 blur-2xl" />
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#0F9691] shadow-sm">
             <Icon size={20} />
           </span>
           <div className="relative min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold tracking-tight text-white">{title}</h2>
-            {subtitle && <p className="mt-0.5 truncate text-[11px] font-medium text-white/70">{subtitle}</p>}
+            <h2 className="truncate text-lg font-extrabold tracking-tight text-[#0B3445]">{title}</h2>
+            {subtitle && <p className="mt-0.5 truncate text-[11px] font-semibold text-[#0B3445]/60">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:rotate-90 hover:bg-white/20"
+            className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-[#0B3445] transition hover:rotate-90 hover:bg-white"
           >
             <X size={17} />
           </button>
@@ -507,7 +505,7 @@ function ModalShell({ icon: Icon = Plus, title, subtitle, onClose, children, foo
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-3.5 dark:border-white/5 dark:bg-white/5">
+          <div className="flex items-center justify-end gap-2 border-t border-[#0B3445]/8 bg-[#EAF8FF]/60 px-6 py-3.5 dark:border-white/5 dark:bg-white/5">
             {footer}
           </div>
         )}
@@ -523,7 +521,7 @@ function ModalFooter({ onClose, formId, onSubmit, saving, disabled, label = "Enr
       <button
         type="button"
         onClick={onClose}
-        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/5"
+        className="rounded-xl border border-[#0B3445]/10 bg-white px-4 py-2 text-xs font-bold text-[#0B3445]/70 transition hover:bg-[#EAF8FF] dark:border-white/10 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/5"
       >
         {cancelLabel}
       </button>
@@ -533,7 +531,7 @@ function ModalFooter({ onClose, formId, onSubmit, saving, disabled, label = "Enr
           form={formId}
           onClick={onSubmit}
           disabled={saving || disabled}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2 text-xs font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-5 py-2 text-xs font-extrabold text-[#06303A] shadow-[0_10px_20px_-10px_rgba(22,184,177,0.85)] transition hover:-translate-y-px active:scale-95 disabled:opacity-50"
         >
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}
           {label}
@@ -546,7 +544,7 @@ function ModalFooter({ onClose, formId, onSubmit, saving, disabled, label = "Enr
 function ErrorBox({ children }) {
   if (!children) return null;
   return (
-    <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
+    <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
       <AlertCircle size={14} className="mt-0.5 shrink-0" />
       {children}
     </div>
@@ -556,23 +554,23 @@ function ErrorBox({ children }) {
 function PhotoPicker({ preview, onPick, label }) {
   const ref = useRef(null);
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
+    <div className="flex items-center gap-4 rounded-2xl border border-[#0B3445]/8 bg-[#EAF8FF]/60 p-3.5 dark:border-white/10 dark:bg-white/5">
       <div className="group relative cursor-pointer" onClick={() => ref.current?.click()}>
         {preview ? (
           <img src={preview} alt="aperçu" className="h-16 w-16 rounded-full border-2 border-white object-cover shadow" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-slate-300 bg-white text-slate-400 dark:border-white/20 dark:bg-white/5">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-[#0B3445]/25 bg-white text-[#0B3445]/40 dark:border-white/20 dark:bg-white/5">
             <Camera size={20} />
           </div>
         )}
-        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0B2235]/55 opacity-0 transition group-hover:opacity-100">
-          <span className="text-[9px] font-semibold text-white">Changer</span>
+        <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0B3445]/55 opacity-0 transition group-hover:opacity-100">
+          <span className="text-[9px] font-bold text-white">Changer</span>
         </div>
         <input ref={ref} type="file" accept="image/*" className="hidden" onChange={onPick} />
       </div>
       <div>
-        <p className="text-sm font-semibold text-slate-700 dark:text-white">{label}</p>
-        <p className="text-xs text-slate-400">Optionnel · 2 Mo maximum</p>
+        <p className="text-sm font-bold text-[#0B3445] dark:text-white">{label}</p>
+        <p className="text-xs text-[#0B3445]/50">Optionnel · 2 Mo maximum</p>
       </div>
     </div>
   );
@@ -581,104 +579,454 @@ function PhotoPicker({ preview, onPick, label }) {
 function AccountFound({ user }) {
   if (!user) return null;
   return (
-    <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-teal-200/60 bg-teal-50/60 p-2.5 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10">
+    <div className="mt-2 flex items-center gap-2.5 rounded-xl border border-[#16B8B1]/25 bg-[#16B8B1]/10 p-2.5">
       <CheckCircle size={16} className="shrink-0 text-[#16B8B1]" />
-      <p className="truncate text-xs font-semibold text-teal-700 dark:text-[#16B8B1]">Compte trouvé : {user.name}</p>
+      <p className="truncate text-xs font-bold text-[#0B6F6B] dark:text-[#16B8B1]">Compte trouvé : {user.name}</p>
     </div>
   );
 }
 
 function DetailRow({ icon: Icon, label, value }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-white/5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#16B8B1] shadow-sm dark:bg-white/10">
+    <div className="flex items-start gap-3 rounded-2xl border border-[#0B3445]/8 bg-[#EAF8FF]/50 p-3 dark:border-white/10 dark:bg-white/5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#16B8B1] shadow-sm dark:bg-white/10">
         <Icon size={15} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-slate-400">{label}</p>
-        <p className="mt-0.5 truncate text-sm font-semibold text-slate-700 dark:text-white">{value}</p>
+        <p className="text-xs font-semibold text-[#0B3445]/45">{label}</p>
+        <p className="mt-0.5 truncate text-sm font-bold text-[#0B3445] dark:text-white">{value}</p>
       </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*                     SUIVI D'ACTIVITÉ (TIMELINE)                            */
+/*                  1. CARTE D'IDENTITÉ DE L'ENTREPRISE                       */
 /* -------------------------------------------------------------------------- */
 
-function CompanyActivityTracker({ activities, onOpen }) {
-  const [filter, setFilter] = useState("all");
+function InfoChip({ icon: Icon, label, value, href, onAdd }) {
+  if (!value) {
+    return (
+      <button
+        type="button"
+        onClick={onAdd}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#0B3445]/20 bg-white/40 px-3 py-1.5 text-[11px] font-bold text-[#0B3445]/50 transition hover:border-[#16B8B1] hover:bg-white/80 hover:text-[#0F9691]"
+      >
+        <Plus size={11} /> {label}
+      </button>
+    );
+  }
+  const cls = "inline-flex max-w-full items-center gap-1.5 rounded-xl bg-white/80 px-3 py-1.5 text-[12px] font-bold text-[#0B3445] ring-1 ring-white";
+  const inner = (
+    <>
+      <Icon size={13} className="shrink-0 text-[#16B8B1]" />
+      <span className="truncate">{value}</span>
+    </>
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={`${cls} transition hover:bg-white hover:text-[#0F9691]`}>
+      {inner}
+      <ExternalLink size={11} className="shrink-0 opacity-50" />
+    </a>
+  ) : (
+    <span className={cls}>{inner}</span>
+  );
+}
 
+function IdentityHero({ company, sizeLabel, location, onEdit, onVerify }) {
+  const [open, setOpen] = useState(false);
+  const description = company.description || "";
+  const long = description.length > 220;
+
+  const website = company.website
+    ? (company.website.startsWith("http") ? company.website : `https://${company.website}`)
+    : null;
+
+  return (
+    <section className={`${card} relative overflow-hidden`}>
+      {/* Bandeau Aqua */}
+      <div className="relative h-24 overflow-hidden bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF] sm:h-28">
+        <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-16 h-44 w-44 rounded-full bg-white/60 blur-3xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-10 top-0 h-32 w-48 rounded-full bg-[#16B8B1]/30 blur-3xl" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/3 h-20 w-56 rounded-full bg-[#E4DCFF]/80 blur-2xl" />
+      </div>
+
+      <div className="relative px-5 pb-5 sm:px-7 sm:pb-6">
+        <div className="-mt-12 flex flex-wrap items-end gap-4">
+          <span className="ts-float relative shrink-0 rounded-[26px] border-4 border-white bg-white shadow-[0_18px_30px_-14px_rgba(11,52,69,0.5)]">
+            <Avatar path={company.logo_url || company.logo_path} name={company.name} size="xl" rounded="lg" />
+            {company.is_verified && (
+              <span className="absolute -bottom-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] ring-4 ring-white" title="Entreprise vérifiée">
+                <BadgeCheck size={15} />
+              </span>
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1 basis-56 pb-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-xl font-extrabold tracking-tight text-[#0B3445] dark:text-white sm:text-2xl">{company.name}</h1>
+              {company.is_verified ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/15 px-2.5 py-1 text-[10px] font-extrabold text-[#0B6F6B] ring-1 ring-[#16B8B1]/25">
+                  <BadgeCheck size={12} /> Vérifiée
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold text-amber-700 ring-1 ring-amber-200">
+                  <ShieldCheck size={12} /> Non vérifiée
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs font-semibold text-[#0B3445]/55">
+              {[company.industry, sizeLabel].filter(Boolean).join(" · ") || "Complétez les informations de votre entreprise"}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 pb-1">
+            {!company.is_verified && (
+              <button type="button" onClick={onVerify} className="ts-company-btn ts-company-secondary">
+                <ShieldCheck size={13} /> Demander la vérification
+              </button>
+            )}
+            <button type="button" onClick={onEdit} className="ts-company-btn ts-company-primary">
+              <Edit size={13} /> Modifier
+            </button>
+          </div>
+        </div>
+
+        {/* Présentation */}
+        <div className="mt-5">
+          {description ? (
+            <>
+              <p className={`whitespace-pre-line text-[14px] font-medium leading-7 text-[#0B3445]/75 dark:text-slate-300 ${open ? "" : "line-clamp-3"}`}>{description}</p>
+              {long && (
+                <button type="button" onClick={() => setOpen((v) => !v)} className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-[#0F9691] hover:underline">
+                  {open ? <>Voir moins <ChevronUp size={13} /></> : <>Voir plus <ChevronDown size={13} /></>}
+                </button>
+              )}
+            </>
+          ) : (
+            <button type="button" onClick={onEdit} className="w-full rounded-2xl border border-dashed border-[#0B3445]/20 bg-white/40 px-4 py-3 text-left text-[13px] font-semibold text-[#0B3445]/50 transition hover:border-[#16B8B1] hover:bg-white/70">
+              Présentez votre entreprise, vos domaines d'expertise et vos valeurs : une description claire aide les talents à mieux vous connaître.
+            </button>
+          )}
+        </div>
+
+        {/* Informations professionnelles */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <InfoChip icon={Layers} label="Secteur" value={company.industry} onAdd={onEdit} />
+          <InfoChip icon={Users} label="Taille" value={company.size ? sizeLabel : ""} onAdd={onEdit} />
+          <InfoChip icon={MapPin} label="Localisation" value={location} onAdd={onEdit} />
+          <InfoChip icon={Globe} label="Site web" value={company.website} href={website} onAdd={onEdit} />
+          <InfoChip icon={Phone} label="Téléphone" value={company.phone} onAdd={onEdit} />
+          <InfoChip icon={Building2} label="Adresse" value={company.address} onAdd={onEdit} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                  2. ZONE DE PUBLICATION                                    */
+/* -------------------------------------------------------------------------- */
+
+function PublishComposer({ onPick, launching, publishedCount, draftCount, onSeeMine }) {
+  return (
+    <section className={`${card} relative overflow-hidden p-5 sm:p-6`} aria-label="Publier un recrutement">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-[#A8EDE8]/60 blur-3xl" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-64 rounded-full bg-[#E4DCFF]/70 blur-3xl" />
+
+      <div className="relative flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3.5">
+         
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-extrabold tracking-tight text-[#0B3445] dark:text-white">Publier un recrutement</h2>
+            <p className="mt-0.5 text-xs font-medium leading-5 text-[#0B3445]/55 dark:text-slate-400">
+              Choisissez un type de contrat : le formulaire s'adapte (durée, essai, rémunération) et l'aperçu se met à jour en direct.
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={onSeeMine} className="ts-company-btn ts-company-secondary shrink-0">
+          Mes publications <ArrowRight size={13} />
+        </button>
+      </div>
+
+      <div className="relative mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        {OFFER_TYPE_OPTIONS.map((o) => {
+          const busy = launching === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              onClick={() => onPick(o.value)}
+              disabled={!!launching}
+              aria-label={`Publier : ${o.label}`}
+              className="group relative overflow-hidden rounded-[22px] bg-white/65 p-4 text-left ring-1 ring-white transition duration-300 hover:-translate-y-1 hover:bg-white/95 hover:shadow-[0_22px_36px_-22px_rgba(11,52,69,0.45)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] active:translate-y-0 disabled:cursor-wait disabled:opacity-70"
+            >
+              <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full opacity-25 blur-2xl transition group-hover:opacity-45" style={{ background: HEX[o.accent] }} />
+              <span className={`relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ring-1 ring-white/40 transition duration-300 group-hover:-rotate-6 group-hover:scale-110 ${TILE[o.accent]} ${GLOW[o.accent]}`}>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-b from-white/40 via-white/0 to-transparent" />
+                {busy ? <Loader2 size={20} className="relative animate-spin" /> : <o.icon size={20} className="relative" />}
+              </span>
+              <span className="relative mt-3 block text-[14px] font-extrabold leading-tight text-[#0B3445] dark:text-white">{o.label}</span>
+              <span className="relative mt-0.5 block text-[11px] font-medium text-[#0B3445]/50">{o.hint}</span>
+              <span className="relative mt-3 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[#0B3445]/[0.06] px-2.5 py-1 text-[10px] font-bold text-[#0B3445]/60">{o.note}</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#0F9691] shadow-sm transition group-hover:bg-[#16B8B1] group-hover:text-white">
+                  <ArrowUpRight size={14} />
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="relative mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-semibold text-[#0B3445]/55">
+        <span className="inline-flex items-center gap-1.5"><Zap size={12} className="text-[#16B8B1]" /> Publication immédiate, visible par tous les talents du réseau</span>
+        <span className="inline-flex items-center gap-1.5"><FileText size={12} className="text-[#16B8B1]" /> {publishedCount} en ligne{draftCount > 0 ? ` · ${draftCount} brouillon${draftCount > 1 ? "s" : ""}` : ""}</span>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                  3. STATISTIQUES DE L'ENTREPRISE                           */
+/* -------------------------------------------------------------------------- */
+
+function KpiCell({ icon: Icon, tone = "navy", label, value, suffix = "", hint, spark, progress, onClick }) {
+  const n = useCountUp(value, 800);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group relative flex min-w-0 flex-col gap-3 bg-white/65 p-4 text-left transition duration-300 hover:bg-white/95 focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[#16B8B1] sm:p-5"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ring-white/40 transition duration-300 group-hover:scale-110 group-hover:-rotate-3 ${TILE[tone]} ${GLOW[tone]}`}>
+          <Icon size={16} />
+        </span>
+        <p className="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-wide text-[#0B3445]/50">{label}</p>
+        <ArrowUpRight size={14} className="shrink-0 text-[#0B3445]/20 transition group-hover:text-[#16B8B1]" />
+      </div>
+
+      <div className="flex items-end justify-between gap-3">
+        <p className="text-[34px] font-extrabold leading-none tracking-tight tabular-nums text-[#0B3445] dark:text-white">
+          {n}
+          {suffix && <span className="ml-0.5 text-lg font-bold text-[#0B3445]/40">{suffix}</span>}
+        </p>
+        {spark && <Spark values={spark} color={HEX[tone]} />}
+      </div>
+
+      {typeof progress === "number" && (
+        <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/[0.08]">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#7CF0E8] to-[#16B8B1] transition-all duration-700" style={{ width: `${progress}%` }} />
+        </div>
+      )}
+
+      {hint && <p className="truncate text-[11px] font-semibold text-[#0B3445]/50">{hint}</p>}
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                  4. SUIVI DE L'ACTIVITÉ                                    */
+/* -------------------------------------------------------------------------- */
+
+const ACT_META = {
+  mission: { label: "Mission", icon: Zap, tone: "teal", text: "text-[#0B6F6B]" },
+  publication: { label: "Publication", icon: FileText, tone: "blue", text: "text-[#1F5FB0]" },
+  request: { label: "Demande", icon: ClipboardList, tone: "violet", text: "text-[#5B49C9]" },
+};
+
+function MetaChip({ icon: Icon, children, tone = "slate" }) {
+  const cls = tone === "rose"
+    ? "bg-rose-50 text-rose-600 ring-rose-100"
+    : "bg-white/75 text-[#0B3445]/65 ring-white";
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-bold ring-1 ${cls}`}>
+      {Icon && <Icon size={10} />} {children}
+    </span>
+  );
+}
+
+function ActivityCard({ a, onOpen, navigate }) {
+  const meta = ACT_META[a.type];
+  const m = a.meta || {};
+  const Icon = meta.icon;
+
+  return (
+    <div className="group relative flex gap-3.5 rounded-2xl bg-white/60 p-3.5 ring-1 ring-white transition duration-200 hover:bg-white/95 hover:shadow-[0_18px_30px_-22px_rgba(11,52,69,0.45)]">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ring-white/40 transition duration-300 group-hover:scale-105 ${TILE[meta.tone]} ${GLOW[meta.tone]}`}>
+        <Icon size={16} />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={`text-[10px] font-extrabold uppercase tracking-wide ${meta.text}`}>{meta.label}</span>
+          {m.category && <span className="rounded-full bg-[#0B3445]/[0.06] px-2 py-0.5 text-[10px] font-bold text-[#0B3445]/60">{m.category}</span>}
+          {m.urgent && <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600"><Zap size={9} /> Urgent</span>}
+          <span className={`ml-auto rounded-full px-2.5 py-1 text-[10px] font-bold ${TONES[a.tone] || TONES.neutral}`}>{a.status}</span>
+        </div>
+
+        <button type="button" onClick={() => onOpen(a)} className="mt-1 block w-full truncate text-left text-sm font-extrabold text-[#0B3445] transition hover:text-[#0F9691] dark:text-slate-100">
+          {a.title}
+        </button>
+        <p className="truncate text-xs font-medium text-[#0B3445]/50">{a.subtitle}{m.headline ? ` · ${m.headline}` : ""}</p>
+
+        {/* Informations propres à chaque type */}
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {a.type === "publication" && (
+            <>
+              {m.city && <MetaChip icon={MapPin}>{m.city}</MetaChip>}
+              {m.remote && <MetaChip icon={Globe}>Télétravail</MetaChip>}
+              {m.deadline && <MetaChip icon={Calendar}>Limite {formatDate(m.deadline)}</MetaChip>}
+              {m.applications !== undefined && m.applications !== null && <MetaChip icon={Users}>{m.applications} candidature{Number(m.applications) > 1 ? "s" : ""}</MetaChip>}
+            </>
+          )}
+          {a.type === "mission" && (
+            <>
+              {m.start && m.end && <MetaChip icon={Calendar}>{formatDate(m.start)} → {formatDate(m.end)}</MetaChip>}
+              {m.end && dayDiff(m.end) !== null && dayDiff(m.end) >= 0 && <MetaChip icon={Clock}>Fin {returnLabel(m.end)}</MetaChip>}
+            </>
+          )}
+          {a.type === "request" && (
+            <>
+              {m.city && <MetaChip icon={MapPin}>{m.city}</MetaChip>}
+              {m.budget && <MetaChip icon={Euro}>{m.budget}</MetaChip>}
+              {m.skills > 0 && <MetaChip icon={Layers}>{m.skills} compétence{m.skills > 1 ? "s" : ""}</MetaChip>}
+              {m.start && m.end && <MetaChip icon={Calendar}>{formatDate(m.start)} → {formatDate(m.end)}</MetaChip>}
+            </>
+          )}
+        </div>
+
+        {a.type === "mission" && m.pct != null && (
+          <div className="mt-2.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/[0.08]">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#7CF0E8] to-[#16B8B1] transition-all duration-700" style={{ width: `${m.pct}%` }} />
+            </div>
+            <p className="mt-1 text-[10px] font-bold text-[#0B3445]/45">{m.pct}% du temps écoulé</p>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={() => onOpen(a)} className="inline-flex items-center gap-1 rounded-lg bg-[#0B3445]/[0.06] px-2.5 py-1.5 text-[11px] font-bold text-[#0B3445]/75 transition hover:bg-[#16B8B1]/15 hover:text-[#0B6F6B]">
+            {a.type === "mission" ? "Voir la proposition" : "Ouvrir"} <ArrowRight size={11} />
+          </button>
+          {a.type === "publication" && m.published && (
+            <button type="button" onClick={() => navigate(`/job-offers/${a.rawId}/applications`)} className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-2.5 py-1.5 text-[11px] font-extrabold text-[#06303A] transition hover:-translate-y-px">
+              <Users size={11} /> Candidatures
+            </button>
+          )}
+          {a.type === "mission" && m.missionId && (
+            <button type="button" onClick={() => navigate(`/missions/${m.missionId}`)} className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-2.5 py-1.5 text-[11px] font-extrabold text-[#06303A] transition hover:-translate-y-px">
+              <Zap size={11} /> Voir la mission
+            </button>
+          )}
+        </div>
+      </div>
+
+      <time className="hidden shrink-0 text-[10px] font-bold text-[#0B3445]/40 sm:block">{timeAgo(a.date)}</time>
+    </div>
+  );
+}
+
+function ActivityCenter({ activities, loading, onOpen, navigate, onPublish }) {
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(false);
+
+  const counts = {
+    all: activities.length,
+    mission: activities.filter((a) => a.type === "mission").length,
+    publication: activities.filter((a) => a.type === "publication").length,
+    request: activities.filter((a) => a.type === "request").length,
+  };
   const filters = [
     { id: "all", label: "Tout" },
     { id: "mission", label: "Missions" },
     { id: "publication", label: "Publications" },
+    { id: "request", label: "Demandes" },
   ];
 
   const filtered = activities.filter((a) => filter === "all" || a.type === filter);
+  const visible = expanded ? filtered : filtered.slice(0, 6);
+
+  const groups = GROUP_ORDER
+    .map((label) => ({ label, items: visible.filter((a) => dayGroupOf(a.date) === label) }))
+    .filter((g) => g.items.length > 0);
+
+  const emptyCopy = {
+    all: { t: "Aucune activité pour le moment", x: "Vos publications, demandes et missions apparaîtront ici dès leur création." },
+    mission: { t: "Aucune mission en cours", x: "Les missions démarrent lorsqu'une proposition est acceptée." },
+    publication: { t: "Aucune publication", x: "Publiez votre première offre pour entrer en contact avec des talents." },
+    request: { t: "Aucune demande de ressources", x: "Vos demandes de ressources publiées apparaîtront ici." },
+  }[filter];
 
   return (
     <section className={`${card} overflow-hidden`}>
-      <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-        <div>
-          <h2 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Suivi de votre activité</h2>
-          <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">Missions et publications issues de vos données.</p>
+      <div className="flex flex-col gap-3 border-b border-[#0B3445]/8 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${TILE.blue} ${GLOW.blue}`}><TrendingUp size={17} /></span>
+          <div>
+            <h2 className="text-[15px] font-extrabold text-[#0B3445] dark:text-white">Suivi de votre activité</h2>
+            <p className="mt-0.5 text-[11px] font-semibold text-[#0B3445]/50">Publications, demandes et missions, de la plus récente à la plus ancienne.</p>
+          </div>
         </div>
-        <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100/80 p-1 dark:bg-white/5" role="tablist">
-          {filters.map((item) => (
+
+        <div className="flex gap-1 overflow-x-auto rounded-2xl bg-[#0B3445]/[0.06] p-1 ts-noscroll" role="tablist" aria-label="Filtrer l'activité">
+          {filters.map((f) => (
             <button
-              key={item.id}
+              key={f.id}
               type="button"
               role="tab"
-              aria-selected={filter === item.id}
-              onClick={() => setFilter(item.id)}
-              className={`shrink-0 rounded-lg px-3.5 py-1.5 text-[11px] font-semibold transition active:scale-95 ${
-                filter === item.id
-                  ? "bg-[#0B2235] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B2235]"
-                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              aria-selected={filter === f.id}
+              onClick={() => { setFilter(f.id); setExpanded(false); }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+                filter === f.id ? "bg-white text-[#0B3445] shadow-sm" : "text-[#0B3445]/55 hover:text-[#0B3445]"
               }`}
             >
-              {item.label}
+              {f.label}
+              <span className={`rounded-full px-1.5 text-[10px] tabular-nums ${filter === f.id ? "bg-[#16B8B1]/20 text-[#0B6F6B]" : "bg-[#0B3445]/10 text-[#0B3445]/50"}`}>{counts[f.id]}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="px-5 py-10 text-center">
-          <span className="ts-float mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 text-slate-400 dark:bg-white/5 dark:text-slate-500"><Clock size={22} /></span>
-          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Aucune activité pour le moment</p>
-          <p className="mt-1 text-xs text-slate-400">Les nouveaux éléments apparaîtront ici.</p>
-        </div>
-      ) : (
-        <ol className="relative px-5 py-4">
-          <span className="absolute bottom-6 left-[34px] top-6 w-px bg-slate-100 dark:bg-white/5" />
-          {filtered.slice(0, 8).map((a, i) => (
-            <li key={a.id} className="ts-rise relative" style={{ animationDelay: `${i * 50}ms` }}>
-              <button
-                type="button"
-                onClick={() => onOpen(a)}
-                className="group flex w-full items-start gap-4 rounded-xl p-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/5"
-              >
-                <span className={`relative z-10 mt-1 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ring-white dark:ring-[#131E47] ${a.type === "mission" ? "bg-[#16B8B1]" : "bg-[#3478E8]"}`} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 text-[10px]">
-                    <span className={`font-bold ${a.type === "mission" ? "text-teal-600 dark:text-[#16B8B1]" : "text-[#3478E8] dark:text-blue-300"}`}>
-                      {a.type === "mission" ? "Mission" : "Publication"}
-                    </span>
-                    {a.subtitle && <span className="truncate font-medium text-slate-500 dark:text-slate-400">{a.subtitle}</span>}
-                  </div>
-                  <h3 className="mt-0.5 truncate text-sm font-semibold text-slate-700 transition group-hover:text-[#0F9691] dark:text-slate-200 dark:group-hover:text-[#16B8B1]">{a.title}</h3>
+      <div className="px-4 py-4 sm:px-6">
+        {loading && activities.length === 0 ? (
+          <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="ts-skel h-24 rounded-2xl" style={{ animationDelay: `${i * 100}ms` }} />)}</div>
+        ) : filtered.length === 0 ? (
+          <EmptyBox icon={Clock} tone="blue" title={emptyCopy.t} text={emptyCopy.x}>
+            {(filter === "all" || filter === "publication") && (
+              <button type="button" onClick={onPublish} className="ts-company-btn ts-company-primary"><Plus size={14} /> Publier une offre</button>
+            )}
+          </EmptyBox>
+        ) : (
+          <>
+            <div className="space-y-5">
+              {groups.map((g) => (
+                <div key={g.label}>
+                  <p className="mb-2.5 flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#0F9691]">
+                    <span className="h-px w-4 bg-[#16B8B1]/50" /> {g.label}
+                  </p>
+                  <ol className="relative ml-2 space-y-2.5 border-l border-[#0B3445]/10 pl-4">
+                    {g.items.map((a, i) => (
+                      <li key={a.id} className="ts-rise relative" style={{ animationDelay: `${i * 40}ms` }}>
+                        <span aria-hidden="true" className="absolute -left-[21px] top-5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#16B8B1] shadow-[0_0_8px_rgba(22,184,177,.7)]" />
+                        <ActivityCard a={a} onOpen={onOpen} navigate={navigate} />
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${TONES[a.tone] || TONES.neutral}`}>{a.status}</span>
-                  <time className="text-[10px] font-medium text-slate-400 dark:text-slate-500">{timeAgo(a.date)}</time>
-                </div>
+              ))}
+            </div>
+
+            {filtered.length > 6 && (
+              <button type="button" onClick={() => setExpanded((v) => !v)} className="mx-auto mt-4 flex items-center gap-1.5 rounded-xl bg-white/70 px-4 py-2 text-xs font-extrabold text-[#0F9691] ring-1 ring-white transition hover:bg-white">
+                {expanded ? <>Réduire <ChevronUp size={14} /></> : <>Voir les {filtered.length - 6} autres <ChevronDown size={14} /></>}
               </button>
-            </li>
-          ))}
-        </ol>
-      )}
+            )}
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -711,38 +1059,33 @@ function TestimonialsSection({ companyId }) {
     <>
       <section className={`${card} p-5 sm:p-6`}>
         <div className="mb-5 flex items-start justify-between gap-3">
-          <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Témoignages</h3>
+          <div className="flex items-center gap-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${TILE.amber} ${GLOW.amber}`}><Quote size={17} /></span>
+            <h3 className="text-[15px] font-extrabold text-[#0B3445] dark:text-white">Témoignages</h3>
+          </div>
           <button onClick={() => setShowModal(true)} className="ts-company-btn ts-company-secondary">
             <Plus size={14} /> Ajouter
           </button>
         </div>
 
         {testimonials.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-9 text-center dark:border-white/10 dark:bg-white/5">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#16B8B1] shadow-sm dark:bg-white/10">
-              <Quote size={20} />
-            </span>
-            <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Aucun témoignage pour l'instant</p>
-            <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-slate-500 dark:text-slate-400">
-              Les avis de vos partenaires et collaborateurs renforcent la confiance des talents.
-            </p>
-          </div>
+          <EmptyBox icon={Quote} tone="amber" title="Aucun témoignage pour l'instant" text="Les avis de vos partenaires et collaborateurs renforcent la confiance des talents." />
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {testimonials.map((t) => (
-              <div key={t.id} className="ts-lift group relative rounded-xl border border-slate-100 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-white/5">
+              <div key={t.id} className="ts-lift group relative rounded-2xl bg-white/60 p-4 ring-1 ring-white">
                 <button
                   onClick={() => remove(t.id)}
                   aria-label="Supprimer"
-                  className="absolute right-3 top-3 hidden rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 group-hover:block"
+                  className="absolute right-3 top-3 hidden rounded-md p-1 text-[#0B3445]/40 hover:bg-rose-50 hover:text-rose-500 group-hover:block"
                 >
                   <X size={13} />
                 </button>
                 <div className="flex items-center gap-3">
                   <Avatar name={t.author} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">{t.author}</p>
-                    {t.role && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{t.role}</p>}
+                    <p className="truncate text-sm font-extrabold text-[#0B3445] dark:text-white">{t.author}</p>
+                    {t.role && <p className="truncate text-xs text-[#0B3445]/50">{t.role}</p>}
                   </div>
                 </div>
                 <div className="mt-3 flex gap-0.5 text-amber-400">
@@ -750,7 +1093,7 @@ function TestimonialsSection({ companyId }) {
                     <Star key={n} size={13} fill={n <= t.rating ? "currentColor" : "none"} />
                   ))}
                 </div>
-                <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">« {t.text} »</p>
+                <p className="mt-2 text-sm leading-6 text-[#0B3445]/70 dark:text-slate-300">« {t.text} »</p>
               </div>
             ))}
           </div>
@@ -815,7 +1158,7 @@ function AddTestimonialModal({ onClose, onSuccess }) {
 
         <Field icon={Quote} label="Témoignage *">
           <textarea required rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Décrivez votre expérience avec cette entreprise..." className={inputCls} />
-          <p className="mt-1 text-xs text-slate-400">{text.length} caractère{text.length > 1 ? "s" : ""}</p>
+          <p className="mt-1 text-xs text-[#0B3445]/45">{text.length} caractère{text.length > 1 ? "s" : ""}</p>
         </Field>
 
         <Field icon={Star} label="Note">
@@ -825,7 +1168,7 @@ function AddTestimonialModal({ onClose, onSuccess }) {
                 <Star size={26} fill={n <= rating ? "currentColor" : "none"} />
               </button>
             ))}
-            <span className="ml-2 text-sm font-semibold text-slate-500">{rating}/5</span>
+            <span className="ml-2 text-sm font-bold text-[#0B3445]/55">{rating}/5</span>
           </div>
         </Field>
       </form>
@@ -834,57 +1177,100 @@ function AddTestimonialModal({ onClose, onSuccess }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                          TALENTS EMPRUNTÉS                                 */
+/*                  5. TALENTS EMPRUNTÉS                                      */
 /* -------------------------------------------------------------------------- */
 
+const BORROWED_STATUS = {
+  active: { label: "Mission en cours", cls: TONES.positive },
+  planned: { label: "Planifiée", cls: TONES.info },
+  pending_employee: { label: "En attente du talent", cls: "bg-amber-50 text-amber-700 ring-1 ring-amber-200" },
+  trial: { label: "Période d'essai", cls: "bg-[#8B7CF0]/12 text-[#5B49C9] ring-1 ring-[#8B7CF0]/25" },
+};
+
 function BorrowedSection({ items, onOpen }) {
+  const endingSoon = items.filter((p) => { const n = dayDiff(p.raw.end_at); return n !== null && n >= 0 && n <= 14; }).length;
+
   return (
     <section className={`${card} p-5 sm:p-6`}>
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Talents empruntés</h3>
-          <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Des talents d'autres entreprises qui travaillent temporairement pour vous, puis retournent chez leur employeur.
-          </p>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${TILE.violet} ${GLOW.violet}`}><Repeat size={17} /></span>
+          <div>
+            <h3 className="text-[15px] font-extrabold text-[#0B3445] dark:text-white">Talents empruntés</h3>
+            <p className="mt-0.5 max-w-xl text-[11px] font-semibold leading-5 text-[#0B3445]/50">
+              Des talents d'autres entreprises travaillent temporairement pour vous, puis retournent chez leur employeur.
+            </p>
+          </div>
         </div>
-        <Link to="/resource-offers/browse" className="ts-company-btn ts-company-secondary shrink-0">Trouver un talent</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {items.length > 0 && <span className="rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-extrabold text-[#0B3445]/70 ring-1 ring-white">{items.length} en cours</span>}
+          {endingSoon > 0 && <span className="rounded-full bg-amber-50 px-3 py-1.5 text-[11px] font-extrabold text-amber-700 ring-1 ring-amber-200">{endingSoon} retour{endingSoon > 1 ? "s" : ""} sous 14 j</span>}
+          <Link to="/resource-offers/browse" className="ts-company-btn ts-company-secondary shrink-0">Trouver un talent</Link>
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-9 text-center dark:border-white/10 dark:bg-white/5">
-          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Aucun talent emprunté pour le moment</p>
-          <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">
-            Parcourez le marché des talents pour renforcer votre équipe le temps d'une mission.
-          </p>
+        <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#E4DCFF]/70 via-white/60 to-[#A8EDE8]/50 p-5 ring-1 ring-white sm:p-6">
+          <div className="grid items-center gap-5 lg:grid-cols-[1.2fr_1fr]">
+            <div>
+              <p className="text-base font-extrabold text-[#0B3445]">Renforcez votre équipe le temps d'une mission</p>
+              <p className="mt-1.5 text-xs font-medium leading-5 text-[#0B3445]/60">
+                Empruntez un talent à une autre entreprise du réseau : vous gagnez en agilité, l'employeur d'origine le retrouve ensuite.
+              </p>
+              <Link to="/resource-offers/browse" className="ts-company-btn ts-company-primary mt-4 inline-flex">
+                <Search size={14} /> Explorer le marché des talents
+              </Link>
+            </div>
+            <ul className="space-y-2">
+              {[
+                ["Compétences ciblées", "Un expert sur la durée exacte de votre besoin.", Sparkles],
+                ["Sans recrutement long", "Mise à disposition cadrée par une mission.", Clock],
+                ["Retour garanti", "Le talent revient chez son employeur à l'échéance.", Repeat],
+              ].map(([t, x, I]) => (
+                <li key={t} className="flex items-start gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-white">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${TILE.violet}`}><I size={14} /></span>
+                  <span><span className="block text-xs font-extrabold text-[#0B3445]">{t}</span><span className="block text-[11px] font-medium text-[#0B3445]/55">{x}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {items.map((p) => {
             const m = p.raw;
             const pct = elapsedPct(m.start_at, m.end_at);
+            const st = BORROWED_STATUS[m.status];
+            const left = dayDiff(m.end_at);
             return (
               <button key={p.id} type="button" onClick={() => onOpen(m)}
-                className="ts-lift flex w-full flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-left dark:border-white/10 dark:bg-white/5">
+                className="ts-lift group flex w-full flex-col gap-3 rounded-[22px] bg-white/65 p-4 text-left ring-1 ring-white hover:bg-white/95">
                 <div className="flex items-start gap-3">
                   <Avatar path={m.talent?.avatar_url} name={m.talent?.name} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">{m.talent?.name}</p>
-                    <p className="truncate text-xs font-medium text-teal-600 dark:text-[#16B8B1]">{m.talent?.headline || m.title || "Poste non précisé"}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500">Emprunté à {m.lender || "une autre entreprise"}</p>
+                    <p className="truncate text-sm font-extrabold text-[#0B3445] dark:text-white">{m.talent?.name}</p>
+                    <p className="truncate text-xs font-bold text-[#0F9691]">{m.talent?.headline || "Poste non précisé"}</p>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-semibold text-[#0B3445]/50"><Building2 size={11} className="shrink-0" /> {m.lender || "Autre entreprise"}</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">Temporaire</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${st?.cls || TONES.neutral}`}>{st?.label || "Temporaire"}</span>
                 </div>
 
-                {pct != null && (
+                {m.title && (
+                  <p className="flex items-center gap-1.5 truncate rounded-xl bg-[#EAF8FF]/70 px-3 py-2 text-[11px] font-bold text-[#0B3445]/70"><FileText size={12} className="shrink-0 text-[#16B8B1]" /> <span className="truncate">{m.title}</span></p>
+                )}
+
+                {pct != null ? (
                   <div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
-                      <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-[#3478E8] transition-all duration-700" style={{ width: `${pct}%` }} />
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/[0.08]">
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#CFC6FF] via-[#8B7CF0] to-[#4F9BF0] transition-all duration-700" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="mt-1.5 flex justify-between text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    <div className="mt-1.5 flex justify-between text-[10px] font-bold text-[#0B3445]/50">
                       <span>{formatDate(m.start_at)}</span>
-                      <span>Retour {returnLabel(m.end_at)}</span>
+                      <span>{left !== null && left >= 0 ? `Retour ${returnLabel(m.end_at)}` : "Terminé"}</span>
                     </div>
                   </div>
+                ) : (
+                  m.start_at && <p className="text-[10px] font-bold text-[#0B3445]/50">Depuis le {formatDate(m.start_at)}</p>
                 )}
               </button>
             );
@@ -929,24 +1315,24 @@ function BorrowedDetailModal({ item: m, onClose }) {
     >
       <div className="flex flex-col items-center text-center">
         <Avatar path={m.talent?.avatar_url} name={m.talent?.name} size="xl" />
-        <h3 className="mt-3 text-base font-bold text-[#0B2235] dark:text-white">{m.talent?.name}</h3>
-        {m.talent?.headline && <p className="mt-1 text-sm font-semibold text-teal-600 dark:text-[#16B8B1]">{m.talent.headline}</p>}
+        <h3 className="mt-3 text-base font-extrabold text-[#0B3445] dark:text-white">{m.talent?.name}</h3>
+        {m.talent?.headline && <p className="mt-1 text-sm font-bold text-[#0F9691]">{m.talent.headline}</p>}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">Salarié temporaire</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">{statusLabel}</span>
+          <span className="rounded-full bg-[#8B7CF0]/12 px-3 py-1 text-xs font-bold text-[#5B49C9]">Salarié temporaire</span>
+          <span className="rounded-full bg-[#0B3445]/[0.06] px-3 py-1 text-xs font-bold text-[#0B3445]/65">{statusLabel}</span>
         </div>
       </div>
 
       {pct != null && (
-        <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
+        <div className="mt-5 rounded-2xl border border-[#0B3445]/8 bg-[#EAF8FF]/50 p-4">
           <div className="flex items-end justify-between">
-            <p className="text-xs font-medium text-slate-400">Avancement de la mission</p>
-            <p className="text-sm font-bold text-[#0B2235] dark:text-white">{pct}%</p>
+            <p className="text-xs font-semibold text-[#0B3445]/45">Avancement de la mission</p>
+            <p className="text-sm font-extrabold text-[#0B3445]">{pct}%</p>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
-            <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-[#3478E8]" style={{ width: `${pct}%` }} />
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#0B3445]/[0.08]">
+            <div className="h-full rounded-full bg-gradient-to-r from-[#CFC6FF] via-[#8B7CF0] to-[#4F9BF0]" style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-[#0B3445]/55">
             {left != null && left >= 0 ? `Le talent retourne chez son employeur ${returnLabel(m.end_at)} (${formatDate(m.end_at)}).` : "La mission est terminée."}
           </p>
         </div>
@@ -963,20 +1349,141 @@ function BorrowedDetailModal({ item: m, onClose }) {
       </div>
 
       {m.conditions && (
-        <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
-          <p className="text-xs font-medium text-slate-400">Conditions</p>
-          <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">{m.conditions}</p>
+        <div className="mt-4 rounded-2xl border border-[#0B3445]/8 bg-[#EAF8FF]/50 p-3.5">
+          <p className="text-xs font-semibold text-[#0B3445]/45">Conditions</p>
+          <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#0B3445]/70">{m.conditions}</p>
         </div>
       )}
 
       {slug && (
         <a href={`/portfolio/${slug}`} target="_blank" rel="noreferrer"
-          className="mt-4 flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50 p-3.5 text-sm font-semibold text-teal-700 transition hover:bg-teal-100 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+          className="mt-4 flex items-center justify-between rounded-2xl border border-[#16B8B1]/25 bg-[#16B8B1]/10 p-3.5 text-sm font-bold text-[#0B6F6B] transition hover:bg-[#16B8B1]/20">
           Voir le portfolio de {m.talent?.name}
           <ArrowUpRight size={16} />
         </a>
       )}
     </ModalShell>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                  6. PANNEAUX LATÉRAUX                                      */
+/* -------------------------------------------------------------------------- */
+
+function TrustPanel({ items, completion, isVerified, onEdit, onVerify }) {
+  const done = items.filter((i) => i.ok).length;
+  const next = items.find((i) => !i.ok && i.action);
+  const level = completion >= 100 ? "Profil exemplaire" : completion >= 60 ? "Profil solide" : completion >= 40 ? "Bon début" : "À renforcer";
+
+  return (
+    <section className={`${card} overflow-hidden`}>
+      <div className="relative bg-gradient-to-br from-[#A8EDE8]/70 via-white/40 to-[#E4DCFF]/70 p-5">
+        <div className="flex items-center gap-4">
+          <ProgressRing value={completion} size={86} />
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#0F9691]">Qualité du profil</p>
+            <h3 className="mt-0.5 text-[15px] font-extrabold leading-snug text-[#0B3445] dark:text-white">{level}</h3>
+            <p className="mt-0.5 text-xs font-semibold text-[#0B3445]/55">{done}/{items.length} éléments complétés</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+          {items.map((i) => (
+            <button
+              key={i.key}
+              type="button"
+              disabled={i.ok || !i.action}
+              onClick={() => (i.action === "verify" ? onVerify() : onEdit())}
+              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-bold transition ${
+                i.ok
+                  ? "bg-[#16B8B1]/12 text-[#0B6F6B]"
+                  : i.action
+                  ? "bg-white/70 text-[#0B3445]/70 ring-1 ring-white hover:bg-white hover:text-[#0F9691]"
+                  : "bg-white/50 text-[#0B3445]/45"
+              }`}
+            >
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${i.ok ? "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A]" : "border-2 border-dashed border-[#0B3445]/25 text-transparent"}`}>
+                {i.ok && <CheckCircle size={12} />}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{i.label}</span>
+              {!i.ok && i.action && <Plus size={12} className="shrink-0" />}
+            </button>
+          ))}
+        </div>
+
+        {next && (
+          <button
+            type="button"
+            onClick={() => (next.action === "verify" ? onVerify() : onEdit())}
+            className="group mt-4 flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-4 py-3 text-left text-xs font-extrabold text-[#06303A] shadow-[0_14px_24px_-12px_rgba(22,184,177,0.9)] transition hover:-translate-y-0.5"
+          >
+            <span>
+              <span className="block text-[10px] font-bold uppercase tracking-wide opacity-70">Prochaine étape</span>
+              {next.label}
+            </span>
+            <ArrowRight size={15} className="shrink-0 transition group-hover:translate-x-1" />
+          </button>
+        )}
+
+        {!isVerified && !next && (
+          <button type="button" onClick={onVerify} className="ts-company-btn ts-company-secondary mt-4 w-full">
+            <ShieldCheck size={14} /> Demander la vérification
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CollaboratorsPanel({ members, employees, borrowed, onOpenMembers, onOpenGroup, onAddMember, onAddEmployee }) {
+  const total = members.length + employees.length + borrowed.length;
+  const rows = [
+    { id: "members", label: "Membres de l'équipe", count: members.length, icon: Users, accent: "navy", onClick: onOpenMembers },
+    ...CONTRACT_GROUPS.map((g) => ({ id: g.id, label: g.label, count: employeesOfGroup(employees, g.id).length, icon: g.icon, accent: g.accent, onClick: () => onOpenGroup(g.id) })),
+    { id: "borrowed", label: "Talents empruntés", count: borrowed.length, icon: Repeat, accent: "violet", onClick: () => onOpenGroup("borrowed") },
+  ];
+
+  return (
+    <section className={`${card} p-5`}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${TILE.teal} ${GLOW.teal}`}><Users size={17} /></span>
+          <div>
+            <h3 className="text-[15px] font-extrabold text-[#0B3445] dark:text-white">Collaborateurs</h3>
+            <p className="text-[11px] font-semibold text-[#0B3445]/50">{total} personne{total > 1 ? "s" : ""} au total</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Répartition visuelle */}
+      {total > 0 && (
+        <div className="mb-4 flex h-2.5 overflow-hidden rounded-full bg-[#0B3445]/[0.06]" aria-hidden="true">
+          {rows.filter((r) => r.count > 0).map((r) => (
+            <span key={r.id} className="h-full transition-all duration-700" style={{ width: `${(r.count / total) * 100}%`, background: HEX[r.accent] }} />
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        {rows.map((r) => (
+          <button key={r.id} type="button" onClick={r.onClick} className="group flex w-full items-center gap-3 rounded-2xl bg-white/55 px-3 py-2.5 text-left ring-1 ring-white transition hover:-translate-y-px hover:bg-white/95">
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br transition group-hover:scale-105 ${TILE[r.accent]}`}><r.icon size={14} /></span>
+            <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#0B3445]/80">{r.label}</span>
+            <span className="text-lg font-extrabold tabular-nums text-[#0B3445] dark:text-white">{r.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button onClick={onAddMember} className="ts-company-btn ts-company-secondary"><UserPlus size={13} /> Membre</button>
+        <button onClick={onAddEmployee} className="ts-company-btn ts-company-secondary"><Plus size={13} /> Salarié</button>
+      </div>
+      <button onClick={() => onOpenGroup("all")} className="group mt-3 flex w-full items-center justify-between border-t border-[#0B3445]/8 pt-3 text-xs font-extrabold text-[#0F9691]">
+        Voir toute l'équipe <ArrowRight size={14} className="transition group-hover:translate-x-1" />
+      </button>
+    </section>
   );
 }
 
@@ -987,32 +1494,30 @@ function BorrowedDetailModal({ item: m, onClose }) {
 const STYLES = `
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 .ts-root,.ts-root *{font-family:'Plus Jakarta Sans',sans-serif}
-@keyframes ts-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ts-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes ts-pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ts-fade{from{opacity:0}to{opacity:1}}
-@keyframes ts-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ts-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes ts-shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
-@keyframes ts-ring{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
-@keyframes ts-check{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
 @keyframes ts-hl{0%,60%{box-shadow:0 0 0 3px rgba(22,184,177,.55)}100%{box-shadow:0 0 0 3px rgba(22,184,177,0)}}
-.ts-rise{animation:ts-rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+/* "backwards" : après l'entrée, le survol (translateY) reprend la main */
+.ts-rise{animation:ts-rise .55s cubic-bezier(.22,1,.36,1) backwards}
 .ts-pop{animation:ts-pop .28s cubic-bezier(.2,.8,.2,1) both}
 .ts-fade{animation:ts-fade .2s ease-out both}
-.ts-float{animation:ts-float 3.2s ease-in-out infinite}
-.ts-ring{animation:ts-ring 1.6s ease-out infinite}
-.ts-check{stroke-dasharray:30;stroke-dashoffset:30;animation:ts-check .5s .25s ease forwards}
+.ts-float{animation:ts-float 4.6s ease-in-out infinite}
 .ts-highlight{animation:ts-hl 4.5s ease}
-.ts-skel{background:linear-gradient(90deg,rgba(148,163,184,.12) 25%,rgba(148,163,184,.28) 50%,rgba(148,163,184,.12) 75%);background-size:800px 100%;animation:ts-shimmer 1.4s linear infinite}
+.ts-skel{background:linear-gradient(90deg,rgba(255,255,255,.35) 25%,rgba(255,255,255,.9) 50%,rgba(255,255,255,.35) 75%);background-size:800px 100%;animation:ts-shimmer 1.4s linear infinite}
 .ts-noscroll{scrollbar-width:none}.ts-noscroll::-webkit-scrollbar{display:none}
-.ts-lift{transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease}
-.ts-lift:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(11,34,53,.08);border-color:#cbd5e1}
-.ts-company-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:8px 14px;font-size:12px;font-weight:600;transition:all .2s ease}
-.ts-company-primary{color:#0B2235;background:#16B8B1;box-shadow:0 4px 12px rgba(22,184,177,.2)}
-.ts-company-primary:hover{background:#1ACBC3;transform:translateY(-1px);box-shadow:0 8px 18px rgba(22,184,177,.3)}
-.ts-company-secondary{background:#fff;border:1px solid #e2e8f0;color:#475569}
-.ts-company-secondary:hover{background:#f8fafc;border-color:#16B8B1;color:#0F9691}
-.dark .ts-company-secondary{background:transparent;border-color:rgba(255,255,255,.1);color:#cbd5e1}
-@media (prefers-reduced-motion:reduce){.ts-rise,.ts-pop,.ts-fade,.ts-float,.ts-ring,.ts-skel,.ts-highlight{animation:none!important}.ts-check{animation:none!important;stroke-dashoffset:0}.ts-lift{transition:none!important}}
+.ts-lift{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.ts-lift:hover{transform:translateY(-2px);box-shadow:0 20px 34px -22px rgba(11,52,69,.45)}
+.ts-company-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:8px 14px;font-size:12px;font-weight:700;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,color .15s ease}
+.ts-company-btn:active{transform:scale(.97)}
+.ts-company-primary{color:#06303A;font-weight:800;background:linear-gradient(135deg,#7CF0E8,#16B8B1);box-shadow:0 10px 20px -10px rgba(22,184,177,.85)}
+.ts-company-primary:hover{transform:translateY(-1px);box-shadow:0 14px 24px -10px rgba(22,184,177,.9)}
+.ts-company-secondary{background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);color:#0B3445;box-shadow:0 8px 18px -14px rgba(11,52,69,.45)}
+.ts-company-secondary:hover{background:#fff;color:#0F9691}
+.dark .ts-company-secondary{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#cbd5e1}
+@media (prefers-reduced-motion:reduce){.ts-rise,.ts-pop,.ts-fade,.ts-float,.ts-skel,.ts-highlight{animation:none!important}.ts-lift,.ts-company-btn{transition:none!important}}
 `;
 
 /* -------------------------------------------------------------------------- */
@@ -1053,6 +1558,7 @@ function CompanyProfileContent() {
   const [selectedMember, setSelectedMember] = useState(null);
   const [showCreateOffer, setShowCreateOffer] = useState(false);
   const [createPreset, setCreatePreset] = useState("internship");
+  const [launching, setLaunching] = useState(null);
   const [applyOffer, setApplyOffer] = useState(null);
   const [recruiterProposal, setRecruiterProposal] = useState(null);
   const [talentProposal, setTalentProposal] = useState(null);
@@ -1067,10 +1573,17 @@ function CompanyProfileContent() {
   const [feedRequests, setFeedRequests] = useState([]);
   const [loadingHome, setLoadingHome] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(false);
-  const [offerSuccess, setOfferSuccess] = useState(false);
   const [pendingHighlight, setPendingHighlight] = useState(null);
-  const [showCreationSuccess, setShowCreationSuccess] = useState(false);
-  const [showEmployeeSuccess, setShowEmployeeSuccess] = useState(false);
+
+  /* Date du dernier chargement + minuteurs à nettoyer */
+  const lastLoadRef = useRef(0);
+  const launchTimer = useRef(null);
+  const redirectTimer = useRef(null);
+
+  useEffect(() => () => {
+    clearTimeout(launchTimer.current);
+    clearTimeout(redirectTimer.current);
+  }, []);
 
   /* ----------------------------- CHARGEMENTS ----------------------------- */
 
@@ -1120,9 +1633,13 @@ function CompanyProfileContent() {
     }
   };
 
-  const loadCompany = async () => {
+  /*
+    silent = true : rafraîchissement en arrière-plan. Il NE DOIT PAS afficher le loader plein écran
+    (qui démonte toute la page et ses modales) et ignore les erreurs réseau ponctuelles.
+  */
+  const loadCompany = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.get("/companies/me");
       const data = res.data;
       setCompany(data);
@@ -1132,7 +1649,7 @@ function CompanyProfileContent() {
         setMembers(r.data.data || []);
       } catch (err) {
         console.error("Erreur membres :", err);
-        setMembers([]);
+        if (!silent) setMembers([]);
       }
 
       try {
@@ -1141,7 +1658,7 @@ function CompanyProfileContent() {
         setEmployees(list);
       } catch (err) {
         console.error("Erreur salariés :", err);
-        setEmployees([]);
+        if (!silent) setEmployees([]);
       }
 
       // Salariés empruntés
@@ -1149,37 +1666,37 @@ function CompanyProfileContent() {
         const r = await api.get(`/companies/${data.id}/borrowed`);
         setBorrowed((r.data.data || []).map(toBorrowedPerson));
       } catch {
-        setBorrowed([]);
+        if (!silent) setBorrowed([]);
       }
-
     } catch (err) {
+      if (silent) return;
       if (err.response?.status === 404) setCompany(null);
       else showToast("Erreur de chargement", "error");
     } finally {
-      setLoading(false);
+      lastLoadRef.current = Date.now();
+      if (!silent) setLoading(false);
     }
   };
 
+  /* Chargement initial UNIQUE (l'ancien effet dépendait de company?.id et se relançait tout seul) */
   useEffect(() => {
     loadCompany();
+  }, []);
 
-    // Recharger les données quand la fenêtre reprend le focus
-    const handleFocus = () => {
-      if (company) loadCompany();
+  /* Rafraîchissement silencieux au retour sur l'onglet : au plus une fois par minute */
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastLoadRef.current < 60000) return;
+      loadCompany({ silent: true });
     };
-    window.addEventListener("focus", handleFocus);
-
-    // Recharger quand la page redevient visible
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible" && company) loadCompany();
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      window.removeEventListener("focus", handleFocus);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [company?.id]);
+  }, []);
 
   useEffect(() => {
     if (!company) return;
@@ -1245,7 +1762,7 @@ function CompanyProfileContent() {
   }, [company?.id, highlightId, highlightKind]);
 
   useEffect(() => {
-    if (!pendingHighlight) return;
+    if (!pendingHighlight) return undefined;
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
@@ -1269,20 +1786,33 @@ function CompanyProfileContent() {
   const goTab = (id) => setSearchParams({ tab: id });
   const openCreate = (preset = "internship") => { setCreatePreset(preset); setShowCreateOffer(true); };
 
+  /* Petit état de chargement sur la tuile avant l'ouverture de l'assistant de création */
+  const pickType = (type) => {
+    if (launching) return;
+    setLaunching(type);
+    clearTimeout(launchTimer.current);
+    launchTimer.current = setTimeout(() => {
+      setLaunching(null);
+      openCreate(type);
+    }, 260);
+  };
+
+  const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   const handleRemoveMember = async (memberId) => {
     const ok = await askConfirm({ title: "Retirer ce membre ?", text: "Il n'aura plus accès à l'espace de votre entreprise.", confirmLabel: "Retirer" });
     if (!ok) return;
-    try { await api.delete(`/companies/${company.id}/members/${memberId}`); showToast("Membre retiré", "success"); loadCompany(); }
+    try { await api.delete(`/companies/${company.id}/members/${memberId}`); showToast("Membre retiré", "success"); loadCompany({ silent: true }); }
     catch { showToast("Erreur", "error"); }
   };
   const handleRemoveEmployee = async (employeeId) => {
     const ok = await askConfirm({ title: "Retirer ce salarié ?", text: "Il sera retiré de la liste de votre équipe.", confirmLabel: "Retirer" });
     if (!ok) return;
-    try { await api.delete(`/companies/${company.id}/employees/${employeeId}`); showToast("Salarié retiré", "success"); loadCompany(); }
+    try { await api.delete(`/companies/${company.id}/employees/${employeeId}`); showToast("Salarié retiré", "success"); loadCompany({ silent: true }); }
     catch { showToast("Erreur", "error"); }
   };
   const handleRequestVerification = async () => {
-    try { await api.post(`/companies/${company.id}/verify`); showToast("Demande envoyée", "success"); loadCompany(); }
+    try { await api.post(`/companies/${company.id}/verify`); showToast("Demande de vérification envoyée", "success"); loadCompany({ silent: true }); }
     catch (err) { showToast(err.response?.data?.message || "Erreur", "error"); }
   };
 
@@ -1292,9 +1822,9 @@ function CompanyProfileContent() {
     return (
       <AppShell>
         <div className="ts-root flex min-h-[55vh] items-center justify-center">
-          <div className="flex flex-col items-center gap-3 text-slate-500">
+          <div className="flex flex-col items-center gap-3 text-[#0B3445]/60">
             <Loader2 className="animate-spin text-[#16B8B1]" size={34} />
-            <span className="text-sm font-medium">Préparation de votre espace entreprise…</span>
+            <span className="text-sm font-bold">Préparation de votre espace entreprise…</span>
           </div>
         </div>
       </AppShell>
@@ -1307,38 +1837,45 @@ function CompanyProfileContent() {
         <CompanyOnboarding
           onCreated={() => {
             loadCompany();
-            setShowCreationSuccess(true);
+            showToast("Entreprise créée : votre espace professionnel est prêt.", "success");
           }}
         />
-        {showCreationSuccess && (
-          <SuccessOverlay
-            title="Entreprise créée"
-            text="Votre espace professionnel est maintenant prêt."
-            actionLabel="Accéder à mon espace"
-            onClose={() => setShowCreationSuccess(false)}
-          />
-        )}
       </AppShell>
     );
   }
 
   const sizeLabel = COMPANY_SIZES.find((s) => s.value === company?.size)?.label || company?.size || "Taille non renseignée";
-  const completionItems = [
-    ["Logo de l'entreprise", !!(company?.logo_url || company?.logo_path)],
-    ["Présentation de l'activité", !!company?.description],
-    ["Site web", !!company?.website],
-    ["Coordonnées", !!(company?.phone || company?.address)],
-    ["Entreprise vérifiée", !!company?.is_verified],
-  ];
-  const completion = Math.round((completionItems.filter((i) => i[1]).length / completionItems.length) * 100);
   const location = [company.city, company.country].filter(Boolean).join(", ");
 
-  const activities = buildActivities(myOffers, myProposals);
+  /* Qualité du profil : mêmes 5 critères qu'avant */
+  const trustItems = [
+    { key: "logo", label: "Logo de l'entreprise", ok: !!(company?.logo_url || company?.logo_path), action: null },
+    { key: "desc", label: "Présentation de l'activité", ok: !!company?.description, action: "edit" },
+    { key: "web", label: "Site web", ok: !!company?.website, action: "edit" },
+    { key: "contact", label: "Coordonnées", ok: !!(company?.phone || company?.address), action: "edit" },
+    { key: "verified", label: "Entreprise vérifiée", ok: !!company?.is_verified, action: "verify" },
+  ];
+  const completion = Math.round((trustItems.filter((i) => i.ok).length / trustItems.length) * 100);
+
+  const activities = buildActivities(myOffers, myProposals, myRequests);
 
   const openActivity = (a) => {
     if (a.type === "publication") navigate(`/company?tab=profile&highlight=${a.rawId}&kind=offer`);
+    else if (a.type === "request") navigate(`/company?tab=profile&highlight=${a.rawId}&kind=request`);
     else navigate(`/proposals/${a.rawId}`);
   };
+
+  /* Indicateurs : uniquement des données réelles */
+  const publishedCount = myOffers.filter((o) => o.status === "published").length;
+  const draftCount = myOffers.length - publishedCount;
+  const monthAgo = Date.now() - 30 * 86400000;
+  const offersThisMonth = myOffers.filter((o) => o.created_at && new Date(o.created_at).getTime() >= monthAgo).length;
+  const publishSpark = weeklyCounts([...myOffers, ...myRequests].map((x) => x.created_at), 8);
+  const adminCount = members.filter((m) => m.role === "owner" || m.role === "admin").length;
+  const internCount = employeesOfGroup(employees, "interns").length + employeesOfGroup(employees, "apprentices").length;
+  const cdiCount = employeesOfGroup(employees, "permanent").length;
+  const missionCount = activities.filter((a) => a.type === "mission").length;
+  const runningMissions = activities.filter((a) => a.type === "mission" && a.tone === "positive").length;
 
   const myPublications = [
     ...myOffers.map((o) => ({ ...o, _type: "offer" })),
@@ -1366,15 +1903,6 @@ function CompanyProfileContent() {
     })
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const infoItems = [
-    { label: "Secteur d'activité", value: company.industry, icon: Layers },
-    { label: "Taille de l'équipe", value: sizeLabel, icon: Users },
-    { label: "Pays / ville", value: location, icon: MapPin },
-    { label: "Téléphone professionnel", value: company.phone, icon: Phone },
-    { label: "Adresse", value: company.address, icon: Building2 },
-    { label: "Site internet", value: company.website, icon: Globe },
-  ];
-
   const renderPublication = (pub, onDeleted) =>
     pub._type === "offer" ? (
       <OfferFeedCard
@@ -1399,10 +1927,10 @@ function CompanyProfileContent() {
     );
 
   const chipBtn = (active) =>
-    `rounded-lg px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
+    `inline-flex items-center rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${
       active
-        ? "bg-[#0B2235] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B2235]"
-        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+        ? "bg-white text-[#0B3445] shadow-sm"
+        : "text-[#0B3445]/55 hover:text-[#0B3445]"
     }`;
 
   const groupModalTitle =
@@ -1412,106 +1940,72 @@ function CompanyProfileContent() {
 
   return (
     <AppShell>
-      <div className="ts-root min-h-screen bg-[#F3F6FC] px-3 py-4 transition-colors duration-300 dark:bg-transparent sm:px-5 lg:px-7">
-        <div className="mx-auto max-w-[1280px] space-y-5">
+      {/* Pleine largeur, sans fond propre : le dégradé Aqua d'AppShell reste visible */}
+      <div className="ts-root w-full bg-transparent">
+        <div key={currentTab} className="ts-pop">
+          {/* ======================= MON ENTREPRISE ======================= */}
+          {currentTab === "profile" && (
+            <div className="space-y-5">
+              <IdentityHero
+                company={company}
+                sizeLabel={sizeLabel}
+                location={location}
+                onEdit={() => setShowFormModal(true)}
+                onVerify={handleRequestVerification}
+              />
 
-          <div key={currentTab} className="ts-pop">
-            {/* ======================= MON ENTREPRISE ======================= */}
-            {currentTab === "profile" && (
-              <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+                {/* ---------------- Zone principale : l'activité ---------------- */}
                 <div className="min-w-0 space-y-5">
+                  <PublishComposer
+                    onPick={pickType}
+                    launching={launching}
+                    publishedCount={publishedCount}
+                    draftCount={draftCount}
+                    onSeeMine={() => scrollTo("my-posts")}
+                  />
 
-                  {/* Identité compacte */}
-                  <section className={`${card} flex flex-wrap items-center gap-4 p-4 sm:p-5`}>
-                    <Avatar path={company.logo_url || company.logo_path} name={company.name} size="lg" rounded="lg" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="truncate text-lg font-bold tracking-tight text-[#0B2235] dark:text-white">{company.name}</h1>
-                        {company.is_verified && <BadgeCheck size={16} className="text-[#16B8B1]" />}
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                        {company.industry && <span className="inline-flex items-center gap-1.5"><Layers size={12} className="text-[#16B8B1]" />{company.industry}</span>}
-                        {location && <span className="inline-flex items-center gap-1.5"><MapPin size={12} className="text-[#16B8B1]" />{location}</span>}
-                        <span className="inline-flex items-center gap-1.5"><Users size={12} className="text-[#16B8B1]" />{sizeLabel}</span>
-                      </div>
-                    </div>
-                    <button type="button" onClick={() => setShowFormModal(true)} className="ts-company-btn ts-company-secondary">
-                      <Edit size={13} /> Modifier
-                    </button>
-                  </section>
-
-                  {/* Publier */}
-                  <section className={`${card} overflow-hidden`}>
-                    <div className="p-4 sm:p-5">
-                      <button onClick={() => openCreate()} className="group flex h-12 w-full items-center justify-between rounded-full border border-slate-200 bg-slate-50 px-5 text-left text-[14px] font-medium text-slate-500 transition hover:border-[#16B8B1] hover:bg-white hover:shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
-                        <span>Quel recrutement souhaitez-vous publier ?</span>
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#16B8B1]/15 text-[#0F9691] transition group-hover:rotate-90 dark:text-[#16B8B1]"><Plus size={16} /></span>
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-4 dark:border-white/5 dark:bg-white/5">
-                      {OFFER_TYPE_OPTIONS.map((c) => (
-                        <button key={c.value} onClick={() => openCreate(c.value)} className="group flex items-center gap-2.5 bg-white px-4 py-3 text-left transition hover:bg-slate-50 dark:bg-[#131E47] dark:hover:bg-white/5">
-                          <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-white transition group-hover:-rotate-6 group-hover:scale-110 ${c.color}`}><c.icon size={16} /></span>
-                          <span>
-                            <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">{c.label}</span>
-                            <span className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">{c.hint}</span>
-                          </span>
-                        </button>
-                      ))}
+                  {/* Indicateurs : une seule surface, six mesures réelles */}
+                  <section aria-label="Indicateurs" className={`${card} overflow-hidden p-0`}>
+                    <div className="grid grid-cols-2 gap-px bg-[#0B3445]/[0.07] lg:grid-cols-3">
+                      <KpiCell icon={FileText} tone="navy" label="Offres publiées" value={myOffers.length}
+                        hint={offersThisMonth > 0 ? `+${offersThisMonth} ce mois-ci` : `${publishedCount} en ligne${draftCount > 0 ? ` · ${draftCount} brouillon${draftCount > 1 ? "s" : ""}` : ""}`}
+                        spark={publishSpark} onClick={() => { setMyFilter("offers"); scrollTo("my-posts"); }} />
+                      <KpiCell icon={ClipboardList} tone="violet" label="Demandes de ressources" value={myRequests.length}
+                        hint="Besoins publiés au réseau" onClick={() => { setMyFilter("requests"); scrollTo("my-posts"); }} />
+                      <KpiCell icon={Zap} tone="teal" label="Missions" value={missionCount}
+                        hint={missionCount > 0 ? `${runningMissions} en cours` : "Aucune mission pour l'instant"} onClick={() => scrollTo("activity-center")} />
+                      <KpiCell icon={Users} tone="blue" label="Membres" value={members.length}
+                        hint={`${adminCount} administrateur${adminCount > 1 ? "s" : ""}`} onClick={() => setShowAllMembers(true)} />
+                      <KpiCell icon={Layers} tone="amber" label="Équipe salariée" value={employees.length}
+                        hint={`${internCount} stagiaire${internCount > 1 ? "s" : ""}/alternant${internCount > 1 ? "s" : ""} · ${cdiCount} CDI`} onClick={() => setEmployeesGroup("all")} />
+                      <KpiCell icon={CheckCircle} tone="teal" label="Profil complété" value={completion} suffix="%"
+                        progress={completion} hint={`${trustItems.filter((i) => i.ok).length}/${trustItems.length} éléments`} onClick={() => setShowFormModal(true)} />
                     </div>
                   </section>
 
-                  {/* Accès rapides */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    <QuickStat value={myOffers.length} label="Offres publiées" onClick={() => document.getElementById("my-posts")?.scrollIntoView({ behavior: "smooth" })} />
-                    <QuickStat value={members.length} label="Membres" onClick={() => setShowAllMembers(true)} />
-                    <QuickStat value={employees.length} label="Équipe salariée" onClick={() => setEmployeesGroup("all")} />
-                    <QuickStat value={completion} suffix="%" label="Profil complété" onClick={() => setShowFormModal(true)} />
+                  <div id="activity-center" className="scroll-mt-28">
+                    <ActivityCenter
+                      activities={activities}
+                      loading={loadingHome}
+                      onOpen={openActivity}
+                      navigate={navigate}
+                      onPublish={() => openCreate()}
+                    />
                   </div>
-
-                  <CompanyActivityTracker activities={activities} onOpen={openActivity} />
 
                   <BorrowedSection items={borrowed} onOpen={setSelectedBorrowed} />
 
-                  <section className={`${card} p-5 sm:p-6`}>
-                    <div className="mb-4 flex items-start justify-between gap-3">
-                      <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">L'entreprise en bref</h3>
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Building size={17} /></span>
-                    </div>
-                    <p className="whitespace-pre-line text-[14px] font-medium leading-7 text-slate-600 dark:text-slate-300">
-                      {company.description || "Présentez ici votre entreprise, vos domaines d'expertise, vos valeurs et ce qui vous distingue. Une description claire aide les talents et les partenaires à mieux vous connaître."}
-                    </p>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                      {infoItems.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                          <div key={item.label} className="flex min-w-0 items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 dark:border-white/10 dark:bg-white/5">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm dark:bg-white/10 dark:text-[#16B8B1]">
-                              <Icon size={16} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium text-slate-400">{item.label}</p>
-                              {item.label === "Site internet" && item.value ? (
-                                <a href={item.value.startsWith("http") ? item.value : `https://${item.value}`} target="_blank" rel="noreferrer" className="mt-0.5 block break-all text-sm font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]">
-                                  {item.value}
-                                </a>
-                              ) : (
-                                <p className="mt-0.5 break-words text-sm font-semibold text-slate-700 dark:text-slate-200">{item.value || "À compléter"}</p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
+                  <section id="my-posts" className={`${card} scroll-mt-28 overflow-hidden`}>
+                    <div className="flex flex-col gap-3 border-b border-[#0B3445]/8 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                      <div className="flex items-center gap-3">
 
-                  <section id="my-posts" className={`${card} overflow-hidden`}>
-                    <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-                      <div>
-                        <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Mes publications</h3>
-                        <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">Gérez vos recrutements et demandes visibles par le réseau TalentShare.</p>
+                        <div>
+                          <h3 className="text-[15px] font-extrabold text-[#0B3445] dark:text-white">Mes publications</h3>
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#0B3445]/50">Gérez vos recrutements et demandes visibles par le réseau TalentShare.</p>
+                        </div>
                       </div>
-                      <div className="flex gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-white/5">
+                      <div className="flex gap-1 rounded-2xl bg-[#0B3445]/[0.06] p-1">
                         {[["all", "Tout"], ["offers", "Recrutement"], ["requests", "Demandes"]].map(([id, label]) => (
                           <button key={id} onClick={() => setMyFilter(id)} className={chipBtn(myFilter === id)}>{label}</button>
                         ))}
@@ -1522,12 +2016,9 @@ function CompanyProfileContent() {
                       {loadingHome ? (
                         <div className="flex justify-center py-12"><Loader2 className="animate-spin text-[#16B8B1]" size={25} /></div>
                       ) : myPublications.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-10 text-center dark:border-white/10 dark:bg-white/5">
-                          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white text-[#16B8B1] shadow-sm dark:bg-white/10"><FileText size={22} /></span>
-                          <h4 className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Votre première publication commence ici</h4>
-                          <p className="mx-auto mt-1 max-w-sm text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Publiez une offre pour présenter un besoin et entrer en contact avec des profils adaptés.</p>
-                          <button onClick={() => openCreate()} className="ts-company-btn ts-company-primary mt-4"><Plus size={14} /> Publier une offre</button>
-                        </div>
+                        <EmptyBox icon={FileText} title="Votre première publication commence ici" text="Publiez une offre pour présenter un besoin et entrer en contact avec des profils adaptés.">
+                          <button onClick={() => openCreate()} className="ts-company-btn ts-company-primary"><Plus size={14} /> Publier une offre</button>
+                        </EmptyBox>
                       ) : (
                         <div className="space-y-5">
                           {myPublications.map((pub) => renderPublication(pub, loadHome))}
@@ -1539,226 +2030,187 @@ function CompanyProfileContent() {
                   <TestimonialsSection companyId={company.id} />
                 </div>
 
-                <aside className="space-y-5">
-                  <section className={`${card} p-5`}>
-                    <div className="flex items-center gap-4">
-                      <ProgressRing value={completion} />
-                      <h3 className="text-[15px] font-bold leading-snug text-[#0B2235] dark:text-white">Un profil qui inspire confiance</h3>
-                    </div>
-                    <div className="mt-5 space-y-2">
-                      {completionItems.map(([label, done]) => (
-                        <div key={label} className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs ${done ? "bg-teal-50 dark:bg-[#16B8B1]/10" : "bg-slate-50 dark:bg-white/5"}`}>
-                          <span className={`flex h-5 w-5 items-center justify-center rounded-full ${done ? "bg-[#16B8B1] text-[#0B2235]" : "bg-slate-200 text-slate-400 dark:bg-white/10"}`}>
-                            {done ? <CheckCircle size={12} /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
-                          </span>
-                          <span className={done ? "font-medium text-slate-500 dark:text-slate-400" : "font-semibold text-slate-700 dark:text-slate-200"}>{label}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {!company.is_verified && (
-                      <button onClick={handleRequestVerification} className="ts-company-btn ts-company-secondary mt-5 w-full">
-                        <ShieldCheck size={14} /> Demander la vérification
-                      </button>
-                    )}
-                  </section>
+                {/* ---------------- Panneau latéral : l'entreprise ---------------- */}
+                <aside className="min-w-0 space-y-5 xl:sticky xl:top-[104px]">
+                  <TrustPanel
+                    items={trustItems}
+                    completion={completion}
+                    isVerified={!!company.is_verified}
+                    onEdit={() => setShowFormModal(true)}
+                    onVerify={handleRequestVerification}
+                  />
 
-                  <section className={`${card} p-5`}>
-                    <div className="mb-4 flex items-center justify-between">
-                      <h3 className="text-[15px] font-bold text-[#0B2235] dark:text-white">Collaborateurs</h3>
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Users size={17} /></span>
-                    </div>
+                  <CollaboratorsPanel
+                    members={members}
+                    employees={employees}
+                    borrowed={borrowed}
+                    onOpenMembers={() => setShowAllMembers(true)}
+                    onOpenGroup={setEmployeesGroup}
+                    onAddMember={() => setShowAddMember(true)}
+                    onAddEmployee={() => setShowAddEmployee(true)}
+                  />
 
-                    <button onClick={() => setShowAllMembers(true)} className="ts-lift mb-3 flex w-full items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-left dark:border-white/10 dark:bg-white/5">
-                      <span className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#0F9691] shadow-sm dark:bg-white/10 dark:text-[#16B8B1]"><Users size={16} /></span>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Membres de l'équipe</span>
-                      </span>
-                      <span className="text-lg font-bold text-[#0B2235] dark:text-white">{members.length}</span>
-                    </button>
-
-                    <div className="space-y-2">
-                      {CONTRACT_GROUPS.map((g) => {
-                        const Icon = g.icon;
-                        const count = employeesOfGroup(employees, g.id).length;
-                        return (
-                          <button key={g.id} onClick={() => setEmployeesGroup(g.id)} className="ts-lift flex w-full items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-3.5 text-left dark:border-white/10 dark:bg-white/5">
-                            <span className="flex items-center gap-3">
-                              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300"><Icon size={16} /></span>
-                              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{g.label}</span>
-                            </span>
-                            <span className="text-lg font-bold text-[#0B2235] dark:text-white">{count}</span>
-                          </button>
-                        );
-                      })}
-                      <button onClick={() => setEmployeesGroup("borrowed")} className="ts-lift flex w-full items-center justify-between rounded-xl border border-violet-100 bg-violet-50/60 p-3.5 text-left dark:border-violet-500/20 dark:bg-violet-500/10">
-                        <span className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-violet-600 dark:bg-violet-500/20"><Repeat size={16} /></span>
-                          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Talents empruntés</span>
-                        </span>
-                        <span className="text-lg font-bold text-[#0B2235] dark:text-white">{borrowed.length}</span>
-                      </button>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button onClick={() => setShowAddMember(true)} className="ts-company-btn ts-company-secondary flex-1"><Plus size={13} /> Membre</button>
-                      <button onClick={() => setShowAddEmployee(true)} className="ts-company-btn ts-company-secondary flex-1"><Plus size={13} /> Salarié</button>
-                    </div>
-                    <button onClick={() => setEmployeesGroup("all")} className="mt-3 flex w-full items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-[#0F9691] dark:border-white/10 dark:text-[#16B8B1]">
-                      Voir toute l'équipe <ArrowRight size={14} />
-                    </button>
-                  </section>
-
-                  <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B2235] to-[#163650] p-5 text-white shadow-md">
-                    <span className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[#16B8B1]/25 blur-2xl" />
-                    <h3 className="relative text-base font-bold">Développez votre réseau</h3>
-                    <p className="relative mt-2 text-xs font-medium leading-5 text-white/80">
+                  <section className="ts-rise relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#16B8B1] via-[#4F9BF0] to-[#8B7CF0] p-5 text-white shadow-[0_24px_44px_-24px_rgba(22,184,177,0.75)]">
+                    <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/25 blur-2xl" />
+                    <h3 className="relative text-base font-extrabold">Développez votre réseau</h3>
+                    <p className="relative mt-2 text-xs font-medium leading-5 text-white/90">
                       Découvrez les demandes de ressources et les offres publiées par les autres acteurs de TalentShare.
                     </p>
-                    <button onClick={() => goTab("home")} className="relative mt-4 inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2 text-xs font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95">
-                      Explorer l'actualité <ArrowRight size={14} />
+                    <button onClick={() => goTab("home")} className="group relative mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-[#0B6F6B] shadow-lg transition hover:-translate-y-px active:scale-95">
+                      Explorer l'actualité <ArrowRight size={14} className="transition group-hover:translate-x-1" />
                     </button>
                   </section>
 
-                 <Link to="/company/universities" className="ts-company-btn ts-company-primary w-full">
-  <GraduationCap size={14} /> Collaborations universitaires
-</Link>
-<Link to="/resource-offers/browse?tab=universities" className="ts-company-btn ts-company-secondary w-full">
-  <GraduationCap size={14} /> Ressources des universités
-</Link>
+                  <section className={`${card} p-4`}>
+                    <p className="mb-3 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#0F9691]"><GraduationCap size={13} /> Universités</p>
+                    <div className="grid gap-2">
+                      <Link to="/company/universities" className="ts-company-btn ts-company-primary w-full">
+                        <GraduationCap size={14} /> Collaborations universitaires
+                      </Link>
+                      <Link to="/resource-offers/browse?tab=universities" className="ts-company-btn ts-company-secondary w-full">
+                        <GraduationCap size={14} /> Ressources des universités
+                      </Link>
+                    </div>
+                  </section>
 
                   <CompanyUniversityRequests />
                   <SuggestedTalentsSection />
                 </aside>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* ============================ ACTUALITÉ ============================ */}
-            {currentTab === "home" && (
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <div className="min-w-0 space-y-5">
-                  <section className={`${card} sticky top-2 z-20 p-3 sm:p-4`}>
-                    <div className="flex flex-col gap-3">
-                      <label className="group relative block">
-                        <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#16B8B1]" />
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Rechercher une publication, une compétence, une entreprise…"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-11 pr-10 text-sm font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:ring-2 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:text-white dark:placeholder:text-slate-500"
-                        />
-                        {searchQuery && (
-                          <button type="button" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"><X size={14} /></button>
-                        )}
-                      </label>
+          {/* ============================ ACTUALITÉ ============================ */}
+          {currentTab === "home" && (
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <div className="min-w-0 space-y-5">
+                {/* Barre de recherche flottante (sous le header de l'application) */}
+                <section className={`${card} sticky top-[96px] z-20 p-3 sm:p-4`}>
+                  <div className="flex flex-col gap-3">
+                    <label className="group relative block">
+                      <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#0B3445]/40 transition group-focus-within:text-[#16B8B1]" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Rechercher une publication, une compétence, une entreprise…"
+                        className={`${inputCls} !rounded-2xl !py-3 !pl-11 !pr-10`}
+                      />
+                      {searchQuery && (
+                        <button type="button" onClick={() => setSearchQuery("")} aria-label="Effacer la recherche" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#0B3445]/40 hover:bg-[#0B3445]/10"><X size={14} /></button>
+                      )}
+                    </label>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-white/5">
-                          {[
-                            { id: "all", label: "Tout voir", count: feedOffers.length + feedRequests.length },
-                            { id: "offers", label: "Recrutement", count: feedOffers.length },
-                            { id: "requests", label: "Demandes", count: feedRequests.length },
-                          ].map((f) => (
-                            <button key={f.id} onClick={() => setNewsFilter(f.id)} className={chipBtn(newsFilter === f.id)}>
-                              {f.label}
-                              <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${newsFilter === f.id ? "bg-white/20 text-current" : "bg-slate-200 text-slate-500 dark:bg-white/10"}`}>{f.count}</span>
-                            </button>
-                          ))}
-                        </div>
-                        <div className="ml-auto flex items-center gap-3">
-                          <span className="hidden text-xs font-semibold text-slate-500 sm:inline-block dark:text-slate-400">
-                            {allPublications.length} résultat{allPublications.length > 1 ? "s" : ""}
-                          </span>
-                          <button onClick={loadActualite} disabled={loadingFeed} className="ts-company-btn ts-company-secondary" aria-label="Actualiser les publications">
-                            <RefreshCw size={14} className={loadingFeed ? "animate-spin" : ""} /><span className="hidden sm:inline">Actualiser</span>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-1 rounded-2xl bg-[#0B3445]/[0.06] p-1">
+                        {[
+                          { id: "all", label: "Tout voir", count: feedOffers.length + feedRequests.length },
+                          { id: "offers", label: "Recrutement", count: feedOffers.length },
+                          { id: "requests", label: "Demandes", count: feedRequests.length },
+                        ].map((f) => (
+                          <button key={f.id} onClick={() => setNewsFilter(f.id)} className={chipBtn(newsFilter === f.id)}>
+                            {f.label}
+                            <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${newsFilter === f.id ? "bg-[#16B8B1]/20 text-[#0B6F6B]" : "bg-[#0B3445]/10 text-[#0B3445]/50"}`}>{f.count}</span>
                           </button>
-                        </div>
+                        ))}
+                      </div>
+                      <div className="ml-auto flex items-center gap-3">
+                        <span className="hidden text-xs font-bold text-[#0B3445]/50 sm:inline-block">
+                          {allPublications.length} résultat{allPublications.length > 1 ? "s" : ""}
+                        </span>
+                        <button onClick={loadActualite} disabled={loadingFeed} className="ts-company-btn ts-company-secondary" aria-label="Actualiser les publications">
+                          <RefreshCw size={14} className={loadingFeed ? "animate-spin" : ""} /><span className="hidden sm:inline">Actualiser</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {loadingFeed && allPublications.length === 0 ? (
+                  <FeedSkeleton />
+                ) : allPublications.length === 0 ? (
+                  <div className={`${card} px-5 py-14 text-center`}>
+                    <EmptyBox icon={Search} tone="blue" title="Aucune publication trouvée" text="Essayez de modifier votre recherche ou actualisez le fil pour voir les dernières publications.">
+                      <button onClick={() => { setSearchQuery(""); setNewsFilter("all"); loadActualite(); }} className="ts-company-btn ts-company-primary"><RefreshCw size={14} /> Réinitialiser</button>
+                    </EmptyBox>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {allPublications.map((pub, i) => (
+                      <div key={`${pub._type}-${pub.id}`} className="ts-rise" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+                        {renderPublication(pub, loadActualite)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <aside className="hidden space-y-5 lg:block">
+                <div className="sticky top-[96px] space-y-5">
+                  <section className={`${card} overflow-hidden`}>
+                    <div className="relative h-16 overflow-hidden bg-gradient-to-br from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF]">
+                      <span aria-hidden="true" className="absolute -right-6 -top-10 h-28 w-28 rounded-full bg-white/60 blur-2xl" />
+                    </div>
+
+                    <div className="relative z-10 px-5 pb-5 text-center">
+                      <div className="ts-float mx-auto -mt-10 flex h-[80px] w-[80px] items-center justify-center overflow-hidden rounded-[22px] border-4 border-white bg-white shadow-[0_14px_24px_-12px_rgba(11,52,69,0.55)]">
+                        {company.logo_url || company.logo_path ? (
+                          <img
+                            src={buildImageUrl(company.logo_url || company.logo_path)}
+                            alt={company.name}
+                            className="h-full w-full object-contain p-2"
+                            onError={(e) => { e.currentTarget.style.display = "none"; }}
+                          />
+                        ) : (
+                          <span className="text-2xl font-extrabold text-[#0F9691]">{company.name?.charAt(0)?.toUpperCase()}</span>
+                        )}
+                      </div>
+
+                      <p className="mt-2 truncate text-base font-extrabold text-[#0B3445] dark:text-white">{company.name}</p>
+                      <p className="text-[11px] font-bold text-[#0F9691]">Entreprise</p>
+
+                      <div className="mt-4 grid grid-cols-3 divide-x divide-[#0B3445]/8 rounded-2xl bg-white/60 py-3 ring-1 ring-white">
+                        <MiniStat value={myOffers.length} label="Offres" />
+                        <MiniStat value={members.length} label="Membres" />
+                        <MiniStat value={employees.length} label="Salariés" />
                       </div>
                     </div>
                   </section>
 
-                  {loadingFeed && allPublications.length === 0 ? (
-                    <FeedSkeleton />
-                  ) : allPublications.length === 0 ? (
-                    <div className={`${card} border-dashed px-5 py-14 text-center`}>
-                      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-slate-50 text-slate-400 dark:bg-white/5"><Search size={23} /></span>
-                      <h4 className="mt-4 text-base font-bold text-[#0B2235] dark:text-white">Aucune publication trouvée</h4>
-                      <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">Essayez de modifier votre recherche ou actualisez le fil pour voir les dernières publications.</p>
-                      <button onClick={() => { setSearchQuery(""); setNewsFilter("all"); loadActualite(); }} className="ts-company-btn ts-company-primary mt-5"><RefreshCw size={14} /> Réinitialiser</button>
-                    </div>
-                  ) : (
-                    <div className="space-y-5">
-                      {allPublications.map((pub, i) => (
-                        <div key={`${pub._type}-${pub.id}`} className="ts-rise" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
-                          {renderPublication(pub, loadActualite)}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <aside className="hidden space-y-5 lg:block">
-                  <div className="sticky top-2 space-y-5">
-                    <section className={`${card} overflow-hidden`}>
-                      <div className="h-16 bg-gradient-to-br from-[#0B2235] to-[#163650]" />
-
-                      <div className="px-5 pb-5 text-center">
-                        <div className="mx-auto -mt-10 flex h-[80px] w-[80px] items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm dark:border-[#131E47]">
-                          {company.logo_url || company.logo_path ? (
-                            <img
-                              src={buildImageUrl(company.logo_url || company.logo_path)}
-                              alt={company.name}
-                              className="h-full w-full object-contain p-2"
-                              onError={(e) => { e.currentTarget.style.display = "none"; }}
-                            />
-                          ) : (
-                            <span className="text-2xl font-bold text-[#0F9691]">{company.name?.charAt(0)?.toUpperCase()}</span>
-                          )}
-                        </div>
-
-                        <p className="mt-2 truncate text-base font-bold text-[#0B2235] dark:text-white">{company.name}</p>
-                        <p className="text-[11px] font-semibold text-[#0F9691] dark:text-[#16B8B1]">Entreprise</p>
-
-                        <div className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-3 dark:divide-white/10 dark:bg-white/5">
-                          <MiniStat value={myOffers.length} label="Offres" />
-                          <MiniStat value={members.length} label="Membres" />
-                          <MiniStat value={employees.length} label="Salariés" />
-                        </div>
-                      </div>
-                    </section>
-
-                    <section className={`${card} p-4`}>
-                      <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#0B2235] dark:text-white"><Flame size={15} className="text-amber-500" /> Activité récente</h3>
-                      {activities.slice(0, 4).length === 0 ? (
-                        <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">Rien pour l'instant.</p>
-                      ) : (
-                        <ul className="space-y-1">
-                          {activities.slice(0, 4).map((a) => (
+                  <section className={`${card} p-4`}>
+                    <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-[#0B3445] dark:text-white"><Flame size={15} className="text-amber-500" /> Activité récente</h3>
+                    {activities.slice(0, 4).length === 0 ? (
+                      <p className="py-4 text-center text-xs text-[#0B3445]/50">Rien pour l'instant.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {activities.slice(0, 4).map((a) => {
+                          const meta = ACT_META[a.type];
+                          return (
                             <li key={a.id}>
-                              <button onClick={() => openActivity(a)} className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]">
-                                  {a.type === "mission" ? <Zap size={14} /> : <FileText size={14} />}
+                              <button onClick={() => openActivity(a)} className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:translate-x-0.5 hover:bg-white/70">
+                                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm ${TILE[meta.tone]}`}>
+                                  <meta.icon size={14} />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-xs font-semibold text-slate-700 group-hover:text-[#0F9691] dark:text-slate-200 dark:group-hover:text-[#16B8B1]">{a.title}</span>
-                                  <span className="block text-[10px] font-medium text-slate-400">{a.status} · {timeAgo(a.date)}</span>
+                                  <span className="block truncate text-xs font-bold text-[#0B3445] group-hover:text-[#0F9691] dark:text-slate-200">{a.title}</span>
+                                  <span className="block text-[10px] font-semibold text-[#0B3445]/45">{a.status} · {timeAgo(a.date)}</span>
                                 </span>
                               </button>
                             </li>
-                          ))}
-                        </ul>
-                      )}
-                      <button onClick={() => goTab("profile")} className="mt-2 w-full rounded-xl py-2 text-xs font-semibold text-[#0F9691] transition hover:bg-[#16B8B1]/10 dark:text-[#16B8B1]">Tout voir</button>
-                    </section>
-                  </div>
-                </aside>
-              </div>
-            )}
-          </div>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    <button onClick={() => goTab("profile")} className="mt-2 w-full rounded-xl py-2 text-xs font-extrabold text-[#0F9691] transition hover:bg-[#16B8B1]/10">Tout voir</button>
+                  </section>
+                </div>
+              </aside>
+            </div>
+          )}
         </div>
       </div>
 
-      <button onClick={() => openCreate()} aria-label="Publier une offre" className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B2235] shadow-lg transition hover:rotate-90 hover:scale-110 active:scale-95 lg:hidden">
+      <button onClick={() => openCreate()} aria-label="Publier une offre" className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_14px_26px_-10px_rgba(22,184,177,0.85)] transition hover:scale-105 hover:rotate-90 active:scale-95 md:hidden">
         <Plus size={26} />
       </button>
 
@@ -1795,23 +2247,18 @@ function CompanyProfileContent() {
       {showFormModal && (
         <CompanyFormModal
           company={company} onClose={() => setShowFormModal(false)}
-          onSuccess={() => { setShowFormModal(false); showToast("Entreprise mise à jour", "success"); loadCompany(); }}
+          onSuccess={() => { setShowFormModal(false); showToast("Entreprise mise à jour", "success"); loadCompany({ silent: true }); }}
         />
       )}
-      {showAddMember && <AddMemberModal companyId={company.id} onClose={() => setShowAddMember(false)} onSuccess={() => { setShowAddMember(false); loadCompany(); }} />}
+      {showAddMember && <AddMemberModal companyId={company.id} onClose={() => setShowAddMember(false)} onSuccess={() => { setShowAddMember(false); loadCompany({ silent: true }); }} />}
       {showAddEmployee && (
         <AddEmployeeModal
           companyId={company.id}
           onClose={() => setShowAddEmployee(false)}
           onSuccess={() => {
             setShowAddEmployee(false);
-            loadCompany();
-            setShowEmployeeSuccess(true);
-
-            // Ferme l'écran de succès après 3 secondes
-            setTimeout(() => {
-              setShowEmployeeSuccess(false);
-            }, 3000);
+            loadCompany({ silent: true });
+            showToast("Salarié ajouté à votre équipe.", "success");
           }}
         />
       )}
@@ -1820,7 +2267,7 @@ function CompanyProfileContent() {
       {selectedMember && (
         <MemberDetailModal
           member={selectedMember} companyId={company.id} onClose={() => setSelectedMember(null)} companyLogo={company.logo_url || company.logo_path}
-          onPhotoUpdated={() => { setSelectedMember(null); loadCompany(); }}
+          onPhotoUpdated={() => { setSelectedMember(null); loadCompany({ silent: true }); }}
         />
       )}
       {showCreateOffer && (
@@ -1830,38 +2277,11 @@ function CompanyProfileContent() {
           onClose={() => setShowCreateOffer(false)}
           onSuccess={() => {
             setShowCreateOffer(false);
-            setOfferSuccess(true);
-
-            setTimeout(() => {
-              setOfferSuccess(false);
-              navigate("/my-publications");
-            }, 2500);
+            showToast("Offre publiée : elle est visible par tous les talents du réseau.", "success");
+            loadHome();
+            clearTimeout(redirectTimer.current);
+            redirectTimer.current = setTimeout(() => navigate("/my-publications"), 1600);
           }}
-        />
-      )}
-
-      {showCreationSuccess && (
-        <SuccessOverlay
-          title="Entreprise créée"
-          text={`Votre entreprise ${company?.name || ""} a été créée avec succès. Votre espace professionnel est maintenant prêt.`}
-          actionLabel="Accéder à mon espace"
-          onClose={() => setShowCreationSuccess(false)}
-        />
-      )}
-
-      {showEmployeeSuccess && (
-        <SuccessOverlay
-          title="Salarié ajouté"
-          text="Le collaborateur a bien été ajouté à votre équipe. Vous pouvez maintenant lui proposer des missions ou gérer son profil."
-          busyLabel="Mise à jour de votre équipe…"
-        />
-      )}
-
-      {offerSuccess && (
-        <SuccessOverlay
-          title="Offre publiée"
-          text="Votre offre a bien été publiée. Elle est maintenant visible par tous les talents du réseau."
-          busyLabel="Redirection vers votre espace…"
         />
       )}
 
@@ -1990,11 +2410,11 @@ function useEngagement({ basePath, item, shareUrl }) {
 }
 
 function EngagementBar({ eng, currentUser, children }) {
-  const btn = "flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:bg-slate-50 active:scale-95 dark:text-slate-400 dark:hover:bg-white/5";
+  const btn = "flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-bold text-[#0B3445]/55 transition hover:bg-white/80 active:scale-95 dark:text-slate-400 dark:hover:bg-white/5";
   return (
     <>
       {eng.likesCount > 0 && (
-        <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-400">
+        <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#0B3445]/45">
           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-400 text-white">
             <Heart size={9} fill="currentColor" />
           </span>
@@ -2002,7 +2422,7 @@ function EngagementBar({ eng, currentUser, children }) {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-2 dark:border-white/5">
+      <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-[#0B3445]/8 pt-2 dark:border-white/5">
         <button
           onClick={eng.handleLike}
           disabled={eng.liking}
@@ -2011,7 +2431,7 @@ function EngagementBar({ eng, currentUser, children }) {
           <Heart size={16} fill={eng.liked ? "currentColor" : "none"} className={eng.liked ? "ts-pop" : ""} />
           J'aime
         </button>
-        <button onClick={eng.toggleComments} className={`${btn} ${eng.showComments ? "bg-slate-100 dark:bg-white/5" : ""}`}>
+        <button onClick={eng.toggleComments} className={`${btn} ${eng.showComments ? "bg-white/70 dark:bg-white/5" : ""}`}>
           <MessageCircle size={16} />
           {eng.commentsCount > 0 ? eng.commentsCount : "Commenter"}
         </button>
@@ -2022,7 +2442,7 @@ function EngagementBar({ eng, currentUser, children }) {
       </div>
 
       {eng.showComments && (
-        <div className="ts-pop mt-3 space-y-3 rounded-xl bg-slate-50/70 p-4 dark:bg-white/5">
+        <div className="ts-pop mt-3 space-y-3 rounded-2xl bg-[#EAF8FF]/60 p-4 dark:bg-white/5">
           <form onSubmit={eng.submitComment} className="flex items-center gap-2">
             <Avatar path={currentUser?.avatar_path} name={currentUser?.name || "?"} size="xs" />
             <input
@@ -2030,12 +2450,13 @@ function EngagementBar({ eng, currentUser, children }) {
               value={eng.commentText}
               onChange={(e) => eng.setCommentText(e.target.value)}
               placeholder="Écrivez un commentaire..."
-              className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#16B8B1] focus:ring-2 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:text-white"
+              className="flex-1 rounded-full border border-[#0B3445]/10 bg-white px-4 py-2 text-xs font-medium text-[#0B3445] outline-none transition placeholder:text-[#0B3445]/40 focus:border-[#16B8B1] focus:ring-2 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:text-white"
             />
             <button
               type="submit"
               disabled={eng.postingComment || !eng.commentText.trim()}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B2235] transition hover:scale-110 disabled:opacity-40"
+              aria-label="Envoyer le commentaire"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] transition hover:scale-110 disabled:opacity-40"
             >
               {eng.postingComment ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
             </button>
@@ -2045,15 +2466,15 @@ function EngagementBar({ eng, currentUser, children }) {
             {eng.loadingComments ? (
               <div className="flex justify-center py-3"><Loader2 size={16} className="animate-spin text-[#16B8B1]" /></div>
             ) : eng.comments.length === 0 ? (
-              <p className="py-2 text-center text-xs font-medium text-slate-400">Aucun commentaire pour le moment</p>
+              <p className="py-2 text-center text-xs font-semibold text-[#0B3445]/40">Aucun commentaire pour le moment</p>
             ) : (
               eng.comments.map((c) => (
                 <div key={c.id} className="flex gap-2">
                   <Avatar path={c.user?.avatar_path} name={c.user?.name || "?"} size="xs" />
-                  <div className="flex-1 rounded-xl rounded-tl-md bg-white px-3.5 py-2 shadow-sm ring-1 ring-slate-100 dark:bg-[#0A1230] dark:ring-white/5">
-                    <p className="text-xs font-semibold text-[#0B2235] dark:text-white">{c.user?.name || "Utilisateur"}</p>
-                    <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">{c.content}</p>
-                    <p className="mt-1 text-[10px] font-medium text-slate-400">{timeAgo(c.created_at)}</p>
+                  <div className="flex-1 rounded-xl rounded-tl-md bg-white px-3.5 py-2 shadow-sm ring-1 ring-white dark:bg-[#0A1230] dark:ring-white/5">
+                    <p className="text-xs font-extrabold text-[#0B3445] dark:text-white">{c.user?.name || "Utilisateur"}</p>
+                    <p className="mt-0.5 text-xs font-medium text-[#0B3445]/70 dark:text-slate-300">{c.content}</p>
+                    <p className="mt-1 text-[10px] font-semibold text-[#0B3445]/40">{timeAgo(c.created_at)}</p>
                   </div>
                 </div>
               ))
@@ -2085,11 +2506,11 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
   const hasBudget = request.budget_min && request.budget_max;
   const hasSkills = request.skills?.length > 0;
 
-  const badge = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold";
+  const badge = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold";
 
   return (
-    <article id={`request-${request.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-16px_rgba(11,34,53,0.25)]`}>
-      <span className="absolute inset-y-0 left-0 w-1 bg-[#16B8B1]" />
+    <article id={`request-${request.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_26px_44px_-24px_rgba(11,52,69,0.4)]`}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#CFC6FF] to-[#8B7CF0]" />
 
       <div className="p-5 pl-6">
         <div className="flex items-start gap-3">
@@ -2104,14 +2525,14 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
           )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">
+              <p className="truncate text-sm font-extrabold text-[#0B3445] dark:text-white">
                 {isTalent ? author?.name || "Talent" : company?.name || "Entreprise"}
               </p>
-              <span className={`${badge} border-teal-100 bg-teal-50 text-teal-700 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]`}>Demande</span>
-              {isUrgent && <span className={`${badge} border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400`}><Zap size={9} /> Urgent</span>}
-              {isOwner && <span className={`${badge} border-slate-200 bg-slate-100 text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300`}>Ma publication</span>}
+              <span className={`${badge} border-[#8B7CF0]/25 bg-[#8B7CF0]/12 text-[#5B49C9]`}>Demande</span>
+              {isUrgent && <span className={`${badge} border-rose-200 bg-rose-50 text-rose-600`}><Zap size={9} /> Urgent</span>}
+              {isOwner && <span className={`${badge} border-[#0B3445]/10 bg-[#0B3445]/[0.06] text-[#0B3445]/65`}>Ma publication</span>}
             </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0B3445]/40">
               <Clock size={11} /> {timeAgo(request.created_at)}
               {request.city && (<><span>·</span><MapPin size={11} /> {request.city}</>)}
             </p>
@@ -2119,10 +2540,10 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
         </div>
 
         <div className="mt-4">
-          <h3 className="text-lg font-bold leading-snug text-[#0B2235] transition group-hover:text-[#0F9691] dark:text-white">{request.title}</h3>
+          <h3 className="text-lg font-extrabold leading-snug text-[#0B3445] transition group-hover:text-[#0F9691] dark:text-white">{request.title}</h3>
           {request.description && (
             <div className="mt-1.5">
-              <p className={`text-[14px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-3"}`}>
+              <p className={`text-[14px] font-medium leading-relaxed text-[#0B3445]/70 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-3"}`}>
                 {request.description}
               </p>
 
@@ -2132,7 +2553,7 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
                   e.stopPropagation();
                   setIsExpanded(!isExpanded);
                 }}
-                className="mt-1 text-sm font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]"
+                className="mt-1 text-sm font-bold text-[#0F9691] hover:underline"
               >
                 {isExpanded ? "Voir moins" : "Voir plus"}
               </button>
@@ -2140,44 +2561,44 @@ function RequestFeedCard({ request, currentUser, onPropose }) {
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold">
           {hasBudget && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 font-bold text-[#0B3445]/70 ring-1 ring-white">
               <Euro size={11} /> {request.budget_min}–{request.budget_max} €/j
             </span>
           )}
           {request.start_at && request.end_at && (
-            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5 text-[#0B3445]/55">
               <Calendar size={11} />
               {new Date(request.start_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
               {" – "}
               {new Date(request.end_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
             </span>
           )}
-          {request.workload_percent && <span className="text-slate-500 dark:text-slate-400">{request.workload_percent}%</span>}
+          {request.workload_percent && <span className="text-[#0B3445]/55">{request.workload_percent}%</span>}
         </div>
 
         {hasSkills && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {request.skills.slice(0, 5).map((s) => (
-              <span key={s.id} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-[#16B8B1]/40 hover:bg-teal-50 hover:text-teal-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+              <span key={s.id} className="rounded-lg bg-white/75 px-2.5 py-1 text-[11px] font-bold text-[#0B3445]/65 ring-1 ring-white transition hover:bg-[#16B8B1]/12 hover:text-[#0B6F6B]">
                 {s.name}
               </span>
             ))}
-            {request.skills.length > 5 && <span className="self-center text-xs font-medium text-slate-400">+{request.skills.length - 5}</span>}
+            {request.skills.length > 5 && <span className="self-center text-xs font-semibold text-[#0B3445]/40">+{request.skills.length - 5}</span>}
           </div>
         )}
 
         <EngagementBar eng={eng} currentUser={currentUser}>
           {!isOwner && (currentUser?.role === "employee" || currentUser?.role === "student") && (
-            <Link to={`/resource-requests/${request.id}`} className="inline-flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:bg-white/10 dark:text-white">
+            <Link to={`/resource-requests/${request.id}`} className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2.5 text-[13px] font-bold text-[#0B3445]/70 ring-1 ring-white transition hover:bg-white dark:bg-white/10 dark:text-white">
               Proposer
             </Link>
           )}
           {!isOwner && currentUser?.role === "company" && (
             <button
               onClick={() => onPropose?.(request)}
-              className="group inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95"
+              className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-4 py-2.5 text-[13px] font-extrabold text-[#06303A] shadow-[0_10px_20px_-10px_rgba(22,184,177,0.85)] transition hover:-translate-y-px active:scale-95"
             >
               <UserPlus size={15} /> Proposer un salarié
             </button>
@@ -2221,32 +2642,32 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
   };
 
   return (
-    <article id={`offer-${offer.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-16px_rgba(11,34,53,0.25)]`}>
-      <span className="absolute inset-y-0 left-0 w-1 bg-[#3478E8]" />
+    <article id={`offer-${offer.id}`} className={`${card} group relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_26px_44px_-24px_rgba(11,52,69,0.4)]`}>
+      <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#9CCBFF] to-[#4F9BF0]" />
 
       <div className="p-5 pl-6">
         <div className="flex items-start gap-3">
           <Avatar path={company?.logo_url || company?.logo_path} name={company?.name || "Entreprise"} size="md" rounded="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-semibold text-[#0B2235] dark:text-white">{company?.name || "Entreprise"}</p>
+              <p className="truncate text-sm font-extrabold text-[#0B3445] dark:text-white">{company?.name || "Entreprise"}</p>
               {company?.is_verified && <BadgeCheck size={14} className="text-[#16B8B1]" />}
-              <span className="inline-flex items-center gap-1 rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#3478E8] dark:border-[#3478E8]/20 dark:bg-[#3478E8]/10 dark:text-blue-300">Recrutement</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#4F9BF0]/25 bg-[#4F9BF0]/12 px-2 py-0.5 text-[10px] font-bold text-[#1F5FB0]">Recrutement</span>
               {isMyOffer && (
-                <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">Ma publication</span>
+                <span className="rounded-full border border-[#0B3445]/10 bg-[#0B3445]/[0.06] px-2 py-0.5 text-[10px] font-bold text-[#0B3445]/65">Ma publication</span>
               )}
             </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0B3445]/40">
               <Clock size={11} /> {timeAgo(offer.created_at)}
               {offer.city && (<><span>·</span><MapPin size={11} /> {offer.city}</>)}
               {offer.remote && (
-                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">Télétravail</span>
+                <span className="rounded-full bg-[#16B8B1]/12 px-2 py-0.5 text-[10px] font-bold text-[#0B6F6B]">Télétravail</span>
               )}
             </p>
           </div>
 
           {isMyOffer && (
-            <button onClick={handleDelete} disabled={deleting} aria-label="Supprimer l'offre" className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-500">
+            <button onClick={handleDelete} disabled={deleting} aria-label="Supprimer l'offre" className="rounded-lg p-2 text-[#0B3445]/40 transition hover:bg-rose-50 hover:text-rose-500">
               {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
             </button>
           )}
@@ -2254,19 +2675,19 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
 
         <div className="mt-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            <span className="inline-block rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#0B3445]/70 ring-1 ring-white">
               {typeLabel}
             </span>
             {durationLabel && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-[11px] font-semibold text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/12 px-3 py-1 text-[11px] font-bold text-[#0B6F6B]">
                 <Clock size={11} /> {durationLabel}
               </span>
             )}
           </div>
-          <h3 className="mt-2 text-lg font-bold text-[#0B2235] transition group-hover:text-[#0F9691] dark:text-white">{offer.title}</h3>
+          <h3 className="mt-2 text-lg font-extrabold text-[#0B3445] transition group-hover:text-[#0F9691] dark:text-white">{offer.title}</h3>
           {offer.description && (
             <div className="mt-1.5">
-              <p className={`text-[14px] font-medium leading-relaxed text-slate-600 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-4"}`}>
+              <p className={`text-[14px] font-medium leading-relaxed text-[#0B3445]/70 dark:text-slate-300 ${isExpanded ? "" : "line-clamp-4"}`}>
                 {offer.description}
               </p>
 
@@ -2277,7 +2698,7 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
                     e.stopPropagation();
                     setIsExpanded(!isExpanded);
                   }}
-                  className="mt-1 text-sm font-semibold text-[#0F9691] hover:underline dark:text-[#16B8B1]"
+                  className="mt-1 text-sm font-bold text-[#0F9691] hover:underline"
                 >
                   {isExpanded ? "Voir moins" : "Voir plus"}
                 </button>
@@ -2288,7 +2709,7 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
 
         <EngagementBar eng={eng} currentUser={currentUser}>
           {!isMyOffer && (currentUser?.role === "employee" || currentUser?.role === "student") && (
-            <button onClick={() => onApply?.(offer)} className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95">
+            <button onClick={() => onApply?.(offer)} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-4 py-2.5 text-[13px] font-extrabold text-[#06303A] shadow-[0_10px_20px_-10px_rgba(22,184,177,0.85)] transition hover:-translate-y-px active:scale-95">
               Postuler
             </button>
           )}
@@ -2298,7 +2719,7 @@ function OfferFeedCard({ offer, currentCompanyId, currentUser, onDeleted, onAppl
                 const ownerId = offer.company?.owner_user_id;
                 if (ownerId) navigate(`/messages?to=${ownerId}`);
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
+              className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2.5 text-[13px] font-bold text-[#0B3445]/70 ring-1 ring-white transition hover:bg-white dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
             >
               <MessageCircle size={15} /> Contacter
             </button>
@@ -2379,11 +2800,11 @@ function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
       <form id="recruiter-proposal-form" onSubmit={submit} className="flex h-full flex-col space-y-5">
         <ErrorBox>{error}</ErrorBox>
 
-        <div className="shrink-0 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-white/5">
-          <p className="text-sm font-semibold text-[#0B2235] dark:text-white">{request.title}</p>
-          <p className="mt-1 line-clamp-2 text-xs font-medium text-slate-600 dark:text-slate-400">{request.description}</p>
+        <div className="shrink-0 rounded-2xl border border-[#0B3445]/8 bg-[#EAF8FF]/50 p-4 dark:border-white/10 dark:bg-white/5">
+          <p className="text-sm font-extrabold text-[#0B3445] dark:text-white">{request.title}</p>
+          <p className="mt-1 line-clamp-2 text-xs font-medium text-[#0B3445]/60 dark:text-slate-400">{request.description}</p>
           {request.start_at && request.end_at && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-[#16B8B1]">
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#0B6F6B] dark:text-[#16B8B1]">
               <Calendar size={12} />
               Du {new Date(request.start_at).toLocaleDateString("fr-FR")} au {new Date(request.end_at).toLocaleDateString("fr-FR")}
             </p>
@@ -2394,11 +2815,11 @@ function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
 
           <Field icon={Users} label="Quel salarié souhaitez-vous proposer ? *">
             {loadingEmployees ? (
-              <div className="flex items-center gap-2 px-3 py-2 text-sm text-slate-500">
+              <div className="flex items-center gap-2 px-3 py-2 text-sm text-[#0B3445]/50">
                 <Loader2 size={14} className="animate-spin" /> Chargement de vos salariés...
               </div>
             ) : employees.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500 dark:border-white/10 dark:bg-white/5">
+              <div className="rounded-xl border border-[#0B3445]/10 bg-[#EAF8FF]/50 px-3 py-2 text-sm text-[#0B3445]/55 dark:border-white/10 dark:bg-white/5">
                 Vous n'avez pas encore de salarié enregistré.
               </div>
             ) : (
@@ -2444,7 +2865,7 @@ function RecruiterProposalModal({ request, company, onClose, onSuccess }) {
               placeholder="Expliquez pourquoi ce talent correspond parfaitement à la demande..."
               className={inputCls}
             />
-            <p className={`mt-1 text-xs ${message.length < 20 ? "text-amber-500" : "text-slate-400"}`}>
+            <p className={`mt-1 text-xs ${message.length < 20 ? "text-amber-500" : "text-[#0B3445]/45"}`}>
               {message.length} / 20 caractères minimum
             </p>
           </Field>
@@ -2510,30 +2931,30 @@ function EmployeeDetailModal({ employee, onClose }) {
       <div className="flex flex-col items-center text-center">
         <Avatar path={avatar} name={name} size="xl" />
 
-        <h3 className="mt-3 text-base font-bold text-[#0B2235] dark:text-white">{name}</h3>
+        <h3 className="mt-3 text-base font-extrabold text-[#0B3445] dark:text-white">{name}</h3>
 
         {position && (
-          <p className="mt-1 text-sm font-semibold text-teal-600 dark:text-[#16B8B1]">{position}</p>
+          <p className="mt-1 text-sm font-bold text-[#0F9691]">{position}</p>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+          <span className="inline-flex items-center rounded-full bg-[#0B3445]/[0.06] px-3 py-1 text-xs font-bold text-[#0B3445]/65">
             {employee.is_borrowed ? "Salarié temporaire" : contract?.short || "Salarié"}
           </span>
           {isTrialEmployee && (
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-600 dark:bg-violet-500/10 dark:text-violet-400">Période d'essai</span>
+            <span className="inline-flex items-center rounded-full bg-[#8B7CF0]/12 px-3 py-1 text-xs font-bold text-[#5B49C9]">Période d'essai</span>
           )}
           {hasEnded && (
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">Contrat terminé</span>
+            <span className="inline-flex items-center rounded-full bg-[#0B3445]/[0.06] px-3 py-1 text-xs font-bold text-[#0B3445]/50">Contrat terminé</span>
           )}
           {employee.has_account ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]"><CheckCircle size={12} /> Compte actif</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/12 px-3 py-1 text-xs font-bold text-[#0B6F6B]"><CheckCircle size={12} /> Compte actif</span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400"><AlertCircle size={12} /> Sans compte</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#0B3445]/[0.06] px-3 py-1 text-xs font-bold text-[#0B3445]/50"><AlertCircle size={12} /> Sans compte</span>
           )}
 
           {employee.on_loan_to && (
-            <span className="inline-flex items-center rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+            <span className="inline-flex items-center rounded-full bg-[#8B7CF0]/12 px-3 py-1 text-xs font-bold text-[#5B49C9]">
               Prêté à {employee.on_loan_to}
             </span>
           )}
@@ -2541,9 +2962,9 @@ function EmployeeDetailModal({ employee, onClose }) {
       </div>
 
       {bio && (
-        <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
-          <p className="text-xs font-medium text-slate-400">À propos</p>
-          <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{bio}</p>
+        <div className="mt-5 rounded-2xl border border-[#0B3445]/8 bg-[#EAF8FF]/50 p-3.5 dark:border-white/10 dark:bg-white/5">
+          <p className="text-xs font-semibold text-[#0B3445]/45">À propos</p>
+          <p className="mt-1 text-sm leading-relaxed text-[#0B3445]/70 dark:text-slate-300">{bio}</p>
         </div>
       )}
 
@@ -2610,20 +3031,20 @@ function MemberDetailModal({ member, companyId, companyLogo, onClose, onPhotoUpd
       <div className="flex flex-col items-center text-center">
         <div className="group relative cursor-pointer" onClick={() => photoInputRef.current?.click()}>
           <Avatar path={avatar} name={name} size="xl" />
-          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0B2235]/55 opacity-0 transition group-hover:opacity-100">
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0B3445]/55 opacity-0 transition group-hover:opacity-100">
             {uploading ? <Loader2 size={20} className="animate-spin text-white" /> : <Camera size={20} className="text-white" />}
           </div>
           <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
         </div>
-        <h3 className="mt-3 text-base font-bold text-[#0B2235] dark:text-white">{name}</h3>
-        {headline && <p className="mt-1 text-xs text-slate-500">{headline}</p>}
-        <span className={`mt-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${role === "owner" || role === "admin" ? "bg-teal-50 text-teal-700 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]" : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"}`}>
+        <h3 className="mt-3 text-base font-extrabold text-[#0B3445] dark:text-white">{name}</h3>
+        {headline && <p className="mt-1 text-xs text-[#0B3445]/55">{headline}</p>}
+        <span className={`mt-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${role === "owner" || role === "admin" ? "bg-[#16B8B1]/12 text-[#0B6F6B]" : "bg-[#0B3445]/[0.06] text-[#0B3445]/55"}`}>
           {role}
         </span>
       </div>
 
       {email && <div className="mt-5"><DetailRow icon={Mail} label="Email" value={email} /></div>}
-      <p className="mt-4 text-center text-xs text-slate-400">Cliquez sur la photo pour la modifier</p>
+      <p className="mt-4 text-center text-xs text-[#0B3445]/40">Cliquez sur la photo pour la modifier</p>
     </ModalShell>
   );
 }
@@ -2647,29 +3068,29 @@ function AllPeopleModal({ title, subtitle, icon, people, type, onClose, onAdd, o
       size="max-w-4xl"
       footer={
         <>
-          <p className="mr-auto text-xs font-medium text-slate-500">{filtered.length} sur {people.length}</p>
+          <p className="mr-auto text-xs font-semibold text-[#0B3445]/50">{filtered.length} sur {people.length}</p>
           <ModalFooter onClose={onClose} cancelLabel="Fermer" />
-          <button onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-[#16B8B1] px-5 py-2 text-xs font-bold text-[#0B2235] transition hover:bg-[#1ACBC3] active:scale-95">
+          <button onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] px-5 py-2 text-xs font-extrabold text-[#06303A] shadow-[0_10px_20px_-10px_rgba(22,184,177,0.85)] transition hover:-translate-y-px active:scale-95">
             <Plus size={15} /> Ajouter
           </button>
         </>
       }
     >
-      <div className="mb-5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 transition focus-within:border-[#16B8B1] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230] dark:focus-within:bg-[#0A1230]">
-        <Search size={15} className="shrink-0 text-slate-400" />
+      <div className="mb-5 flex items-center gap-2 rounded-2xl border border-[#0B3445]/10 bg-white/80 px-3.5 py-2.5 transition focus-within:border-[#16B8B1] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-[#0A1230]">
+        <Search size={15} className="shrink-0 text-[#0B3445]/40" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher par nom ou email..."
-          className="w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-white"
+          className="w-full !border-0 !bg-transparent !p-0 !shadow-none text-sm font-medium text-[#0B3445] placeholder:text-[#0B3445]/40 focus:!outline-none focus:!ring-0 dark:text-white"
         />
       </div>
 
       {filtered.length === 0 ? (
         <div className="py-12 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 text-slate-400 dark:bg-white/5"><Search size={20} /></span>
-          <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">Aucun résultat</p>
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF8FF] text-[#0B3445]/40"><Search size={20} /></span>
+          <p className="mt-3 text-sm font-bold text-[#0B3445]/60">Aucun résultat</p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -2705,13 +3126,13 @@ function AllPeopleModal({ title, subtitle, icon, people, type, onClose, onAdd, o
               <div
                 key={p.id}
                 onClick={() => onClick?.(p)}
-                className={`group relative rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition dark:border-white/10 dark:bg-white/5 ${onClick ? "cursor-pointer hover:-translate-y-0.5 hover:border-[#16B8B1]/40 hover:bg-white hover:shadow-sm dark:hover:bg-white/10" : ""}`}
+                className={`group relative rounded-[22px] border border-[#0B3445]/8 bg-[#EAF8FF]/40 p-4 transition duration-300 dark:border-white/10 dark:bg-white/5 ${onClick ? "cursor-pointer hover:-translate-y-0.5 hover:border-[#16B8B1]/40 hover:bg-white hover:shadow-[0_18px_30px_-18px_rgba(11,52,69,0.35)] dark:hover:bg-white/10" : ""}`}
               >
                 {/* On empêche la suppression d'un emprunté ou du propriétaire */}
                 {onRemove && !isOwner && !p.is_borrowed && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onRemove(p.id); }}
-                    className="absolute right-2 top-2 z-10 hidden rounded-md bg-white p-1.5 text-slate-400 shadow-sm transition hover:bg-rose-50 hover:text-rose-500 group-hover:block dark:bg-[#0A1230]"
+                    className="absolute right-2 top-2 z-10 hidden rounded-md bg-white p-1.5 text-[#0B3445]/40 shadow-sm transition hover:bg-rose-50 hover:text-rose-500 group-hover:block dark:bg-[#0A1230]"
                     title={`Supprimer ce ${isMember ? "membre" : "salarié"}`}
                   >
                     <Trash2 size={14} />
@@ -2720,23 +3141,23 @@ function AllPeopleModal({ title, subtitle, icon, people, type, onClose, onAdd, o
 
                 <div className="flex flex-col items-center text-center">
                   <Avatar path={avatar} name={name} size="lg" />
-                  <p className="mt-3 line-clamp-1 text-sm font-semibold text-[#0B2235] dark:text-white">{name}</p>
-                  {sub && <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-teal-600 dark:text-[#16B8B1]">{sub}</p>}
-                  {email && <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">{email}</p>}
+                  <p className="mt-3 line-clamp-1 text-sm font-extrabold text-[#0B3445] dark:text-white">{name}</p>
+                  {sub && <p className="mt-0.5 line-clamp-1 text-xs font-bold text-[#0F9691]">{sub}</p>}
+                  {email && <p className="mt-0.5 line-clamp-1 text-xs text-[#0B3445]/45">{email}</p>}
 
                   {p.on_loan_to && (
-                    <span className="mt-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                    <span className="mt-2 inline-flex rounded-full bg-[#8B7CF0]/12 px-2.5 py-1 text-[10px] font-bold text-[#5B49C9]">
                       Prêté à {p.on_loan_to}{p.on_loan_until ? ` · jusqu'au ${formatDate(p.on_loan_until)}` : ""}
                     </span>
                   )}
                   {p.is_borrowed && (
-                    <span className="mt-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                    <span className="mt-2 inline-flex rounded-full bg-[#8B7CF0]/12 px-2.5 py-1 text-[10px] font-bold text-[#5B49C9]">
                       Salarié temporaire · prêté par {p.lender}
                     </span>
                   )}
 
                   {!isMember && (p.end_date || contractType === "permanent") && (
-                    <p className="mt-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    <p className="mt-1.5 text-[10px] font-semibold text-[#0B3445]/45">
                       {p.end_date ? `Fin prévue : ${formatDate(p.end_date)}` : "Sans date de fin (CDI)"}
                     </p>
                   )}
@@ -2849,7 +3270,7 @@ function AddMemberModal({ companyId, onClose, onSuccess }) {
 
   useEffect(() => {
     const e = email.trim();
-    if (!e || !e.includes("@") || e.length < 5) { setSuggestedUser(null); return; }
+    if (!e || !e.includes("@") || e.length < 5) { setSuggestedUser(null); return undefined; }
     setSearching(true);
     const timeout = setTimeout(() => {
       api.get(`/users/search?email=${encodeURIComponent(e)}`)
@@ -2962,7 +3383,7 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
 
   useEffect(() => {
     const email = form.email.trim();
-    if (!email || !email.includes("@") || email.length < 5) { setSuggestedUser(null); return; }
+    if (!email || !email.includes("@") || email.length < 5) { setSuggestedUser(null); return undefined; }
     setSearching(true);
     const timeout = setTimeout(() => {
       api.get(`/users/search?email=${encodeURIComponent(email)}`)
@@ -3022,7 +3443,7 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
         }
       }
 
-      // Le succès est affiché en plein écran par la page (écran « Salarié ajouté »)
+      // Le toast de succès est émis par la page (onSuccess)
       onSuccess();
     } catch (err) {
       const msg = err.response?.data?.message || "";
@@ -3100,7 +3521,7 @@ function AddEmployeeModal({ companyId, onClose, onSuccess }) {
           </Field>
         </div>
         {form.contract_type === "permanent" && (
-          <p className="-mt-3 text-[11px] text-slate-400">CDI : pas de date de fin.</p>
+          <p className="-mt-3 text-[11px] text-[#0B3445]/45">CDI : pas de date de fin.</p>
         )}
 
         <Field icon={Phone} label="Téléphone">
@@ -3174,11 +3595,11 @@ function ApplyOfferModal({ offer, onClose, onSuccess }) {
           <ErrorBox>{error}</ErrorBox>
 
           {!profile && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400">
               <AlertCircle size={14} className="mt-0.5 shrink-0" />
               <div>
                 Vous n'avez pas encore de profil professionnel.{" "}
-                <a href="/profile" className="font-bold underline">Créez-le d'abord</a>.
+                <a href="/profile" className="font-extrabold underline">Créez-le d'abord</a>.
               </div>
             </div>
           )}
@@ -3188,12 +3609,12 @@ function ApplyOfferModal({ offer, onClose, onSuccess }) {
           </Field>
 
           {portfolio && (
-            <div className="flex items-center gap-2 rounded-xl border border-teal-200/60 bg-teal-50/60 p-3 text-xs font-semibold text-teal-700 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+            <div className="flex items-center gap-2 rounded-xl border border-[#16B8B1]/25 bg-[#16B8B1]/10 p-3 text-xs font-bold text-[#0B6F6B] dark:text-[#16B8B1]">
               <CheckCircle size={14} /> Votre portfolio sera joint automatiquement
             </div>
           )}
           {profile?.cv_path && (
-            <div className="flex items-center gap-2 rounded-xl border border-teal-200/60 bg-teal-50/60 p-3 text-xs font-semibold text-teal-700 dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+            <div className="flex items-center gap-2 rounded-xl border border-[#16B8B1]/25 bg-[#16B8B1]/10 p-3 text-xs font-bold text-[#0B6F6B] dark:text-[#16B8B1]">
               <CheckCircle size={14} /> Votre CV sera joint automatiquement
             </div>
           )}

@@ -2,14 +2,25 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft, Clock, Eye, Check, X, UserCheck, Video, FolderOpen, FileText,
-  ExternalLink, Calendar, Mail, AlertCircle, Inbox, RefreshCw, Search,
+  ExternalLink, Calendar, Mail, Inbox, RefreshCw, Search,
   LayoutGrid, List as ListIcon, GripVertical, ChevronRight, Users, Building2,
 } from "lucide-react";
 import AppShell from "../components/layout/AppShell";
 import ScheduleInterviewModal from "../components/ScheduleInterviewModal";
 import { ConfirmDialog, initials } from "../components/publications/PublicationsUI";
 import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
+import { Toast, useToast } from "../components/explorer/ExplorerKit";
+import { PubStyle } from "../components/publications/PublicationsKit";
 import api from "../services/api";
+
+/* ============================================
+   Thème : verre clair aqua
+============================================ */
+const CARD =
+  "rounded-[24px] border border-white/90 bg-white/75 shadow-[0_1px_0_rgba(255,255,255,.95)_inset,0_18px_40px_-26px_rgba(16,45,67,.35)] backdrop-blur-xl dark:border-white/10 dark:bg-[#10224A]/60";
+const BTN_TEAL =
+  "bg-[#2CC4BE] text-[#062B33] shadow-[0_10px_22px_-12px_rgba(22,184,177,.9)] transition hover:bg-[#22B3AD] active:scale-[0.98]";
+const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]";
 
 /* ============================================
    Configuration des statuts
@@ -41,12 +52,12 @@ const TABS = [
 ];
 
 const TONES = [
-  "from-[#16B8B1] to-[#0F9691]",
-  "from-sky-500 to-blue-600",
-  "from-violet-500 to-purple-600",
-  "from-amber-500 to-orange-600",
-  "from-rose-500 to-pink-600",
-  "from-[#0F2340] to-[#1A2F4A]",
+  "from-[#36CFC9] to-[#0F9691]",
+  "from-sky-400 to-blue-500",
+  "from-violet-400 to-purple-500",
+  "from-amber-400 to-orange-500",
+  "from-rose-400 to-pink-500",
+  "from-[#17405F] to-[#0F9691]",
 ];
 const toneOf = (s = "") => TONES[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % TONES.length];
 
@@ -74,15 +85,9 @@ const canDrop = (app, to) => {
 const CSS = `
 @keyframes ja-slide { from { transform: translateX(32px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes ja-fade { from { opacity: 0 } to { opacity: 1 } }
-@keyframes ja-pop { 0% { transform: scale(.92); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
-@keyframes ja-draw { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
-@keyframes ja-bar { from { transform: scaleX(1) } to { transform: scaleX(0) } }
 .ja-slide { animation: ja-slide .24s cubic-bezier(.22,1,.36,1) both }
 .ja-fade { animation: ja-fade .2s ease-out both }
-.ja-pop { animation: ja-pop .26s cubic-bezier(.22,1,.36,1) both }
-.ja-draw { stroke-dasharray: 30; animation: ja-draw .45s .15s ease-out both }
-.ja-bar { transform-origin: left; animation: ja-bar 2.6s linear forwards }
-@media (prefers-reduced-motion: reduce) { .ja-slide, .ja-fade, .ja-pop, .ja-draw, .ja-bar { animation: none } .ja-draw { stroke-dasharray: none } }
+@media (prefers-reduced-motion: reduce) { .ja-slide, .ja-fade { animation: none } }
 `;
 
 /* ============================================
@@ -102,18 +107,8 @@ export default function JobOfferApplications() {
   const [pendingReject, setPendingReject] = useState(null);
   const [dragId, setDragId] = useState(null);
   const [overCol, setOverCol] = useState(null);
-  const [toast, setToast] = useState(null);
-  const [success, setSuccess] = useState(null);
-
-  // Succès → modal centrée ; erreur → toast
-  const flash = useCallback((msg, type = "success") => {
-    if (type === "error") {
-      setToast({ msg, type });
-      setTimeout(() => setToast(null), 3500);
-    } else {
-      setSuccess(msg);
-    }
-  }, []);
+  // Notifications : toast global unique (haut à droite), succès comme erreurs
+  const [toast, flash, closeToast] = useToast();
 
   const load = useCallback(
     (silent = false) => {
@@ -121,7 +116,7 @@ export default function JobOfferApplications() {
       return api
         .get(`/job-offers/${id}/applications`)
         .then((res) => setApplications(res.data.data || res.data || []))
-        .catch(() => flash("Impossible de charger les candidatures", "error"))
+        .catch(() => flash("Impossible de charger les candidatures.", "error"))
         .finally(() => setLoading(false));
     },
     [id, flash]
@@ -129,6 +124,13 @@ export default function JobOfferApplications() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Synchro : on recharge quand l'onglet reprend le focus
+  useEffect(() => {
+    const onFocus = () => load(true);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [load]);
 
   useEffect(() => {
@@ -220,51 +222,66 @@ export default function JobOfferApplications() {
     <AppShell>
       <style>{CSS}</style>
       <JakartaStyle />
+      <PubStyle />
 
-      <div className={`${JAKARTA} mx-auto max-w-[1400px] space-y-6 px-1 py-3`}>
-        {/* ============ EN-TÊTE ============ */}
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <Link
-              to="/job-offers"
-              className="inline-flex items-center gap-1.5 rounded-lg text-[13px] font-semibold text-slate-500 transition hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:text-slate-400 dark:hover:text-[#16B8B1]"
-            >
-              <ArrowLeft size={15} /> Recrutement permanent
-            </Link>
-            <h1 className="mt-2 truncate text-2xl font-extrabold tracking-tight text-[#0F2340] dark:text-white sm:text-[28px]">
-              {offerTitle}
-            </h1>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium text-slate-500 dark:text-slate-400">
+      <div className={`${JAKARTA} w-full max-w-none space-y-5 bg-transparent px-1 py-3`}>
+        {/* ============ EN-TÊTE : identité de l'offre + entonnoir ============ */}
+        <header className={`${CARD} relative overflow-hidden p-5 sm:p-6`}>
+          <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[#36CFC9]/25 blur-3xl" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-sky-300/20 blur-3xl" />
+
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <Link
+                to="/job-offers"
+                className={`inline-flex items-center gap-1.5 rounded-lg text-[13px] font-semibold text-slate-500 transition hover:text-[#0F9691] dark:text-slate-400 dark:hover:text-[#16B8B1] ${FOCUS}`}
+              >
+                <ArrowLeft size={15} /> Recrutement permanent
+              </Link>
+              <h1 className="mt-2 truncate text-2xl font-extrabold tracking-tight text-[#102D43] dark:text-white sm:text-[28px]">
+                {offerTitle}
+              </h1>
               {companyName && (
-                <span className="inline-flex items-center gap-1.5">
+                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 dark:text-slate-400">
                   <Building2 size={14} className="text-slate-400" /> {companyName}
-                </span>
+                </p>
               )}
-              <span className="inline-flex items-center gap-1.5">
-                <Users size={14} className="text-slate-400" />
-                {counts.all} candidature{counts.all > 1 ? "s" : ""} reçue{counts.all > 1 ? "s" : ""}
-              </span>
-            </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded-2xl bg-white/60 p-1 ring-1 ring-white/80 dark:bg-white/5" role="group" aria-label="Affichage">
+                <ViewButton active={view === "board"} onClick={() => setView("board")} icon={LayoutGrid} label="Pipeline" />
+                <ViewButton active={view === "list"} onClick={() => setView("list")} icon={ListIcon} label="Liste" />
+              </div>
+              <button
+                type="button"
+                onClick={refresh}
+                className={`inline-flex h-[42px] items-center gap-2 rounded-2xl border border-white/90 bg-white/75 px-4 text-[13px] font-bold text-[#102D43] shadow-sm transition hover:bg-white hover:text-[#0F9691] dark:border-white/10 dark:bg-white/5 dark:text-white ${FOCUS}`}
+              >
+                <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Actualiser
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-[#131E47]" role="group" aria-label="Affichage">
-              <ViewButton active={view === "board"} onClick={() => setView("board")} icon={LayoutGrid} label="Pipeline" />
-              <ViewButton active={view === "list"} onClick={() => setView("list")} icon={ListIcon} label="Liste" />
+          {/* Entonnoir : chaque étape du pipeline, avec sa part du total */}
+          <div className="relative mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-stretch">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6" aria-label="Répartition par étape">
+              {ORDER.map((s) => (
+                <FunnelCell key={s} status={s} count={counts.byStatus[s]} total={counts.all} />
+              ))}
             </div>
-            <button
-              type="button"
-              onClick={refresh}
-              className="inline-flex h-[42px] items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-[13px] font-bold text-[#0F2340] shadow-sm transition hover:border-[#16B8B1] hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-[#131E47] dark:text-white dark:hover:border-[#16B8B1]/50 dark:hover:text-[#16B8B1]"
-            >
-              <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} /> Actualiser
-            </button>
+
+            <div className="grid grid-cols-3 gap-2.5 xl:w-[420px]">
+              <Kpi icon={Users} label="Reçues" value={counts.all} />
+              <Kpi icon={Inbox} label="À traiter" value={counts.todo} attention={counts.todo > 0} />
+              <Kpi icon={Check} label="Taux d’acceptation" value={counts.all ? `${counts.rate} %` : "–"} accent />
+            </div>
           </div>
         </header>
 
         {/* ============ BARRE D'OUTILS ============ */}
-        <div className="flex flex-col gap-3 rounded-[20px] border border-slate-200/80 bg-white p-2.5 shadow-sm dark:border-white/10 dark:bg-[#131E47] sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filtrer par groupe">
+        <div className={`${CARD} flex flex-col gap-3 p-2.5 sm:flex-row sm:items-center sm:justify-between`}>
+          <div className="flex flex-wrap gap-1 rounded-2xl bg-white/50 p-1 ring-1 ring-white/80 dark:bg-white/5" role="tablist" aria-label="Filtrer par groupe">
             {TABS.map((t) => {
               const active = filter === t.id;
               return (
@@ -274,16 +291,16 @@ export default function JobOfferApplications() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(t.id)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-bold transition ${FOCUS} ${
                     active
-                      ? "bg-[#0F2340] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0F2340]"
-                      : "text-slate-600 hover:bg-[#F3F6FC] hover:text-[#0F2340] dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+                      ? "bg-white text-[#102D43] shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
                   }`}
                 >
                   {t.label}
                   <span
                     className={`rounded-full px-1.5 text-[11px] tabular-nums ${
-                      active ? "bg-white/20 text-white dark:bg-[#0F2340]/10 dark:text-[#0F2340]" : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300"
+                      active ? "bg-[#2CC4BE] text-[#062B33]" : "bg-slate-200/70 text-slate-500 dark:bg-white/10 dark:text-slate-300"
                     }`}
                   >
                     {counts[t.id]}
@@ -300,7 +317,7 @@ export default function JobOfferApplications() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un nom ou un e-mail"
-              className="h-[40px] w-full rounded-xl border border-transparent bg-[#F3F6FC] pl-10 pr-9 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/10 dark:bg-[#0A1230] dark:text-white dark:placeholder:text-slate-500 dark:focus:bg-[#0A1230]"
+              className="h-[42px] w-full rounded-2xl border border-white/90 bg-white/80 pl-10 pr-9 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 hover:bg-white focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500"
             />
             {query && (
               <button
@@ -355,7 +372,7 @@ export default function JobOfferApplications() {
                     />
                   ))}
                 </div>
-                <p className="hidden text-center text-xs font-medium text-slate-400 md:block">
+                <p className="hidden text-center text-xs font-medium text-slate-500 md:block">
                   Glissez une carte vers une colonne pour faire avancer un candidat, ou ouvrez-la pour voir tout son dossier.
                 </p>
               </>
@@ -368,22 +385,17 @@ export default function JobOfferApplications() {
             text="Modifiez le filtre ou la recherche pour afficher d’autres candidats."
           />
         ) : (
-          <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#131E47]">
-            <div className="hidden grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] gap-4 border-b border-slate-100 bg-[#F3F6FC]/70 px-6 py-3 text-xs font-bold text-slate-500 md:grid dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+          <div className={`${CARD} overflow-hidden`}>
+            <div className="hidden grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] gap-4 border-b border-[#102D43]/[.07] bg-white/50 px-6 py-3 text-xs font-bold text-slate-500 md:grid dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
               <span>Candidat</span>
               <span>Statut</span>
               <span>Reçue</span>
               <span>Documents</span>
               <span className="w-[172px] text-right">Actions</span>
             </div>
-            <ul className="divide-y divide-slate-100 dark:divide-white/5">
+            <ul className="divide-y divide-[#102D43]/[.06] dark:divide-white/5">
               {visible.map((app) => (
-                <ListRow
-                  key={app.id}
-                  app={app}
-                  onOpen={() => setSelectedId(app.id)}
-                  onMove={moveTo}
-                />
+                <ListRow key={app.id} app={app} onOpen={() => setSelectedId(app.id)} onMove={moveTo} />
               ))}
             </ul>
           </div>
@@ -391,13 +403,7 @@ export default function JobOfferApplications() {
       </div>
 
       {/* ============ TIROIR DE DÉTAIL ============ */}
-      {selected && (
-        <Drawer
-          app={selected}
-          onClose={() => setSelectedId(null)}
-          onMove={moveTo}
-        />
-      )}
+      {selected && <Drawer app={selected} onClose={() => setSelectedId(null)} onMove={moveTo} />}
 
       {interviewModal && (
         <ScheduleInterviewModal
@@ -422,83 +428,56 @@ export default function JobOfferApplications() {
         />
       )}
 
-      {/* ============ MODAL DE SUCCÈS ============ */}
-      {success && <SuccessModal message={success} onClose={() => setSuccess(null)} />}
-
-      {/* ============ TOAST D'ERREUR ============ */}
-      {toast && (
-        <div
-          role="alert"
-          className={`${JAKARTA} ja-fade fixed bottom-6 right-6 z-[80] flex max-w-sm items-center gap-3 rounded-2xl border border-rose-200 bg-white p-4 text-sm font-semibold text-rose-700 shadow-xl dark:border-rose-500/20 dark:bg-[#131E47] dark:text-rose-400`}
-        >
-          <AlertCircle size={18} className="shrink-0" />
-          {toast.msg}
-        </div>
-      )}
+      {/* ============ NOTIFICATIONS (toast global, haut à droite) ============ */}
+      <Toast toast={toast} onClose={closeToast} />
     </AppShell>
-  );
-}
-
-/* ============================================
-   Modal de succès
-============================================ */
-function SuccessModal({ message, onClose }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 2600);
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className={`${JAKARTA} fixed inset-0 z-[90] flex items-center justify-center p-4`}
-      role="alertdialog"
-      aria-modal="true"
-      aria-label="Action réussie"
-    >
-      <div className="ja-fade absolute inset-0 bg-[#0F2340]/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="ja-pop relative w-full max-w-sm overflow-hidden rounded-[28px] bg-white text-center shadow-[0_30px_80px_rgba(15,35,64,0.3)] dark:bg-[#131E47]">
-        <div className="px-8 pb-7 pt-9">
-          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#16B8B1]/10 ring-8 ring-[#16B8B1]/5">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16B8B1]">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F2340" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path className="ja-draw" d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            </span>
-          </span>
-          <h2 className="mt-6 text-xl font-extrabold tracking-tight text-[#0F2340] dark:text-white">Succès</h2>
-          <p className="mt-2 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">{message}</p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-2xl bg-[#0F2340] text-sm font-bold text-white transition hover:bg-[#0F9691] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 dark:bg-[#16B8B1] dark:text-[#0F2340] dark:hover:bg-[#0F9691] dark:hover:text-white"
-          >
-            Continuer
-          </button>
-        </div>
-        <div className="h-1 w-full bg-[#16B8B1]/15">
-          <div className="ja-bar h-full w-full bg-[#16B8B1]" />
-        </div>
-      </div>
-    </div>
   );
 }
 
 /* ============================================
    Petits composants
 ============================================ */
+function FunnelCell({ status, count, total }) {
+  const cfg = STATUS[status];
+  const pct = total ? Math.round((count / total) * 100) : 0;
+  return (
+    <div className="rounded-2xl bg-white/60 p-3 ring-1 ring-white/80 dark:bg-white/5 dark:ring-white/10" title={`${cfg.plural} : ${count}`}>
+      <p className="flex items-center gap-1.5 truncate text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${cfg.dot}`} />
+        <span className="truncate">{cfg.plural}</span>
+      </p>
+      <p className="mt-1.5 text-xl font-extrabold leading-none tabular-nums text-[#102D43] dark:text-white">{count}</p>
+      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-[#102D43]/[.07] dark:bg-white/10">
+        <span className={`block h-full rounded-full transition-all duration-500 ${cfg.dot}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function Kpi({ icon: Icon, label, value, accent, attention }) {
+  return (
+    <div className={`flex flex-col justify-between rounded-2xl p-3 ring-1 ${accent ? "bg-[#16B8B1]/12 ring-[#16B8B1]/25" : attention ? "bg-amber-50/80 ring-amber-200/70" : "bg-white/60 ring-white/80"} dark:bg-white/5 dark:ring-white/10`}>
+      <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${accent ? "bg-[#2CC4BE] text-[#062B33]" : attention ? "bg-amber-100 text-amber-700" : "bg-[#16B8B1]/10 text-[#0F9691]"}`}>
+        <Icon size={15} />
+      </span>
+      <div className="mt-2.5">
+        <p className="text-xl font-extrabold leading-none tabular-nums text-[#102D43] dark:text-white">{value}</p>
+        <p className="mt-1 text-[11px] font-semibold leading-tight text-slate-500 dark:text-slate-400">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 function ViewButton({ active, onClick, icon: Icon, label }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
-        active ? "bg-[#16B8B1] text-[#0F2340] shadow-sm" : "text-slate-500 hover:text-[#0F2340] dark:text-slate-400 dark:hover:text-white"
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-bold transition ${FOCUS} ${
+        active
+          ? "bg-[#2CC4BE] text-[#062B33] shadow-sm"
+          : "text-slate-500 hover:text-[#102D43] dark:text-slate-400 dark:hover:text-white"
       }`}
     >
       <Icon size={15} /> {label}
@@ -509,7 +488,7 @@ function ViewButton({ active, onClick, icon: Icon, label }) {
 function Avatar({ name, size = "h-10 w-10 text-sm" }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white ${toneOf(name)} ${size}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm ${toneOf(name)} ${size}`}
     >
       {initials(name)}
     </span>
@@ -533,7 +512,7 @@ function DocLink({ href, icon: Icon, children }) {
       target="_blank"
       rel="noreferrer"
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1.5 rounded-xl bg-[#F3F6FC] px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#0A1230] dark:text-slate-300 dark:hover:text-[#16B8B1]"
+      className={`inline-flex items-center gap-1.5 rounded-xl bg-white/70 px-2.5 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-white/90 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691] dark:bg-[#0A1230] dark:text-slate-300 dark:ring-white/10 dark:hover:text-[#16B8B1] ${FOCUS}`}
     >
       <Icon size={13} /> {children} <ExternalLink size={11} className="text-slate-400" />
     </a>
@@ -575,16 +554,16 @@ function Column({ status, items, dragApp, isOver, onOver, onDropTo, onOpen, onDr
         onDropTo(status);
       }}
       aria-label={cfg.plural}
-      className={`flex min-h-[240px] flex-col rounded-[20px] border-t-[3px] p-2.5 transition ${cfg.accent} ${
+      className={`flex min-h-[240px] flex-col rounded-[22px] border-t-[3px] p-2.5 ring-1 ring-white/80 transition dark:ring-white/10 ${cfg.accent} ${
         isOver && allowed
-          ? "bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]"
+          ? "bg-[#16B8B1]/15 !ring-2 !ring-[#16B8B1]"
           : dragging && !allowed
-          ? "bg-slate-100/40 opacity-60 dark:bg-white/5"
-          : "bg-[#F3F6FC]/80 dark:bg-white/5"
+          ? "bg-white/20 opacity-60"
+          : "bg-white/45 backdrop-blur-md dark:bg-white/5"
       }`}
     >
       <div className="flex items-center justify-between px-2 pb-3 pt-2">
-        <h2 className="inline-flex items-center gap-2 text-[13px] font-extrabold text-[#0F2340] dark:text-white">
+        <h2 className="inline-flex items-center gap-2 text-[13px] font-extrabold text-[#102D43] dark:text-white">
           <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
           {cfg.plural}
         </h2>
@@ -605,7 +584,7 @@ function Column({ status, items, dragApp, isOver, onOver, onDropTo, onOpen, onDr
           />
         ))}
         {items.length === 0 && (
-          <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-slate-300/80 p-6 text-center text-xs font-medium text-slate-400 dark:border-white/10 dark:text-slate-500">
+          <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-[#16B8B1]/30 p-6 text-center text-xs font-medium text-slate-400 dark:border-white/10 dark:text-slate-500">
             {dragging && allowed ? "Déposez ici" : "Aucun candidat"}
           </div>
         )}
@@ -636,18 +615,18 @@ function BoardCard({ app, onOpen, onDragStart, onDragEnd, isDragging }) {
         }
       }}
       tabIndex={0}
-      className={`group rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(15,35,64,0.06)] ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(15,35,64,0.08)] hover:ring-[#16B8B1]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#131E47] dark:ring-white/10 ${
+      className={`group rounded-2xl border border-white/90 bg-white/85 p-4 shadow-[0_1px_2px_rgba(16,45,67,.06)] transition hover:-translate-y-0.5 hover:border-[#16B8B1]/50 hover:bg-white hover:shadow-[0_14px_28px_-16px_rgba(16,45,67,.3)] ${FOCUS} dark:border-white/10 dark:bg-[#131E47] ${
         closed ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
       } ${isDragging ? "opacity-40" : ""}`}
     >
       <div className="flex items-start gap-3">
         <Avatar name={name} size="h-10 w-10 text-xs" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-extrabold text-[#0F2340] dark:text-white">{name}</h3>
+          <h3 className="truncate text-sm font-extrabold text-[#102D43] dark:text-white">{name}</h3>
           {user?.email && <p className="mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">{user.email}</p>}
         </div>
         {!closed && (
-          <GripVertical size={16} className="mt-0.5 shrink-0 text-slate-300 transition group-hover:text-slate-400" aria-hidden="true" />
+          <GripVertical size={16} className="mt-0.5 shrink-0 text-slate-300 transition group-hover:text-[#16B8B1]" aria-hidden="true" />
         )}
       </div>
 
@@ -661,7 +640,7 @@ function BoardCard({ app, onOpen, onDragStart, onDragEnd, isDragging }) {
         </div>
       )}
 
-      <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-400 dark:border-white/10">
+      <div className="mt-3.5 flex items-center justify-between border-t border-[#102D43]/[.06] pt-3 text-xs font-medium text-slate-400 dark:border-white/10">
         <span>{ago(app.created_at)}</span>
         <span className="inline-flex items-center gap-1.5">
           {app.cover_letter && (
@@ -686,15 +665,11 @@ function ListRow({ app, onOpen, onMove }) {
   const closed = CLOSED.includes(app.status);
 
   return (
-    <li className="grid items-center gap-3 px-6 py-4 transition hover:bg-[#F3F6FC]/60 md:grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] md:gap-4 dark:hover:bg-white/5">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-w-0 items-center gap-3 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
-      >
+    <li className="grid items-center gap-3 px-6 py-4 transition hover:bg-[#16B8B1]/[.06] md:grid-cols-[2.4fr_1.2fr_1fr_1fr_auto] md:gap-4">
+      <button type="button" onClick={onOpen} className={`flex min-w-0 items-center gap-3 rounded-xl text-left ${FOCUS}`}>
         <Avatar name={name} />
         <span className="min-w-0">
-          <span className="block truncate text-sm font-extrabold text-[#0F2340] dark:text-white">{name}</span>
+          <span className="block truncate text-sm font-extrabold text-[#102D43] dark:text-white">{name}</span>
           {user?.email && (
             <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
               <Mail size={12} className="shrink-0 text-slate-400" /> {user.email}
@@ -730,7 +705,7 @@ function ListRow({ app, onOpen, onMove }) {
         <button
           type="button"
           onClick={onOpen}
-          className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0F2340] px-3.5 text-xs font-bold text-white transition hover:bg-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#16B8B1] dark:text-[#0F2340] dark:hover:bg-[#0F9691] dark:hover:text-white"
+          className={`inline-flex h-9 items-center gap-1 rounded-xl px-3.5 text-xs font-bold ${BTN_TEAL} ${FOCUS}`}
         >
           Dossier <ChevronRight size={13} />
         </button>
@@ -750,7 +725,7 @@ function IconAction({ children, label, tone, onClick }) {
       title={label}
       aria-label={label}
       onClick={onClick}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-[#0A1230] ${tones[tone]}`}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 ring-1 transition ${FOCUS} dark:bg-[#0A1230] ${tones[tone]}`}
     >
       {children}
     </button>
@@ -758,7 +733,7 @@ function IconAction({ children, label, tone, onClick }) {
 }
 
 /* ============================================
-   Tiroir de détail
+   Tiroir de détail (panneau flottant clair)
 ============================================ */
 function Drawer({ app, onClose, onMove }) {
   const [full, setFull] = useState(false);
@@ -779,39 +754,43 @@ function Drawer({ app, onClose, onMove }) {
 
   return (
     <div className={`${JAKARTA} fixed inset-0 z-50`} role="dialog" aria-modal="true" aria-label={`Dossier de ${name}`}>
-      <div className="ja-fade absolute inset-0 bg-[#0F2340]/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="ja-fade absolute inset-0 bg-[#102D43]/25 backdrop-blur-[3px]" onClick={onClose} />
 
-      <aside className="ja-slide absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl dark:bg-[#131E47] sm:rounded-l-[28px]">
-        <div className="flex items-start gap-4 border-b border-slate-100 p-6 dark:border-white/10">
-          <Avatar name={name} size="h-14 w-14 text-base" />
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-extrabold tracking-tight text-[#0F2340] dark:text-white">{name}</h2>
-            {user?.email && (
-              <a
-                href={`mailto:${user.email}`}
-                className="mt-0.5 inline-flex max-w-full items-center gap-1.5 truncate text-sm font-medium text-slate-500 hover:text-[#0F9691] dark:text-slate-400 dark:hover:text-[#16B8B1]"
-              >
-                <Mail size={14} className="shrink-0" /> <span className="truncate">{user.email}</span>
-              </a>
-            )}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <StatusPill status={app.status} />
-              <span className="text-xs font-medium text-slate-400">Reçue le {fmtFull(app.created_at)}</span>
+      <aside className="ja-slide absolute inset-y-0 right-0 flex w-full max-w-md flex-col overflow-hidden border border-white/90 bg-[#F4FAFC]/95 shadow-[0_40px_90px_-30px_rgba(16,45,67,.55)] backdrop-blur-2xl dark:border-white/10 dark:bg-[#0B2235]/95 sm:inset-y-3 sm:right-3 sm:rounded-[28px]">
+        <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#36CFC9] to-[#0F9691]" />
+        <div className="relative shrink-0 overflow-hidden border-b border-[#102D43]/[.07] p-6 dark:border-white/10">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#36CFC9]/30 blur-2xl" />
+          <div className="relative flex items-start gap-4">
+            <Avatar name={name} size="h-14 w-14 text-base" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-lg font-extrabold tracking-tight text-[#102D43] dark:text-white">{name}</h2>
+              {user?.email && (
+                <a
+                  href={`mailto:${user.email}`}
+                  className="mt-0.5 inline-flex max-w-full items-center gap-1.5 truncate text-sm font-medium text-slate-500 hover:text-[#0F9691] dark:text-slate-400 dark:hover:text-[#16B8B1]"
+                >
+                  <Mail size={14} className="shrink-0" /> <span className="truncate">{user.email}</span>
+                </a>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <StatusPill status={app.status} />
+                <span className="text-xs font-medium text-slate-400">Reçue le {fmtFull(app.created_at)}</span>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer"
+              className={`rounded-xl bg-white/80 p-2 text-slate-500 shadow-sm transition hover:bg-white hover:text-slate-800 ${FOCUS} dark:bg-white/10 dark:hover:text-white`}
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:hover:bg-white/10 dark:hover:text-white"
-          >
-            <X size={18} />
-          </button>
         </div>
 
-        <div className="flex-1 space-y-7 overflow-y-auto p-6">
-          <section>
-            <h3 className="text-sm font-extrabold text-[#0F2340] dark:text-white">Progression</h3>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+          <section className={`${CARD} p-5`}>
+            <h3 className="text-sm font-extrabold text-[#102D43] dark:text-white">Progression</h3>
             {rejected ? (
               <p className="mt-3 flex items-center gap-2 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
                 <X size={16} /> Cette candidature a été refusée.
@@ -828,7 +807,7 @@ function Drawer({ app, onClose, onMove }) {
                       <div className="flex items-center">
                         <span
                           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
-                            done ? "bg-[#16B8B1] text-[#0F2340]" : "bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-slate-500"
+                            done ? "bg-[#2CC4BE] text-[#062B33]" : "bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-slate-500"
                           } ${current ? "ring-4 ring-[#16B8B1]/20" : ""}`}
                         >
                           <Icon size={14} />
@@ -837,7 +816,7 @@ function Drawer({ app, onClose, onMove }) {
                           <span className={`mx-1 h-0.5 flex-1 rounded ${st.step < cfg.step ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-white/10"}`} />
                         )}
                       </div>
-                      <p className={`mt-1.5 truncate pr-1 text-[11px] ${current ? "font-bold text-[#0F2340] dark:text-white" : "font-medium text-slate-400"}`}>
+                      <p className={`mt-1.5 truncate pr-1 text-[11px] ${current ? "font-bold text-[#102D43] dark:text-white" : "font-medium text-slate-400"}`}>
                         {st.label}
                       </p>
                     </li>
@@ -859,19 +838,19 @@ function Drawer({ app, onClose, onMove }) {
             </section>
           )}
 
-          <section>
-            <h3 className="text-sm font-extrabold text-[#0F2340] dark:text-white">Documents</h3>
+          <section className={`${CARD} p-5`}>
+            <h3 className="text-sm font-extrabold text-[#102D43] dark:text-white">Documents</h3>
             <div className="mt-3">
               <Docs app={app} />
             </div>
           </section>
 
-          <section>
-            <h3 className="text-sm font-extrabold text-[#0F2340] dark:text-white">Lettre de motivation</h3>
+          <section className={`${CARD} p-5`}>
+            <h3 className="text-sm font-extrabold text-[#102D43] dark:text-white">Lettre de motivation</h3>
             {letter ? (
               <div className="mt-3">
                 <p
-                  className={`whitespace-pre-line rounded-2xl bg-[#F3F6FC] p-4 text-sm leading-6 text-slate-600 dark:bg-white/5 dark:text-slate-300 ${
+                  className={`whitespace-pre-line rounded-2xl bg-[#F2F7FA]/80 p-4 text-sm leading-6 text-slate-600 dark:bg-white/5 dark:text-slate-300 ${
                     long && !full ? "max-h-40 overflow-hidden" : ""
                   }`}
                 >
@@ -894,12 +873,12 @@ function Drawer({ app, onClose, onMove }) {
         </div>
 
         {!closed && (
-          <div className="space-y-2 border-t border-slate-100 bg-[#F3F6FC]/60 p-4 dark:border-white/10 dark:bg-white/5">
+          <div className="shrink-0 space-y-2 border-t border-[#102D43]/[.07] bg-white/60 p-4 dark:border-white/10 dark:bg-white/5">
             {["sent", "viewed", "shortlisted"].includes(app.status) && (
               <button
                 type="button"
                 onClick={() => onMove(app, "interview")}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#16B8B1] px-4 py-3 text-sm font-bold text-[#0F2340] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition hover:bg-[#0F9691] hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30"
+                className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold ${BTN_TEAL} ${FOCUS}`}
               >
                 <Video size={16} /> Proposer un entretien
               </button>
@@ -927,15 +906,15 @@ function Drawer({ app, onClose, onMove }) {
 
 function SecondaryButton({ children, onClick, tone = "default" }) {
   const tones = {
-    default: "bg-white text-slate-700 hover:ring-[#16B8B1]/50 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/10",
-    ok: "bg-white text-[#0F9691] hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1]/50 dark:bg-transparent dark:text-[#16B8B1]",
-    no: "bg-white text-rose-700 hover:bg-rose-50 hover:ring-rose-300 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/10",
+    default: "bg-white/80 text-slate-700 hover:bg-white hover:ring-[#16B8B1]/50 dark:bg-transparent dark:text-slate-300 dark:hover:bg-white/10",
+    ok: "bg-white/80 text-[#0F9691] hover:bg-[#16B8B1]/10 hover:ring-[#16B8B1]/50 dark:bg-transparent dark:text-[#16B8B1]",
+    no: "bg-white/80 text-rose-700 hover:bg-rose-50 hover:ring-rose-300 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/10",
   };
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[13px] font-bold ring-1 ring-slate-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:ring-white/10 ${tones[tone]}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-[13px] font-bold ring-1 ring-white/90 transition ${FOCUS} dark:ring-white/10 ${tones[tone]}`}
     >
       {children}
     </button>
@@ -947,11 +926,11 @@ function SecondaryButton({ children, onClick, tone = "default" }) {
 ============================================ */
 function Empty({ icon: Icon, title, text }) {
   return (
-    <div className="flex flex-col items-center rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-white/10 dark:bg-[#131E47]">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#16B8B1]/10 text-[#16B8B1] ring-8 ring-[#16B8B1]/5 dark:bg-[#16B8B1]/20">
+    <div className={`${CARD} flex flex-col items-center border-dashed px-6 py-16 text-center`}>
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#16B8B1]/12 text-[#0F9691] ring-8 ring-[#16B8B1]/5 dark:bg-[#16B8B1]/20">
         <Icon size={24} />
       </span>
-      <h3 className="mt-5 text-base font-extrabold text-[#0F2340] dark:text-white">{title}</h3>
+      <h3 className="mt-5 text-base font-extrabold text-[#102D43] dark:text-white">{title}</h3>
       <p className="mt-1.5 max-w-sm text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">{text}</p>
     </div>
   );
@@ -960,13 +939,13 @@ function Empty({ icon: Icon, title, text }) {
 function Skeleton({ view }) {
   if (view === "list") {
     return (
-      <div className="divide-y divide-slate-100 overflow-hidden rounded-[20px] border border-slate-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#131E47]" aria-busy="true">
+      <div className={`${CARD} divide-y divide-[#102D43]/[.06] overflow-hidden dark:divide-white/10`} aria-busy="true">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex animate-pulse items-center gap-3 px-6 py-4">
-            <span className="h-10 w-10 rounded-full bg-slate-200 dark:bg-white/10" />
+          <div key={i} className="flex items-center gap-3 px-6 py-4">
+            <span className="pub-skel h-10 w-10 rounded-full" />
             <span className="flex-1 space-y-2">
-              <span className="block h-3 w-40 rounded bg-slate-200 dark:bg-white/10" />
-              <span className="block h-3 w-56 rounded bg-slate-100 dark:bg-white/5" />
+              <span className="pub-skel block h-3 w-40 rounded" />
+              <span className="pub-skel block h-3 w-56 rounded" />
             </span>
           </div>
         ))}
@@ -976,18 +955,18 @@ function Skeleton({ view }) {
   return (
     <div className="grid auto-cols-[minmax(280px,1fr)] grid-flow-col gap-4 overflow-hidden" aria-busy="true">
       {[0, 1, 2, 3].map((c) => (
-        <div key={c} className="animate-pulse space-y-2.5 rounded-[20px] bg-slate-100/70 p-2.5 dark:bg-white/5">
-          <div className="h-5 w-28 rounded bg-slate-200 dark:bg-white/10" />
+        <div key={c} className="space-y-2.5 rounded-[22px] bg-white/45 p-2.5 dark:bg-white/5">
+          <div className="pub-skel h-5 w-28 rounded" />
           {[0, 1].map((r) => (
-            <div key={r} className="space-y-3 rounded-2xl bg-white p-4 dark:bg-[#131E47]">
+            <div key={r} className="space-y-3 rounded-2xl bg-white/80 p-4 dark:bg-[#131E47]">
               <div className="flex gap-3">
-                <span className="h-10 w-10 rounded-full bg-slate-200 dark:bg-white/10" />
+                <span className="pub-skel h-10 w-10 rounded-full" />
                 <span className="flex-1 space-y-2">
-                  <span className="block h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
-                  <span className="block h-3 w-32 rounded bg-slate-100 dark:bg-white/5" />
+                  <span className="pub-skel block h-3 w-24 rounded" />
+                  <span className="pub-skel block h-3 w-32 rounded" />
                 </span>
               </div>
-              <div className="h-3 w-16 rounded bg-slate-100 dark:bg-white/5" />
+              <div className="pub-skel h-3 w-16 rounded" />
             </div>
           ))}
         </div>

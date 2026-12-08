@@ -43,6 +43,12 @@ return [
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
         'redirect'      => env('FACEBOOK_REDIRECT_URI'),
     ],
+        'gemini' => [
+        'key'   => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-1.5-flash-lite'),
+        'rpm'   => env('GEMINI_RPM', 8),
+        'rpd'   => env('GEMINI_RPD', 0),
+    ],
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 ];

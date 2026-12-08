@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { Check, ChevronDown, FolderTree, Plus, Search, X, MapPin, Phone, AlertCircle, Pencil, ArrowUpRight, Download } from "lucide-react";
+import {
+  Check, ChevronDown, FolderTree, Plus, Search, X, MapPin, Phone, AlertCircle, Pencil, ArrowUpRight, Download,
+  Calendar, GraduationCap, Layers, Globe, Award, Languages as LanguagesIcon, Trash2, Lock, Eye,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppShell from "../components/layout/AppShell";
@@ -10,7 +13,6 @@ import { useToast } from "../context/ToastContext";
 import PublicPortfolio from "./PublicPortfolio";
 import StudentUniversityLink from "../components/university/StudentUniversityLink";
 import VerifiedBadge from "../components/university/VerifiedBadge";
-import SuccessFlash from "../components/ui/SuccessFlash";
 import { JAKARTA, JakartaStyle } from "../components/explorer/CardKit";
 
 /* ============================================================
@@ -44,21 +46,21 @@ const LANGUAGE_LEVEL_LABEL = {
 const PROJECT_TYPES = {
   academic: {
     label: "Universitaire",
-    cls: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    grad: "from-emerald-100 to-teal-100",
-    ink: "text-emerald-700/25",
+    cls: "bg-[#16B8B1]/15 text-[#0F9691] ring-[#16B8B1]/30",
+    grad: "from-[#A8EDE8] to-[#C9F3F5]",
+    ink: "text-[#0B3445]/20",
   },
   personal: {
     label: "Personnel",
-    cls: "bg-sky-50 text-sky-700 ring-sky-200",
-    grad: "from-sky-100 to-indigo-100",
-    ink: "text-sky-700/25",
+    cls: "bg-[#E4DCFF]/80 text-[#5B43C4] ring-white/80",
+    grad: "from-[#E4DCFF] to-[#BBDFFF]",
+    ink: "text-[#0B3445]/20",
   },
   professional: {
     label: "Professionnel",
-    cls: "bg-slate-100 text-slate-600 ring-slate-200",
-    grad: "from-slate-100 to-slate-200",
-    ink: "text-slate-600/25",
+    cls: "bg-[#BBDFFF]/70 text-[#2457B5] ring-white/80",
+    grad: "from-[#BBDFFF] to-[#C9F3F5]",
+    ink: "text-[#0B3445]/20",
   },
 };
 
@@ -69,24 +71,27 @@ const THEMES = [
   { id: "vibrant", label: "Vibrant", desc: "Coloré & moderne", preview: "bg-gradient-to-br from-pink-400 to-purple-500" },
 ];
 
-const CARD = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(15,35,64,0.05)] ring-1 ring-slate-200/70";
+/* ---- Surfaces « Floating Glass » ---- */
+const CARD =
+  "rounded-[26px] bg-white/75 ring-1 ring-white/90 shadow-[0_1px_0_rgba(255,255,255,0.95)_inset,0_22px_48px_-28px_rgba(11,52,69,0.34)]";
+const INSET = "rounded-2xl bg-white/60 ring-1 ring-white/90 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset]";
 
 const FIELD_CLS =
-  "w-full rounded-2xl border border-slate-200 bg-[#F3F6FC] px-4 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 transition " +
-  "hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#16B8B1]/10";
+  "w-full rounded-2xl border-0 bg-white/80 px-4 py-3 text-sm font-medium text-[#0B3445] ring-1 ring-[#0B3445]/10 placeholder:text-slate-400 transition " +
+  "hover:ring-[#0B3445]/20 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8B1]";
 
 const SKILL_FIELD = FIELD_CLS;
-const LABEL_CLS = "mb-1.5 block text-xs font-bold text-slate-600";
-const PILL_ON = "border-[#16B8B1] bg-[#16B8B1] text-[#0B1F33]";
-const PILL_OFF = "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/50 hover:bg-[#F3F6FC]";
+const LABEL_CLS = "mb-1.5 block text-xs font-bold text-[#0B3445]/80";
+const PILL_ON = "border-transparent bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_8px_18px_-10px_rgba(22,184,177,0.9)]";
+const PILL_OFF = "border-transparent bg-white/70 text-slate-600 ring-1 ring-white/90 hover:bg-white hover:text-[#0F9691]";
 
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-2xl bg-[#16B8B1] px-5 py-2.5 text-sm font-extrabold text-[#0B1F33] shadow-[0_8px_20px_rgba(22,184,177,0.25)] transition " +
-  "hover:-translate-y-0.5 hover:bg-[#0F9691] hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-5 py-2.5 text-sm font-extrabold text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] transition " +
+  "hover:brightness-95 active:scale-[.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:cursor-not-allowed disabled:opacity-60";
 
 const BTN_SECONDARY =
-  "inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition " +
-  "hover:border-[#16B8B1] hover:text-[#0F9691] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-white/80 px-4 py-2.5 text-sm font-bold text-[#0B3445] ring-1 ring-white/90 shadow-sm transition " +
+  "hover:bg-white hover:text-[#0F9691] active:scale-[.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 disabled:opacity-60";
 
 const LEVELS = [
   { value: "beginner", label: "Débutant" },
@@ -128,6 +133,18 @@ const fmtRange = (item) => {
   const start = fmtMonth(item.start_date);
   const end = item.is_current ? "Présent" : fmtMonth(item.end_date);
   return [start, end].filter(Boolean).join(" – ");
+};
+
+/* Durée lisible (ex. « 2 ans 3 mois ») lorsque les dates sont calculables */
+const fmtDuration = (item) => {
+  if (!item?.start_date) return "";
+  const start = new Date(item.start_date);
+  const end = item.is_current || !item.end_date ? new Date() : new Date(item.end_date);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return "";
+  const months = Math.max(1, (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()));
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return [y ? `${y} an${y > 1 ? "s" : ""}` : "", m ? `${m} mois` : ""].filter(Boolean).join(" ");
 };
 
 const prettyUrl = (url) => {
@@ -201,8 +218,8 @@ export default function Profile() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [myCompanies, setMyCompanies] = useState([]);
 
-  /* State pour le message de succès */
-  const [successMessage, setSuccessMessage] = useState(null);
+  /* Confirmation élégante (remplace window.confirm) */
+  const [confirm, setConfirm] = useState(null);
 
   const avatarInputRef = useRef(null);
   const coverInputRef = useRef(null);
@@ -256,21 +273,24 @@ export default function Profile() {
   const openModal = (type, item = null) => setModal({ type, item });
   const closeModal = () => setModal(null);
 
-  const handleDelete = async (type, id) => {
-    if (!window.confirm("Supprimer cet élément ?")) return;
+  const ask = (message, onConfirm, confirmLabel = "Supprimer") => setConfirm({ message, onConfirm, confirmLabel });
+
+  const handleDelete = (type, id) => {
     const endpoints = {
       experience: "/experiences",
       education: "/educations",
       certification: "/certifications",
       language: "/languages",
     };
-    try {
-      await api.delete(`${endpoints[type]}/${id}`);
-      flash("Élément supprimé", "success");
-      load();
-    } catch {
-      flash("Erreur lors de la suppression", "error");
-    }
+    ask("Supprimer cet élément ?", async () => {
+      try {
+        await api.delete(`${endpoints[type]}/${id}`);
+        flash("Élément supprimé", "success");
+        load();
+      } catch {
+        flash("Erreur lors de la suppression", "error");
+      }
+    });
   };
 
   const detachSkill = async (id) => {
@@ -283,26 +303,28 @@ export default function Profile() {
     }
   };
 
-  const deleteProject = async (id) => {
-    if (!window.confirm("Supprimer ce projet ?")) return;
-    try {
-      await api.delete(`/portfolio/projects/${id}`);
-      flash("Projet supprimé", "success");
-      load();
-    } catch {
-      flash("Erreur", "error");
-    }
+  const deleteProject = (id) => {
+    ask("Supprimer ce projet ?", async () => {
+      try {
+        await api.delete(`/portfolio/projects/${id}`);
+        flash("Projet supprimé", "success");
+        load();
+      } catch {
+        flash("Erreur", "error");
+      }
+    });
   };
 
-  const deleteAvailability = async (id) => {
-    if (!window.confirm("Supprimer cette disponibilité ?")) return;
-    try {
-      await api.delete(`/availability/${id}`);
-      flash("Disponibilité supprimée", "success");
-      load();
-    } catch {
-      flash("Erreur", "error");
-    }
+  const deleteAvailability = (id) => {
+    ask("Supprimer cette disponibilité ?", async () => {
+      try {
+        await api.delete(`/availability/${id}`);
+        flash("Disponibilité supprimée", "success");
+        load();
+      } catch {
+        flash("Erreur", "error");
+      }
+    });
   };
 
   const toggleVisibility = async () => {
@@ -350,10 +372,10 @@ export default function Profile() {
   const handleCoverUpload = (e) =>
     uploadImage(e, "cover", setUploadingCover, coverInputRef, "Photo de couverture mise à jour", "Image trop lourde (max 10 Mo)");
 
-  /* Handler centralisé : ferme la modale, affiche le succès, recharge */
+  /* Handler centralisé : ferme la modale, notifie par toast, recharge */
   const handleModalSuccess = (message) => {
     closeModal();
-    if (message) setSuccessMessage(message);
+    if (message) flash(message, "success");
     load();
   };
 
@@ -373,6 +395,8 @@ export default function Profile() {
   const skills = profile.skills || [];
   const experiences = profile.experiences || [];
   const educations = profile.educations || [];
+  const certifications = profile.certifications || [];
+  const languages = profile.languages || [];
   const projects = portfolio?.projects || [];
 
   const nextAvail = (profile.availability_windows || [])
@@ -386,6 +410,7 @@ export default function Profile() {
     { key: "behance_url", label: "Behance" },
   ].filter((l) => profile[l.key]);
 
+  /* Logique de complétion inchangée */
   const checklist = [
     { done: skills.length > 0, label: "Ajouter des compétences", action: () => openModal("skill") },
     { done: experiences.length > 0, label: "Ajouter une expérience", action: () => openModal("experience") },
@@ -399,73 +424,85 @@ export default function Profile() {
   const ringR = 44;
   const ringC = 2 * Math.PI * ringR;
 
+  /* Compétences regroupées par catégorie */
+  const skillGroups = (() => {
+    const map = new Map();
+    skills.forEach((s) => {
+      const catObj = s.category || s.skill_category || s.skillCategory || s.skill_category_data;
+      const parent = catObj?.parent?.name || catObj?.parent_category?.name;
+      const key = catObj?.name || parent || "Autres";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(s);
+    });
+    return [...map.entries()];
+  })();
+
+  const isPublic = profile.visibility === "public";
+
   return (
     <AppShell>
       <JakartaStyle />
-      <div className={`${JAKARTA} min-h-screen bg-[#F3F6FC] px-3 py-6 text-[#0B1F33] sm:px-6 lg:px-8`}>
+      <div className={`${JAKARTA} min-h-screen bg-transparent px-3 py-5 text-[#0B3445] sm:px-6 lg:px-8`}>
         <div className="mx-auto max-w-[1440px] space-y-5">
 
-          {/* Carte identité */}
+          {/* ===== En-tête compact ===== */}
           <section className={`${CARD} overflow-hidden`}>
-            <div className="relative h-44 overflow-hidden bg-gradient-to-r from-[#0B2235] via-[#0E3D4F] to-[#16B8B1] sm:h-56">
+            <div className="relative h-24 overflow-hidden bg-gradient-to-r from-[#A8EDE8] via-[#BBDFFF] to-[#E4DCFF] sm:h-32">
               {profile.cover_path ? (
                 <img src={`${STORAGE_URL}/${profile.cover_path}`} alt="Couverture du profil" className="h-full w-full object-cover" />
               ) : (
                 <>
-                  <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle at 18% 25%, #8DE7D2 0, transparent 24%), radial-gradient(circle at 82% 5%, #65B9D7 0, transparent 28%)" }} />
-                  <div className="absolute -right-16 -top-28 h-80 w-80 rounded-full border border-white/10" />
-                  <div className="absolute -right-2 -top-16 h-64 w-64 rounded-full border border-white/10" />
-                  <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
+                  <span aria-hidden="true" className="absolute -left-10 -top-16 h-52 w-52 rounded-full bg-white/60 blur-2xl" />
+                  <span aria-hidden="true" className="absolute -right-6 bottom-[-60px] h-52 w-72 rounded-full bg-[#16B8B1]/25 blur-2xl" />
                 </>
               )}
-              <div className="absolute right-4 top-4 flex items-center gap-2">
-                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold backdrop-blur-md ${
-                  profile.visibility === "public"
-                    ? "bg-white/90 text-[#0B1F33]"
-                    : "bg-slate-950/40 text-white ring-1 ring-white/25"
-                }`}>
-                  <span className={`h-2 w-2 rounded-full ${profile.visibility === "public" ? "bg-[#16B8B1]" : "bg-slate-300"}`} />
-                  {profile.visibility === "public" ? "Profil public" : "Profil privé"}
-                </span>
+              <div className="absolute right-3 top-3 flex items-center gap-2">
+                <button type="button" onClick={toggleVisibility}
+                  title={isPublic ? "Passer le profil en privé" : "Rendre le profil public"}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-[#0B3445] shadow-sm ring-1 ring-white backdrop-blur transition hover:bg-white">
+                  {isPublic ? <Eye size={12} className="text-[#16B8B1]" /> : <Lock size={12} className="text-slate-500" />}
+                  {isPublic ? "Profil public" : "Profil privé"}
+                </button>
                 <button type="button" onClick={() => coverInputRef.current?.click()} disabled={uploadingCover}
-                  className="rounded-2xl bg-slate-950/30 px-3.5 py-2 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-md transition hover:bg-slate-950/50 disabled:opacity-60">
+                  className="rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-[#0B3445] shadow-sm ring-1 ring-white backdrop-blur transition hover:bg-white disabled:opacity-60">
                   {uploadingCover ? "Téléversement…" : "Modifier la couverture"}
                 </button>
                 <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
               </div>
             </div>
 
-            <div className="px-5 pb-7 sm:px-8">
-              <div className="-mt-14 flex flex-col gap-5 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
+            <div className="px-5 pb-5 sm:px-7">
+              <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 lg:flex-row lg:items-end lg:justify-between">
                 <div className="flex min-w-0 items-end gap-4">
                   <div className="relative shrink-0">
                     {profile.avatar_path ? (
-                      <img src={`${STORAGE_URL}/${profile.avatar_path}`} alt="Photo de profil" className="h-28 w-28 rounded-[28px] border-[5px] border-white object-cover shadow-xl sm:h-32 sm:w-32" />
+                      <img src={`${STORAGE_URL}/${profile.avatar_path}`} alt="Photo de profil" className="h-24 w-24 rounded-[26px] border-[4px] border-white object-cover shadow-[0_18px_34px_-16px_rgba(11,52,69,0.55)] sm:h-28 sm:w-28" />
                     ) : (
-                      <div className="flex h-28 w-28 items-center justify-center rounded-[28px] border-[5px] border-white bg-gradient-to-br from-[#16B8B1] to-[#0B2236] text-3xl font-extrabold text-white shadow-xl sm:h-32 sm:w-32">
+                      <div className="flex h-24 w-24 items-center justify-center rounded-[26px] border-[4px] border-white bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-3xl font-extrabold text-[#0B1F33] shadow-[0_18px_34px_-16px_rgba(11,52,69,0.55)] sm:h-28 sm:w-28">
                         {getInitials(profile.user)}
                       </div>
                     )}
                     <button type="button" onClick={() => avatarInputRef.current?.click()} disabled={uploadingAvatar}
-                      className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-white bg-[#0B1F33] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#16B8B1] hover:text-[#0B1F33]"
+                      className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-lg transition hover:scale-105"
                       title="Changer la photo" aria-label="Changer la photo">
-                      {uploadingAvatar ? "…" : <Pencil size={14} />}
+                      {uploadingAvatar ? "…" : <Pencil size={13} />}
                     </button>
                     <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
                   </div>
                   <div className="min-w-0 pb-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h1 className="truncate text-2xl font-extrabold tracking-tight text-[#0B1F33] sm:text-[28px]">{getDisplayName(profile.user)}</h1>
+                      <h1 className="truncate text-2xl font-extrabold tracking-tight text-[#0B3445] sm:text-[28px]">{getDisplayName(profile.user)}</h1>
                       {profile.is_verified && <Chip tone="emerald">Vérifié</Chip>}
                       {profile.is_young_talent && <Chip tone="emerald">Young Talent</Chip>}
                       <VerifiedBadge userId={profile.user_id || profile.user?.id} />
                     </div>
-                    <p className="mt-1 truncate text-sm font-bold text-[#0F9691]">
+                    <p className="mt-0.5 truncate text-sm font-bold text-[#0F9691]">
                       {profile.headline || "Ajoutez un titre professionnel pour vous présenter"}
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 sm:pb-1">
+
+                <div className="flex flex-wrap gap-2">
                   {portfolio?.public_slug ? (
                     <button type="button" onClick={() => setPreviewOpen(true)} className={BTN_SECONDARY}>Voir mon portfolio <ArrowUpRight size={15} /></button>
                   ) : (
@@ -475,29 +512,39 @@ export default function Profile() {
                     <a href={`${STORAGE_URL}/${profile.cv_path}`} target="_blank" rel="noreferrer" className={BTN_SECONDARY}><Download size={15} /> Mon CV</a>
                   )}
                   <button type="button" onClick={() => openModal("info")} className={BTN_PRIMARY}>
-                    <Plus size={16} strokeWidth={3} /> Modifier le profil
+                    <Pencil size={14} /> Modifier le profil
                   </button>
                 </div>
               </div>
 
-              <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                <div>
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-slate-500">
-                    {(profile.city || profile.country) && <span className="inline-flex items-center gap-2"><MapPin size={15} className="text-[#16B8B1]" />{[profile.city, profile.country].filter(Boolean).join(", ")}</span>}
-                    {profile.user?.phone && <span className="inline-flex items-center gap-2"><Phone size={14} className="text-[#16B8B1]" />{profile.user.phone}</span>}
-                    {nextAvail && <span className="inline-flex items-center gap-2 rounded-full bg-[#16B8B1]/10 px-3 py-1 text-xs font-bold text-[#0F9691]"><span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" />Disponible dès {new Date(nextAvail.start_at).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}</span>}
-                  </div>
-                  {profile.bio && <p className="mt-4 max-w-4xl text-sm font-medium leading-7 text-slate-600">{profile.bio}</p>}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {profile.looking_for_opportunity && <Chip tone="amber">En recherche d’opportunités</Chip>}
-                </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {(profile.city || profile.country) && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-white/90"><MapPin size={13} className="text-[#16B8B1]" />{[profile.city, profile.country].filter(Boolean).join(", ")}</span>}
+                {profile.user?.phone && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-white/90"><Phone size={12} className="text-[#16B8B1]" />{profile.user.phone}</span>}
+                {nextAvail && <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16B8B1]/12 px-3 py-1.5 text-xs font-bold text-[#0F9691] ring-1 ring-[#16B8B1]/25"><span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" />Disponible dès {new Date(nextAvail.start_at).toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}</span>}
+                {profile.looking_for_opportunity && <Chip tone="amber">En recherche d’opportunités</Chip>}
+              </div>
+
+              {profile.bio && <p className="mt-3 max-w-4xl text-sm font-medium leading-7 text-slate-600">{profile.bio}</p>}
+
+              {/* Chiffres clés réels */}
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[
+                  { label: "Compétences", value: skills.length, href: "#competences" },
+                  { label: "Expériences", value: experiences.length, href: "#parcours" },
+                  { label: "Formations", value: educations.length, href: "#parcours" },
+                  { label: "Projets", value: projects.length, href: "#projets" },
+                ].map((s) => (
+                  <a key={s.label} href={s.href} className={`${INSET} flex items-baseline justify-between gap-2 px-4 py-3 transition hover:bg-white/90`}>
+                    <span className="text-xs font-semibold text-slate-500">{s.label}</span>
+                    <span className="text-xl font-extrabold tabular-nums text-[#0B3445]">{s.value}</span>
+                  </a>
+                ))}
               </div>
             </div>
           </section>
 
-          {/* Navigation rapide */}
-          <nav className="sticky top-2 z-20 flex gap-1 overflow-x-auto rounded-2xl bg-white/85 p-1.5 shadow-[0_8px_30px_rgba(15,35,60,0.06)] ring-1 ring-slate-200/70 backdrop-blur-xl" aria-label="Navigation du profil">
+          {/* ===== Navigation interne ===== */}
+          <nav className="sticky top-2 z-20 flex gap-1 overflow-x-auto rounded-2xl bg-white/85 p-1.5 shadow-[0_14px_34px_-18px_rgba(11,52,69,0.35)] ring-1 ring-white/90 backdrop-blur-xl" aria-label="Navigation du profil">
             {[
               ["#competences", "Compétences"],
               ["#parcours", "Parcours"],
@@ -505,50 +552,67 @@ export default function Profile() {
               ["#disponibilites", "Disponibilités"],
               ["#complement", "Informations"],
             ].map(([href, label]) => (
-              <a key={href} href={href} className="shrink-0 rounded-xl px-4 py-2.5 text-[13px] font-bold text-slate-500 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691]">{label}</a>
+              <a key={href} href={href} className="shrink-0 rounded-xl px-4 py-2 text-[13px] font-bold text-slate-500 transition hover:bg-[#16B8B1]/10 hover:text-[#0F9691]">{label}</a>
             ))}
           </nav>
 
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_350px]">
             <main className="min-w-0 space-y-5">
+
+              {/* Compétences : tags groupés par catégorie */}
               <div id="competences" className="scroll-mt-24">
                 <Panel title="Compétences & expertises" count={skills.length} action={<AddButton onClick={() => openModal("skill")}>Ajouter</AddButton>}>
                   {skills.length === 0 ? (
-                    <EmptyBlock text="Ajoutez vos compétences pour aider les organisations à identifier votre expertise." actionLabel="Ajouter une compétence" onAction={() => openModal("skill")} />
+                    <EmptyBlock icon={Layers} title="Aucune compétence pour l'instant" text="Les recruteurs vous trouvent grâce à vos compétences. Ajoutez les 3 ou 4 qui vous représentent le mieux." actionLabel="Ajouter une compétence" onAction={() => openModal("skill")} />
                   ) : (
-                    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {skills.map((s) => {
-                        const catObj = s.category || s.skill_category || s.skillCategory || s.skill_category_data;
-                        const catName = catObj?.name;
-                        const subCatName = catObj?.parent?.name || catObj?.parent_category?.name;
-                        const displayPath = [subCatName, catName].filter(Boolean).join(" · ");
-                        return (
-                          <li key={s.id} className="group relative overflow-hidden rounded-2xl bg-[#F3F6FC] p-4 transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_12px_28px_rgba(15,35,64,0.08)] hover:ring-1 hover:ring-[#16B8B1]/40">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-extrabold text-[#0B1F33]">{s.name}</p>
-                                {displayPath && <p className="mt-1 truncate text-[11px] font-medium text-slate-400">{displayPath}</p>}
-                              </div>
-                              {s.pivot?.is_featured && <span className="text-amber-500">★</span>}
-                            </div>
-                            <div className="mt-4 flex items-center justify-between gap-2">
-                              <div><LevelDots level={s.pivot?.level} /><span className="mt-1.5 block text-[11px] font-semibold text-slate-500">{LEVEL_LABEL[s.pivot?.level] || "Intermédiaire"}</span></div>
-                              {s.pivot?.years_experience > 0 && <span className="rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-500 shadow-sm">{s.pivot.years_experience} an{s.pivot.years_experience > 1 ? "s" : ""}</span>}
-                            </div>
-                            <button type="button" onClick={() => detachSkill(s.id)} aria-label={`Retirer ${s.name}`} className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-lg bg-white text-slate-400 opacity-0 shadow-sm transition hover:text-rose-600 focus:opacity-100 group-hover:opacity-100"><X size={14} /></button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                    <div className="space-y-4">
+                      {skillGroups.map(([group, list]) => (
+                        <div key={group}>
+                          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0F9691]">{group}</p>
+                          <ul className="flex flex-wrap gap-2">
+                            {list.map((s) => (
+                              <li key={s.id} className="group relative inline-flex items-center gap-2.5 rounded-2xl bg-white/80 py-2 pl-3.5 pr-3 ring-1 ring-white/90 shadow-sm transition hover:bg-white hover:shadow-[0_14px_26px_-18px_rgba(11,52,69,0.45)] hover:ring-[#16B8B1]/35">
+                                <span className="text-[13px] font-extrabold text-[#0B3445]">{s.name}</span>
+                                {s.pivot?.is_featured && <span className="text-amber-500" title="Compétence mise en avant">★</span>}
+                                <span className="flex items-center gap-1.5" title={LEVEL_LABEL[s.pivot?.level] || "Intermédiaire"}>
+                                  <LevelDots level={s.pivot?.level} small />
+                                  <span className="text-[10px] font-bold text-slate-400">{LEVEL_LABEL[s.pivot?.level] || "Intermédiaire"}</span>
+                                </span>
+                                {s.pivot?.years_experience > 0 && <span className="rounded-md bg-[#16B8B1]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#0F9691]">{s.pivot.years_experience} an{s.pivot.years_experience > 1 ? "s" : ""}</span>}
+                                <button type="button" onClick={() => detachSkill(s.id)} aria-label={`Retirer ${s.name}`} className="ml-0.5 flex h-5 w-5 items-center justify-center rounded-full text-slate-300 opacity-0 transition hover:bg-rose-50 hover:text-rose-600 focus:opacity-100 group-hover:opacity-100"><X size={12} /></button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </Panel>
               </div>
 
-              <div id="parcours" className="scroll-mt-24 grid gap-5 lg:grid-cols-2">
-                <TimelineCard title="Expériences professionnelles" items={experiences} emptyText="Votre parcours professionnel apparaîtra ici." onAdd={() => openModal("experience")} onEdit={(i) => openModal("experience", i)} onDelete={(id) => handleDelete("experience", id)}
-                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.title}</p><p className="mt-1 text-xs font-medium text-slate-500">{[i.company, i.location].filter(Boolean).join(" · ")}</p>{fmtRange(i) && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtRange(i)}</p>}</>} />
-                <TimelineCard title="Formations & études" items={educations} emptyText="Ajoutez vos études et diplômes pour valoriser votre parcours." onAdd={() => openModal("education")} onEdit={(i) => openModal("education", i)} onDelete={(id) => handleDelete("education", id)}
-                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.degree}{i.study_level && <span className="font-bold text-[#0F9691]"> · {i.study_level}</span>}</p><p className="mt-1 text-xs font-medium text-slate-500">{[i.institution, i.field_of_study].filter(Boolean).join(" · ")}</p>{fmtRange(i) && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtRange(i)}</p>}</>} />
+              {/* Parcours : expériences (timeline) + formations */}
+              <div id="parcours" className="scroll-mt-24 grid gap-5 2xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                <TimelineCard title="Expériences professionnelles" icon={Layers} items={experiences} emptyText="Racontez vos expériences : chaque poste renforce votre crédibilité." onAdd={() => openModal("experience")} onEdit={(i) => openModal("experience", i)} onDelete={(id) => handleDelete("experience", id)}
+                  render={(i) => (
+                    <>
+                      <p className="text-sm font-extrabold text-[#0B3445]">{i.title}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-slate-500">{[i.company, i.location].filter(Boolean).join(" · ")}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {fmtRange(i) && <span className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691]"><Calendar size={11} />{fmtRange(i)}</span>}
+                        {fmtDuration(i) && <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-500 ring-1 ring-white/90">{fmtDuration(i)}</span>}
+                        {i.is_current && <span className="rounded-full bg-[#16B8B1] px-2 py-0.5 text-[10px] font-extrabold text-[#0B1F33]">En cours</span>}
+                      </div>
+                      {i.description && <p className="mt-2 line-clamp-3 text-xs font-medium leading-5 text-slate-500">{i.description}</p>}
+                    </>
+                  )} />
+                <TimelineCard title="Formations & études" icon={GraduationCap} items={educations} emptyText="Ajoutez vos études et diplômes pour valoriser votre parcours." onAdd={() => openModal("education")} onEdit={(i) => openModal("education", i)} onDelete={(id) => handleDelete("education", id)}
+                  render={(i) => (
+                    <>
+                      <p className="text-sm font-extrabold text-[#0B3445]">{i.degree}{i.study_level && <span className="font-bold text-[#0F9691]"> · {i.study_level}</span>}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-slate-500">{[i.institution, i.field_of_study].filter(Boolean).join(" · ")}</p>
+                      {fmtRange(i) && <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-bold text-[#0F9691]"><Calendar size={11} />{fmtRange(i)}</span>}
+                    </>
+                  )} />
               </div>
 
               <div id="projets" className="scroll-mt-24">
@@ -560,69 +624,82 @@ export default function Profile() {
               </div>
 
               <div id="complement" className="scroll-mt-24 grid gap-5 lg:grid-cols-2">
-                <TimelineCard title="Certifications" items={profile.certifications || []} emptyText="Ajoutez vos certifications et attestations." onAdd={() => openModal("certification")} onEdit={(i) => openModal("certification", i)} onDelete={(id) => handleDelete("certification", id)}
-                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.name}</p><p className="mt-1 text-xs font-medium text-slate-500">{i.issuing_organization}</p>{i.issue_date && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtMonth(i.issue_date)}</p>}</>} />
-                <TimelineCard title="Langues" items={profile.languages || []} emptyText="Ajoutez les langues que vous maîtrisez." onAdd={() => openModal("language")} onEdit={(i) => openModal("language", i)} onDelete={(id) => handleDelete("language", id)}
-                  render={(i) => <><p className="text-sm font-extrabold text-[#0B1F33]">{i.name}</p><p className="mt-1 text-xs font-medium text-slate-500">{LANGUAGE_LEVEL_LABEL[i.level] || LEVEL_LABEL[i.level] || i.level}</p></>} />
+                <TimelineCard title="Certifications" icon={Award} items={certifications} emptyText="Ajoutez vos certifications et attestations." onAdd={() => openModal("certification")} onEdit={(i) => openModal("certification", i)} onDelete={(id) => handleDelete("certification", id)}
+                  render={(i) => <><p className="text-sm font-extrabold text-[#0B3445]">{i.name}</p><p className="mt-0.5 text-xs font-semibold text-slate-500">{i.issuing_organization}</p>{i.issue_date && <p className="mt-2 text-[11px] font-bold text-[#0F9691]">{fmtMonth(i.issue_date)}</p>}</>} />
+                <TimelineCard title="Langues" icon={LanguagesIcon} items={languages} emptyText="Ajoutez les langues que vous maîtrisez." onAdd={() => openModal("language")} onEdit={(i) => openModal("language", i)} onDelete={(id) => handleDelete("language", id)}
+                  render={(i) => <><p className="text-sm font-extrabold text-[#0B3445]">{i.name}</p><p className="mt-0.5 text-xs font-semibold text-slate-500">{LANGUAGE_LEVEL_LABEL[i.level] || LEVEL_LABEL[i.level] || i.level}</p></>} />
               </div>
             </main>
 
+            {/* ===== Colonne secondaire ===== */}
             <aside className="space-y-5 xl:sticky xl:top-20">
-              <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0B2236] via-[#10465A] to-[#16B8B1] p-5 text-white shadow-[0_20px_50px_-20px_rgba(11,34,54,0.5)]">
-                <div className="absolute -right-12 -top-14 h-44 w-44 rounded-full border border-white/10" />
-                <div className="absolute -right-4 -top-6 h-28 w-28 rounded-full border border-white/10" />
+              <section className={`${CARD} relative overflow-hidden p-5`}>
+                <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#16B8B1]/20 blur-2xl" />
                 <div className="relative">
-                  <div className="flex items-center justify-between"><p className="text-sm font-extrabold">Force du profil</p><span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold">En progression</span></div>
-                  <div className="mt-5 flex items-center gap-4">
-                    <div className="relative h-24 w-24 shrink-0" role="progressbar" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100} aria-label="Complétion du profil">
-                      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90"><circle cx="50" cy="50" r={ringR} fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="8" /><circle cx="50" cy="50" r={ringR} fill="none" stroke="#16D0C3" strokeWidth="8" strokeLinecap="round" strokeDasharray={ringC} strokeDashoffset={ringC * (1 - completion / 100)} className="transition-all duration-700" /></svg>
-                      <span className="absolute inset-0 flex items-center justify-center text-xl font-extrabold">{completion}%</span>
-                    </div>
-                    <div><p className="text-sm font-bold">{missing.length === 0 ? "Excellent travail !" : "Continuez à enrichir votre profil"}</p><p className="mt-1 text-xs font-medium leading-5 text-white/70">{missing.length === 0 ? "Votre profil contient les informations essentielles." : `${doneCount} étapes sur ${checklist.length} complétées.`}</p></div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-extrabold text-[#0B3445]">Force du profil</p>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${missing.length === 0 ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-[#16B8B1]/12 text-[#0F9691]"}`}>{missing.length === 0 ? "Complet" : "En progression"}</span>
                   </div>
-                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-[#16D0C3] transition-all duration-700" style={{ width: `${completion}%` }} /></div>
-                  {missing.length > 0 && <button type="button" onClick={missing[0].action} className="mt-5 w-full rounded-2xl bg-white px-4 py-3 text-sm font-extrabold text-[#0B3546] transition hover:-translate-y-0.5 hover:bg-[#E6F7F6]">{missing[0].label} →</button>}
+                  <div className="mt-4 flex items-center gap-4">
+                    <div className="relative h-24 w-24 shrink-0" role="progressbar" aria-valuenow={completion} aria-valuemin={0} aria-valuemax={100} aria-label="Complétion du profil">
+                      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90"><circle cx="50" cy="50" r={ringR} fill="none" stroke="rgba(11,52,69,.10)" strokeWidth="9" /><circle cx="50" cy="50" r={ringR} fill="none" stroke="#16B8B1" strokeWidth="9" strokeLinecap="round" strokeDasharray={ringC} strokeDashoffset={ringC * (1 - completion / 100)} className="transition-all duration-700" /></svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-xl font-extrabold tabular-nums text-[#0B3445]">{completion}%</span>
+                    </div>
+                    <div>
+                      <p className="text-sm font-extrabold text-[#0B3445]">{missing.length === 0 ? "Excellent travail !" : "Continuez à enrichir votre profil"}</p>
+                      <p className="mt-1 text-xs font-medium leading-5 text-slate-500">{missing.length === 0 ? "Votre profil contient les informations essentielles." : `${doneCount} étape${doneCount > 1 ? "s" : ""} sur ${checklist.length} complétée${doneCount > 1 ? "s" : ""}.`}</p>
+                    </div>
+                  </div>
+                  <ul className="mt-4 space-y-1">
+                    {checklist.map((item) => (
+                      <li key={item.label}>
+                        <button type="button" onClick={item.action} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/70">
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${item.done ? "bg-[#16B8B1] text-[#0B1F33]" : "bg-white text-transparent ring-1 ring-[#0B3445]/15"}`}>{item.done ? <Check size={12} strokeWidth={3} /> : "·"}</span>
+                          <span className={`flex-1 text-xs ${item.done ? "font-medium text-slate-400 line-through" : "font-bold text-[#0B3445]"}`}>{item.label}</span>
+                          {!item.done && <Plus size={13} className="text-[#16B8B1]" />}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link to="/job-offers" className="mt-3 flex items-center justify-between rounded-2xl bg-[#16B8B1]/10 px-4 py-3 text-xs font-extrabold text-[#0F9691] transition hover:bg-[#16B8B1]/20">Explorer les opportunités <span>→</span></Link>
                 </div>
               </section>
 
               <Panel title="Visibilité du profil">
                 <div className="flex items-center justify-between gap-3">
-                  <div><p className="text-sm font-extrabold text-[#0B1F33]">{profile.visibility === "public" ? "Visible par les organisations" : "Profil privé"}</p><p className="mt-1 text-xs font-medium leading-5 text-slate-500">{profile.visibility === "public" ? "Votre profil peut être découvert par les recruteurs." : "Votre profil n'est pas visible publiquement."}</p></div>
+                  <div><p className="text-sm font-extrabold text-[#0B3445]">{isPublic ? "Visible par les organisations" : "Profil privé"}</p><p className="mt-1 text-xs font-medium leading-5 text-slate-500">{isPublic ? "Votre profil peut être découvert par les recruteurs." : "Votre profil n'est pas visible publiquement."}</p></div>
 
                   <button
                     type="button"
                     role="switch"
-                    aria-checked={profile.visibility === "public"}
+                    aria-checked={isPublic}
                     aria-label="Rendre le profil public"
                     onClick={toggleVisibility}
                     className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 ${
-                      profile.visibility === "public" ? "bg-[#16B8B1]" : "bg-slate-300"
+                      isPublic ? "bg-[#16B8B1]" : "bg-slate-300"
                     }`}
                   >
                     <span
                       className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        profile.visibility === "public" ? "translate-x-5" : "translate-x-0"
+                        isPublic ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
                   </button>
 
                 </div>
-                <p className="mt-3 rounded-xl bg-[#F3F6FC] px-3 py-2.5 text-[11px] font-medium leading-5 text-slate-500">Vos coordonnées personnelles restent protégées.</p>
+                <p className="mt-3 rounded-xl bg-white/60 px-3 py-2.5 text-[11px] font-medium leading-5 text-slate-500 ring-1 ring-white/90">Vos coordonnées personnelles restent protégées.</p>
               </Panel>
+
               {profile.profile_type === "student" && <StudentUniversityLink />}
+
               <Panel title="Liens professionnels">
-                {links.length === 0 ? <EmptyBlock text="Ajoutez vos liens LinkedIn, GitHub ou portfolio." compact /> : <ul className="space-y-2">{links.map(({ key, label }) => <li key={key}><a href={profile[key]} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-2xl bg-[#F3F6FC] p-3 transition hover:bg-[#16B8B1]/10"><PlatformIcon platform={key} /><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold text-slate-700">{label}</span><span className="mt-0.5 block truncate text-[11px] font-medium text-slate-400">{prettyUrl(profile[key])}</span></span><ArrowUpRight size={15} className="text-slate-300 transition group-hover:text-[#16B8B1]" /></a></li>)}</ul>}
-                <button type="button" onClick={() => openModal("info")} className="mt-3 w-full rounded-2xl border border-dashed border-slate-300 px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:border-[#16B8B1] hover:bg-[#16B8B1]/5 hover:text-[#0F9691]">+ Ajouter ou modifier un lien</button>
+                {links.length === 0 ? <EmptyBlock icon={Globe} text="Ajoutez vos liens LinkedIn, GitHub ou portfolio." compact /> : <ul className="space-y-2">{links.map(({ key, label }) => <li key={key}><a href={profile[key]} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-2xl bg-white/60 p-3 ring-1 ring-white/90 transition hover:bg-white/90"><PlatformIcon platform={key} /><span className="min-w-0 flex-1"><span className="block text-xs font-extrabold text-[#0B3445]">{label}</span><span className="mt-0.5 block truncate text-[11px] font-medium text-slate-400">{prettyUrl(profile[key])}</span></span><ArrowUpRight size={15} className="text-slate-300 transition group-hover:text-[#16B8B1]" /></a></li>)}</ul>}
+                <button type="button" onClick={() => openModal("info")} className="mt-3 w-full rounded-2xl border border-dashed border-[#16B8B1]/40 px-3 py-2.5 text-xs font-bold text-slate-500 transition hover:bg-[#16B8B1]/5 hover:text-[#0F9691]">+ Ajouter ou modifier un lien</button>
               </Panel>
 
-              <Panel title="À compléter">
-                <ul className="space-y-1">{checklist.map((item) => <li key={item.label}><button type="button" onClick={item.action} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-[#F3F6FC]"><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${item.done ? "bg-[#16B8B1] text-[#0B1F33]" : "border border-slate-300 text-transparent"}`}>{item.done ? <Check size={12} strokeWidth={3} /> : "·"}</span><span className={`text-xs ${item.done ? "font-medium text-slate-400 line-through" : "font-bold text-slate-600"}`}>{item.label}</span></button></li>)}</ul>
-                <Link to="/job-offers" className="mt-3 flex items-center justify-between rounded-2xl bg-[#16B8B1]/10 px-4 py-3 text-xs font-extrabold text-[#0F9691] transition hover:bg-[#16B8B1]/20">Explorer les opportunités <span>→</span></Link>
-              </Panel>
+              {portfolio && <Panel title="Style du portfolio"><p className="mb-3 text-xs font-medium text-slate-500">Choisissez l’ambiance de votre portfolio public.</p><div className="grid grid-cols-2 gap-2">{THEMES.map((theme) => { const active = portfolio.theme === theme.id; return <button key={theme.id} type="button" onClick={() => changeTheme(theme.id)} aria-pressed={active} title={theme.desc} className={`rounded-2xl p-2 text-left ring-1 transition ${active ? "bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]" : "bg-white/60 ring-white/90 hover:bg-white/90"}`}><span className={`block h-9 rounded-lg ${theme.preview}`} /><span className="mt-2 flex items-center justify-between text-[11px] font-extrabold text-[#0B3445]">{theme.label}{active && <Check size={12} className="text-[#16B8B1]" />}</span><span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{theme.desc}</span></button>; })}</div></Panel>}
 
-              {portfolio && <Panel title="Style du portfolio"><p className="mb-3 text-xs font-medium text-slate-500">Choisissez l’ambiance de votre portfolio public.</p><div className="grid grid-cols-2 gap-2">{THEMES.map((theme) => { const active = portfolio.theme === theme.id; return <button key={theme.id} type="button" onClick={() => changeTheme(theme.id)} aria-pressed={active} title={theme.desc} className={`rounded-2xl border p-2 text-left transition ${active ? "border-[#16B8B1] bg-[#16B8B1]/10 ring-1 ring-[#16B8B1]" : "border-slate-200 hover:border-slate-300"}`}><span className={`block h-9 rounded-lg ${theme.preview}`} /><span className="mt-2 flex items-center justify-between text-[11px] font-extrabold text-slate-700">{theme.label}{active && <Check size={12} className="text-[#16B8B1]" />}</span><span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{theme.desc}</span></button>; })}</div></Panel>}
-
-              {profile.is_young_talent && <Panel title="Conseils Young Talent"><ol className="space-y-3 text-xs font-medium leading-5 text-slate-500">{[<>Ajoutez vos <strong className="text-slate-700">projets universitaires</strong> pour illustrer vos compétences.</>, <>Précisez vos <strong className="text-slate-700">disponibilités</strong> pour les stages et alternances.</>, <>Mettez à jour votre <strong className="text-slate-700">CV</strong> et votre profil LinkedIn.</>].map((tip, i) => <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[10px] font-extrabold text-[#0F9691]">{i + 1}</span><span>{tip}</span></li>)}</ol></Panel>}
+              {profile.is_young_talent && <Panel title="Conseils Young Talent"><ol className="space-y-3 text-xs font-medium leading-5 text-slate-500">{[<>Ajoutez vos <strong className="text-[#0B3445]">projets universitaires</strong> pour illustrer vos compétences.</>, <>Précisez vos <strong className="text-[#0B3445]">disponibilités</strong> pour les stages et alternances.</>, <>Mettez à jour votre <strong className="text-[#0B3445]">CV</strong> et votre profil LinkedIn.</>].map((tip, i) => <li key={i} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#16B8B1]/10 text-[10px] font-extrabold text-[#0F9691]">{i + 1}</span><span>{tip}</span></li>)}</ol></Panel>}
             </aside>
           </div>
         </div>
@@ -641,9 +718,13 @@ export default function Profile() {
 
         {previewOpen && <PublicPortfolio asModal onClose={() => setPreviewOpen(false)} data={{ ...portfolio, profile_data: profile, projects: portfolio.projects || [], public_slug: portfolio.public_slug, accent_color: portfolio.accent_color || "#16B8B1" }} />}
 
-        {/* MODAL DE SUCCÈS */}
-        {successMessage && (
-          <SuccessFlash message={successMessage} duration={2200} onClose={() => setSuccessMessage(null)} />
+        {confirm && (
+          <ConfirmDialog
+            message={confirm.message}
+            confirmLabel={confirm.confirmLabel}
+            onCancel={() => setConfirm(null)}
+            onConfirm={async () => { const fn = confirm.onConfirm; setConfirm(null); await fn(); }}
+          />
         )}
       </div>
     </AppShell>
@@ -654,12 +735,17 @@ export default function Profile() {
    COMPOSANTS D'INTERFACE
 ============================================================ */
 
-function Panel({ title, count, action, children, className = "" }) {
+function Panel({ title, count, action, icon: Icon, children, className = "" }) {
   return (
     <section className={`${CARD} ${className}`}>
       <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="truncate text-base font-extrabold tracking-tight text-[#0B1F33]">{title}</h2>
+          {Icon && (
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90">
+              <Icon size={15} />
+            </span>
+          )}
+          <h2 className="truncate text-[15px] font-extrabold tracking-tight text-[#0B3445]">{title}</h2>
           {typeof count === "number" && <span className="rounded-full bg-[#16B8B1]/10 px-2 py-0.5 text-[11px] font-extrabold text-[#0F9691]">{count}</span>}
         </div>
         {action}
@@ -694,40 +780,51 @@ function Chip({ tone = "emerald", children }) {
   );
 }
 
-function LevelDots({ level }) {
+function LevelDots({ level, small = false }) {
   const rank = LEVEL_RANK[level] || 2;
   return (
-    <span className="flex items-center gap-1" aria-label={LEVEL_LABEL[level] || "Intermédiaire"}>
+    <span className="flex items-center gap-0.5" aria-label={LEVEL_LABEL[level] || "Intermédiaire"}>
       {[1, 2, 3, 4].map((n) => (
-        <span key={n} className={`h-1.5 w-4 rounded-full ${n <= rank ? "bg-[#16B8B1]" : "bg-slate-200"}`} />
+        <span key={n} className={`rounded-full ${small ? "h-1.5 w-3" : "h-1.5 w-4"} ${n <= rank ? "bg-[#16B8B1]" : "bg-[#0B3445]/10"}`} />
       ))}
     </span>
   );
 }
 
-function EmptyBlock({ text, actionLabel, onAction, compact = false }) {
+/* État vide : icône discrète, texte, action claire */
+function EmptyBlock({ icon: Icon, title, text, actionLabel, onAction, compact = false }) {
   return (
-    <div className={`flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-[#F3F6FC]/60 px-4 text-center ${compact ? "py-5" : "py-9"}`}>
-      <p className="text-sm font-medium text-slate-500">{text}</p>
+    <div className={`flex items-center gap-4 rounded-2xl bg-white/45 px-5 ring-1 ring-dashed ring-[#16B8B1]/35 ${compact ? "py-4" : "py-6"}`}>
+      {Icon && (
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90">
+          <Icon size={19} />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        {title && <p className="text-sm font-extrabold text-[#0B3445]">{title}</p>}
+        <p className="text-xs font-medium leading-5 text-slate-500">{text}</p>
+      </div>
       {onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-3 rounded-xl bg-white px-4 py-2 text-sm font-bold text-[#0F9691] shadow-sm ring-1 ring-slate-200 transition hover:ring-[#16B8B1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+          className="hidden shrink-0 items-center gap-1 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0F9691] shadow-sm ring-1 ring-white/90 transition hover:ring-[#16B8B1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] sm:inline-flex"
         >
-          + {actionLabel}
+          <Plus size={13} strokeWidth={3} /> {actionLabel}
         </button>
       )}
     </div>
   );
 }
 
-function TextAction({ onClick, danger = false, children }) {
+function IconAction({ onClick, label, danger = false, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-lg px-2 py-1 text-xs font-bold text-slate-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+      aria-label={label}
+      title={label}
+      className={`flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
         danger ? "hover:bg-rose-50 hover:text-rose-600" : "hover:bg-[#16B8B1]/10 hover:text-[#0F9691]"
       }`}
     >
@@ -736,25 +833,25 @@ function TextAction({ onClick, danger = false, children }) {
   );
 }
 
-function TimelineCard({ title, items = [], emptyText, onAdd, onEdit, onDelete, render }) {
+function TimelineCard({ title, icon, items = [], emptyText, onAdd, onEdit, onDelete, render }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? items : items.slice(0, 3);
 
   return (
-    <Panel title={title} count={items.length} action={<AddButton onClick={onAdd}>Ajouter</AddButton>}>
+    <Panel title={title} icon={icon} count={items.length} action={<AddButton onClick={onAdd}>Ajouter</AddButton>}>
       {items.length === 0 ? (
-        <EmptyBlock text={emptyText} actionLabel="Ajouter" onAction={onAdd} compact />
+        <EmptyBlock icon={icon} text={emptyText} actionLabel="Ajouter" onAction={onAdd} compact />
       ) : (
         <>
-          <ol className="ml-1 space-y-5 border-l-2 border-slate-100 pl-6">
+          <ol className="ml-1.5 space-y-4 border-l-2 border-[#16B8B1]/20 pl-6">
             {visible.map((item) => (
-              <li key={item.id} className="relative">
-                <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-[#16B8B1] ring-4 ring-white" />
+              <li key={item.id} className="group relative rounded-2xl p-3 -ml-3 transition hover:bg-white/60">
+                <span className="absolute -left-[22px] top-[18px] h-3 w-3 rounded-full bg-[#16B8B1] ring-4 ring-white" />
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">{render(item)}</div>
-                  <div className="flex shrink-0 flex-col items-end sm:flex-row">
-                    <TextAction onClick={() => onEdit(item)}>Modifier</TextAction>
-                    <TextAction danger onClick={() => onDelete(item.id)}>Supprimer</TextAction>
+                  <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
+                    <IconAction label="Modifier" onClick={() => onEdit(item)}><Pencil size={13} /></IconAction>
+                    <IconAction label="Supprimer" danger onClick={() => onDelete(item.id)}><Trash2 size={13} /></IconAction>
                   </div>
                 </div>
               </li>
@@ -764,7 +861,7 @@ function TimelineCard({ title, items = [], emptyText, onAdd, onEdit, onDelete, r
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="mt-4 text-xs font-bold text-[#0F9691] underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+              className="mt-3 text-xs font-bold text-[#0F9691] underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
             >
               {showAll ? "Voir moins" : `Voir tout (${items.length})`}
             </button>
@@ -777,20 +874,20 @@ function TimelineCard({ title, items = [], emptyText, onAdd, onEdit, onDelete, r
 
 function ProjectsPanel({ projects, onAdd, onEdit, onDelete }) {
   const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? projects : projects.slice(0, 4);
+  const visible = showAll ? projects : projects.slice(0, 6);
 
   return (
-    <Panel title="Projets & réalisations" count={projects.length} action={<AddButton onClick={onAdd}>Ajouter</AddButton>}>
+    <Panel title="Projets & réalisations" icon={Layers} count={projects.length} action={<AddButton onClick={onAdd}>Ajouter</AddButton>}>
       {projects.length === 0 ? (
-        <EmptyBlock text="Aucun projet pour l'instant." actionLabel="Ajouter un projet" onAction={onAdd} />
+        <EmptyBlock icon={Layers} title="Aucun projet pour l'instant" text="Un projet avec un aperçu et un lien vaut mieux qu'un long paragraphe. Montrez ce que vous savez faire." actionLabel="Ajouter un projet" onAction={onAdd} />
       ) : (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {visible.map((p) => (
               <ProjectCard key={p.id} project={p} onEdit={onEdit} onDelete={onDelete} />
             ))}
           </ul>
-          {projects.length > 4 && (
+          {projects.length > 6 && (
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
@@ -816,8 +913,8 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
     (p.image_path ? `${STORAGE_URL}/${p.image_path}` : null);
 
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/70 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,35,64,0.08)] hover:ring-[#16B8B1]/40">
-      <div className="relative h-40 w-full overflow-hidden">
+    <li className="group relative flex flex-col overflow-hidden rounded-[22px] bg-white/80 ring-1 ring-white/90 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_22px_40px_-24px_rgba(11,52,69,0.45)] hover:ring-[#16B8B1]/35">
+      <div className="relative h-36 w-full overflow-hidden">
         {image ? (
           <img
             src={image}
@@ -841,14 +938,14 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
           <button
             type="button"
             onClick={() => onEdit(p)}
-            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-sm transition hover:text-[#0F9691]"
+            className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0B3445] shadow-sm transition hover:text-[#0F9691]"
           >
             Modifier
           </button>
           <button
             type="button"
             onClick={() => onDelete(p.id)}
-            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-sm transition hover:text-rose-600"
+            className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0B3445] shadow-sm transition hover:text-rose-600"
           >
             Supprimer
           </button>
@@ -856,19 +953,19 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="line-clamp-1 text-sm font-extrabold text-[#0B1F33]">{p.title}</h3>
+        <h3 className="line-clamp-1 text-sm font-extrabold text-[#0B3445]">{p.title}</h3>
 
         {p.description && <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-5 text-slate-500">{p.description}</p>}
 
         {techs.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {techs.slice(0, 4).map((t, i) => (
-              <span key={i} className="rounded-full bg-[#F3F6FC] px-2.5 py-1 text-[10px] font-bold text-slate-600">
+              <span key={i} className="rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[10px] font-bold text-[#0F9691]">
                 {t}
               </span>
             ))}
             {techs.length > 4 && (
-              <span className="rounded-full bg-[#F3F6FC] px-2.5 py-1 text-[10px] font-bold text-slate-400">+{techs.length - 4}</span>
+              <span className="rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-bold text-slate-400 ring-1 ring-white/90">+{techs.length - 4}</span>
             )}
           </div>
         )}
@@ -891,22 +988,22 @@ function ProjectCard({ project: p, onEdit, onDelete }) {
 }
 
 function ProfileSkeleton() {
-  const pulse = "animate-pulse motion-reduce:animate-none rounded-[22px] bg-white";
+  const pulse = "animate-pulse motion-reduce:animate-none rounded-[26px] bg-white/60";
   return (
     <AppShell>
       <JakartaStyle />
-      <div className={`${JAKARTA} mx-auto grid max-w-[1500px] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]`} role="status" aria-label="Chargement du profil">
+      <div className={`${JAKARTA} mx-auto grid max-w-[1500px] gap-5 xl:grid-cols-[minmax(0,1fr)_350px]`} role="status" aria-label="Chargement du profil">
         <div className="space-y-5">
-          <div className={`h-80 ${pulse}`} />
-          <div className={`h-16 ${pulse}`} />
+          <div className={`h-72 ${pulse}`} />
+          <div className={`h-14 ${pulse}`} />
           <div className="grid gap-5 md:grid-cols-2">
             <div className={`h-52 ${pulse}`} />
             <div className={`h-52 ${pulse}`} />
           </div>
         </div>
         <div className="space-y-5">
-          <div className={`h-44 ${pulse}`} />
-          <div className={`h-60 ${pulse}`} />
+          <div className={`h-64 ${pulse}`} />
+          <div className={`h-52 ${pulse}`} />
         </div>
       </div>
     </AppShell>
@@ -932,8 +1029,8 @@ function EmptyProfileCreate({ onCreated, showToast }) {
 
   return (
     <div className={`mx-auto mt-10 max-w-md p-8 ${CARD}`}>
-      <p className="text-xs font-bold text-[#0F9691]">Bienvenue</p>
-      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0B1F33]">Créons votre profil</h1>
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F9691]">Bienvenue</p>
+      <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0B3445]">Créons votre profil</h1>
       <p className="mt-1 text-sm font-medium text-slate-500">Un titre professionnel suffit pour commencer.</p>
       <form onSubmit={submit} className="mt-6 space-y-3">
         <select
@@ -959,15 +1056,44 @@ function EmptyProfileCreate({ onCreated, showToast }) {
   );
 }
 
+/* Confirmation élégante (remplace window.confirm) */
+function ConfirmDialog({ message, confirmLabel = "Supprimer", onCancel, onConfirm }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div className={`${JAKARTA} fixed inset-0 z-[60] flex items-center justify-center bg-[#0B3445]/35 p-4 backdrop-blur-md`} onClick={onCancel}>
+      <div role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-[28px] bg-white/95 p-7 text-center shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] ring-1 ring-white" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500"><Trash2 size={22} /></div>
+        <h3 className="mt-4 text-base font-extrabold text-[#0B3445]">{message}</h3>
+        <p className="mt-1 text-sm text-slate-500">Cette action est irréversible.</p>
+        <div className="mt-6 flex gap-2">
+          <button type="button" onClick={onCancel} className={`${BTN_SECONDARY} flex-1`}>Annuler</button>
+          <button type="button" onClick={onConfirm} className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-[.98]">{confirmLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Fenêtre modale : verre clair, titre compact, formulaire spacieux */
 function ModalShell({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <div className={`${JAKARTA} fixed inset-0 z-50 flex items-center justify-center p-4`}>
-      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[#0B1F33]/60 backdrop-blur-sm" />
-      <div role="dialog" aria-modal="true" aria-label={title} className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_30px_90px_rgba(6,20,31,0.35)]">
-        <div className="relative flex items-center gap-3 overflow-hidden bg-gradient-to-br from-[#0B2235] to-[#0E3D4F] px-6 py-5">
-          <span className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/30 blur-2xl" />
-          <h3 className="relative min-w-0 flex-1 truncate text-base font-extrabold tracking-tight text-white">{title}</h3>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:rotate-90 hover:bg-white/20"><X size={17} /></button>
+      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 bg-[#0B3445]/35 backdrop-blur-md" />
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[30px] bg-white/92 shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] ring-1 ring-white backdrop-blur-2xl">
+        <div className="flex items-center gap-3 border-b border-[#0B3445]/[0.07] px-6 py-4">
+          <h3 className="min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-[#0B3445]">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B3445]/5 text-[#0B3445] transition hover:bg-[#0B3445]/10"><X size={17} /></button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
       </div>
@@ -1171,56 +1297,63 @@ function ModalInfo({ profile, onSuccess, onClose, flash }) {
 
   return (
     <>
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Titre professionnel">
-          <input className={FIELD_CLS} value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} />
-        </Field>
+      <form onSubmit={submit} className="space-y-6">
+        <FormSection title="Présentation">
+          <Field label="Titre professionnel">
+            <input className={FIELD_CLS} value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} />
+          </Field>
+          <Field label="Bio">
+            <textarea rows={3} className={FIELD_CLS} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
+          </Field>
+        </FormSection>
 
-        <Field label="Bio">
-          <textarea rows={3} className={FIELD_CLS} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
-        </Field>
+        <FormSection title="Coordonnées">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-[#0B3445]/80">Localisation</label>
+              <MapButton onClick={() => setMapOpen(true)} />
+            </div>
 
-        <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label className="block text-xs font-bold text-slate-600">Localisation</label>
-            <MapButton onClick={() => setMapOpen(true)} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input className={FIELD_CLS} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Ville" />
+              <input className={FIELD_CLS} value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Pays" />
+            </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input className={FIELD_CLS} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Ville" />
-            <input className={FIELD_CLS} value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Pays" />
+          <Field label="Téléphone">
+            <input
+              type="tel"
+              className={`${FIELD_CLS} ${errors.phone ? "!ring-rose-300" : ""}`}
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
+              placeholder="034 56 789 00"
+              autoComplete="tel"
+            />
+            <FieldError>{errors.phone}</FieldError>
+            <FieldHint>Format : 034 56 789 00 (10 chiffres, commence par 0). Jamais affiché publiquement.</FieldHint>
+          </Field>
+        </FormSection>
+
+        <FormSection title="Liens professionnels">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="LinkedIn">
+              <input className={`${FIELD_CLS} ${errors.linkedin_url ? "!ring-rose-300" : ""}`} value={form.linkedin_url} onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })} placeholder="https://linkedin.com/in/..." />
+              <FieldError>{errors.linkedin_url}</FieldError>
+            </Field>
+            <Field label="Portfolio">
+              <input className={`${FIELD_CLS} ${errors.portfolio_url ? "!ring-rose-300" : ""}`} value={form.portfolio_url} onChange={(e) => setForm({ ...form, portfolio_url: e.target.value })} placeholder="https://..." />
+              <FieldError>{errors.portfolio_url}</FieldError>
+            </Field>
+            <Field label="GitHub">
+              <input className={`${FIELD_CLS} ${errors.github_url ? "!ring-rose-300" : ""}`} value={form.github_url} onChange={(e) => setForm({ ...form, github_url: e.target.value })} placeholder="https://github.com/..." />
+              <FieldError>{errors.github_url}</FieldError>
+            </Field>
+            <Field label="Behance">
+              <input className={`${FIELD_CLS} ${errors.behance_url ? "!ring-rose-300" : ""}`} value={form.behance_url} onChange={(e) => setForm({ ...form, behance_url: e.target.value })} placeholder="https://behance.net/..." />
+              <FieldError>{errors.behance_url}</FieldError>
+            </Field>
           </div>
-        </div>
-
-        <Field label="Téléphone">
-          <input
-            type="tel"
-            className={`${FIELD_CLS} ${errors.phone ? "border-rose-300" : ""}`}
-            value={form.phone}
-            onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
-            placeholder="034 56 789 00"
-            autoComplete="tel"
-          />
-          <FieldError>{errors.phone}</FieldError>
-          <FieldHint>Format : 034 56 789 00 (10 chiffres, commence par 0). Jamais affiché publiquement.</FieldHint>
-        </Field>
-
-        <Field label="LinkedIn">
-          <input className={`${FIELD_CLS} ${errors.linkedin_url ? "border-rose-300" : ""}`} value={form.linkedin_url} onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })} placeholder="https://linkedin.com/in/..." />
-          <FieldError>{errors.linkedin_url}</FieldError>
-        </Field>
-        <Field label="Portfolio">
-          <input className={`${FIELD_CLS} ${errors.portfolio_url ? "border-rose-300" : ""}`} value={form.portfolio_url} onChange={(e) => setForm({ ...form, portfolio_url: e.target.value })} placeholder="https://..." />
-          <FieldError>{errors.portfolio_url}</FieldError>
-        </Field>
-        <Field label="GitHub">
-          <input className={`${FIELD_CLS} ${errors.github_url ? "border-rose-300" : ""}`} value={form.github_url} onChange={(e) => setForm({ ...form, github_url: e.target.value })} placeholder="https://github.com/..." />
-          <FieldError>{errors.github_url}</FieldError>
-        </Field>
-        <Field label="Behance">
-          <input className={`${FIELD_CLS} ${errors.behance_url ? "border-rose-300" : ""}`} value={form.behance_url} onChange={(e) => setForm({ ...form, behance_url: e.target.value })} placeholder="https://behance.net/..." />
-          <FieldError>{errors.behance_url}</FieldError>
-        </Field>
+        </FormSection>
 
         <ModalFooter saving={saving} onClose={onClose} />
       </form>
@@ -1438,16 +1571,16 @@ function ModalSkill({ onSuccess, onClose, flash }) {
   };
 
   const squareBtn =
-    "flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 transition hover:border-[#16B8B1] hover:text-[#0F9691]";
+    "flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-2xl bg-white/80 text-slate-600 ring-1 ring-[#0B3445]/10 transition hover:text-[#0F9691] hover:ring-[#16B8B1]";
   const inlineAdd =
-    "flex gap-2 rounded-2xl border border-slate-200 bg-[#F3F6FC] p-2";
+    "flex gap-2 rounded-2xl bg-white/60 p-2 ring-1 ring-white/90";
   const inlineAddBtn =
-    "rounded-xl bg-[#16B8B1] px-4 text-xs font-extrabold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white disabled:opacity-50";
+    "rounded-xl bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] px-4 text-xs font-extrabold text-[#0B1F33] transition hover:brightness-95 disabled:opacity-50";
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="rounded-2xl bg-[#16B8B1]/10 p-4">
-        <p className="text-sm font-extrabold text-[#0B1F33]">Référentiel ouvert à tous les métiers</p>
+      <div className="rounded-2xl bg-[#16B8B1]/10 p-4 ring-1 ring-[#16B8B1]/20">
+        <p className="text-sm font-extrabold text-[#0B3445]">Référentiel ouvert à tous les métiers</p>
         <p className="mt-1 text-xs font-medium leading-5 text-slate-600">
           Choisissez une catégorie, puis une sous-catégorie. Si elle n’existe pas, ajoutez-la : cette structure fonctionne pour tout domaine professionnel.
         </p>
@@ -1563,7 +1696,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
               value={selectedSkill?.name || skillSearch}
               onChange={(e) => { setSelectedSkill(null); setSkillSearch(e.target.value); }}
               placeholder="Rechercher ou saisir une compétence"
-              className={`${SKILL_FIELD} pl-10 ${selectedSkill ? "!border-[#16B8B1] !bg-[#16B8B1]/5" : ""}`}
+              className={`${SKILL_FIELD} pl-10 ${selectedSkill ? "!ring-2 !ring-[#16B8B1] !bg-[#16B8B1]/5" : ""}`}
             />
             {selectedSkill && (
               <button
@@ -1578,17 +1711,17 @@ function ModalSkill({ onSuccess, onClose, flash }) {
           </div>
 
           {skillSearch.trim().length >= 2 && !selectedSkill && (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#0B3445]/10">
               {searchingSkills ? (
                 <p className="px-4 py-3 text-xs font-medium text-slate-500">Recherche en cours…</p>
               ) : skillResults.length > 0 ? (
-                <ul className="max-h-44 divide-y divide-slate-100 overflow-y-auto">
+                <ul className="max-h-44 divide-y divide-[#0B3445]/[0.06] overflow-y-auto">
                   {skillResults.map((s) => (
                     <li key={s.id}>
                       <button
                         type="button"
                         onClick={() => { setSelectedSkill(s); setSkillSearch(s.name); }}
-                        className="w-full px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-[#F3F6FC]"
+                        className="w-full px-4 py-2.5 text-left text-sm font-medium text-[#0B3445] transition hover:bg-[#16B8B1]/10"
                       >
                         {s.name}
                       </button>
@@ -1631,7 +1764,7 @@ function ModalSkill({ onSuccess, onClose, flash }) {
         </div>
       )}
 
-      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-[#0B3445]/[0.07] pt-4 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} className={BTN_SECONDARY}>Annuler</button>
         <button
           type="submit"
@@ -1695,53 +1828,61 @@ function ModalExperience({ item, onSuccess, onClose, flash }) {
 
   return (
     <>
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Poste *">
-          <input className={`${FIELD_CLS} ${errors.title ? "border-rose-300" : ""}`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <FieldError>{errors.title}</FieldError>
-        </Field>
+      <form onSubmit={submit} className="space-y-6">
+        <FormSection title="Poste">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Poste *">
+              <input className={`${FIELD_CLS} ${errors.title ? "!ring-rose-300" : ""}`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              <FieldError>{errors.title}</FieldError>
+            </Field>
 
-        <Field label="Entreprise *">
-          <input className={`${FIELD_CLS} ${errors.company ? "border-rose-300" : ""}`} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-          <FieldError>{errors.company}</FieldError>
-        </Field>
-
-        <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label className="block text-xs font-bold text-slate-600">Lieu</label>
-            <MapButton onClick={() => setMapOpen(true)} />
+            <Field label="Entreprise *">
+              <input className={`${FIELD_CLS} ${errors.company ? "!ring-rose-300" : ""}`} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
+              <FieldError>{errors.company}</FieldError>
+            </Field>
           </div>
-          <input
-            className={FIELD_CLS}
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            placeholder="Ville ou pays (ex: Antananarivo)"
-          />
-        </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Début">
-            <input type="date" className={FIELD_CLS} value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-[#0B3445]/80">Lieu</label>
+              <MapButton onClick={() => setMapOpen(true)} />
+            </div>
+            <input
+              className={FIELD_CLS}
+              value={form.location}
+              onChange={(e) => setForm({ ...form, location: e.target.value })}
+              placeholder="Ville ou pays (ex: Antananarivo)"
+            />
+          </div>
+        </FormSection>
+
+        <FormSection title="Période">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Début">
+              <input type="date" className={FIELD_CLS} value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+            </Field>
+            <Field label="Fin">
+              <input type="date" disabled={form.is_current} className={`${FIELD_CLS} ${errors.end_date ? "!ring-rose-300" : ""} disabled:opacity-50`} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+              <FieldError>{errors.end_date}</FieldError>
+            </Field>
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#0B3445]">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]"
+              checked={form.is_current}
+              onChange={(e) => setForm({ ...form, is_current: e.target.checked, end_date: e.target.checked ? "" : form.end_date })}
+            />
+            Poste actuel
+          </label>
+        </FormSection>
+
+        <FormSection title="Missions">
+          <Field label="Description">
+            <textarea rows={4} className={FIELD_CLS} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </Field>
-          <Field label="Fin">
-            <input type="date" disabled={form.is_current} className={`${FIELD_CLS} ${errors.end_date ? "border-rose-300" : ""} disabled:bg-slate-50 disabled:opacity-60`} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
-            <FieldError>{errors.end_date}</FieldError>
-          </Field>
-        </div>
-
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]"
-            checked={form.is_current}
-            onChange={(e) => setForm({ ...form, is_current: e.target.checked, end_date: e.target.checked ? "" : form.end_date })}
-          />
-          Poste actuel
-        </label>
-
-        <Field label="Description">
-          <textarea rows={3} className={FIELD_CLS} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-        </Field>
+        </FormSection>
 
         <ModalFooter saving={saving} onClose={onClose} />
       </form>
@@ -1811,76 +1952,83 @@ function ModalEducation({ item, onSuccess, onClose, flash }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <Field label="Diplôme *">
-        <input className={`${FIELD_CLS} ${errors.degree ? "border-rose-300" : ""}`} value={form.degree} onChange={(e) => setForm({ ...form, degree: e.target.value })} />
-        <FieldError>{errors.degree}</FieldError>
-      </Field>
-      <Field label="Établissement *">
-        <input
-          list="uni-list"
-          className={`${FIELD_CLS} ${errors.institution ? "border-rose-300" : ""}`}
-          value={form.institution}
-          onChange={(e) => setForm({ ...form, institution: e.target.value })}
-        />
-        <datalist id="uni-list">
-          {unis.map((u) => <option key={u.id} value={u.name} />)}
-        </datalist>
-        <FieldError>{errors.institution}</FieldError>
-      </Field>
-      <Field label="Domaine">
-        <input className={FIELD_CLS} value={form.field_of_study} onChange={(e) => setForm({ ...form, field_of_study: e.target.value })} />
-      </Field>
-      <Field label="Niveau d'études">
-        <div className="flex flex-wrap gap-1.5">
-          {["L1", "L2", "L3", "M1", "M2", "Licence", "Master", "BTS", "DUT", "Doctorat", "Autre"].map((v) => {
-            const active = form.study_level === v;
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setForm({ ...form, study_level: active ? "" : v, custom_study_level: "" })}
-                aria-pressed={active}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${active ? PILL_ON : PILL_OFF}`}
-              >
-                {v}
-              </button>
-            );
-          })}
-        </div>
-
-        {form.study_level === "Autre" && (
-          <div className="mt-2.5">
+    <form onSubmit={submit} className="space-y-6">
+      <FormSection title="Diplôme">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Diplôme *">
+            <input className={`${FIELD_CLS} ${errors.degree ? "!ring-rose-300" : ""}`} value={form.degree} onChange={(e) => setForm({ ...form, degree: e.target.value })} />
+            <FieldError>{errors.degree}</FieldError>
+          </Field>
+          <Field label="Établissement *">
             <input
-              type="text"
-              autoFocus
-              placeholder="Précisez votre niveau (ex: C2, Bac+4, Certificat pro...)"
-              className={FIELD_CLS}
-              value={form.custom_study_level || ""}
-              onChange={(e) => setForm({ ...form, custom_study_level: e.target.value })}
+              list="uni-list"
+              className={`${FIELD_CLS} ${errors.institution ? "!ring-rose-300" : ""}`}
+              value={form.institution}
+              onChange={(e) => setForm({ ...form, institution: e.target.value })}
             />
-            <FieldHint>Ce niveau personnalisé sera utilisé dans votre profil.</FieldHint>
+            <datalist id="uni-list">
+              {unis.map((u) => <option key={u.id} value={u.name} />)}
+            </datalist>
+            <FieldError>{errors.institution}</FieldError>
+          </Field>
+        </div>
+        <Field label="Domaine">
+          <input className={FIELD_CLS} value={form.field_of_study} onChange={(e) => setForm({ ...form, field_of_study: e.target.value })} />
+        </Field>
+        <Field label="Niveau d'études">
+          <div className="flex flex-wrap gap-1.5">
+            {["L1", "L2", "L3", "M1", "M2", "Licence", "Master", "BTS", "DUT", "Doctorat", "Autre"].map((v) => {
+              const active = form.study_level === v;
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setForm({ ...form, study_level: active ? "" : v, custom_study_level: "" })}
+                  aria-pressed={active}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${active ? PILL_ON : PILL_OFF}`}
+                >
+                  {v}
+                </button>
+              );
+            })}
           </div>
-        )}
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Début">
-          <input type="date" className={FIELD_CLS} value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+
+          {form.study_level === "Autre" && (
+            <div className="mt-2.5">
+              <input
+                type="text"
+                autoFocus
+                placeholder="Précisez votre niveau (ex: C2, Bac+4, Certificat pro...)"
+                className={FIELD_CLS}
+                value={form.custom_study_level || ""}
+                onChange={(e) => setForm({ ...form, custom_study_level: e.target.value })}
+              />
+              <FieldHint>Ce niveau personnalisé sera utilisé dans votre profil.</FieldHint>
+            </div>
+          )}
         </Field>
-        <Field label="Fin">
-          <input type="date" disabled={form.is_current} className={`${FIELD_CLS} ${errors.end_date ? "border-rose-300" : ""} disabled:bg-slate-50 disabled:opacity-60`} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
-          <FieldError>{errors.end_date}</FieldError>
-        </Field>
-      </div>
-      <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700">
-        <input
-          type="checkbox"
-          className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]"
-          checked={form.is_current}
-          onChange={(e) => setForm({ ...form, is_current: e.target.checked, end_date: e.target.checked ? "" : form.end_date })}
-        />
-        En cours
-      </label>
+      </FormSection>
+
+      <FormSection title="Période">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Début">
+            <input type="date" className={FIELD_CLS} value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+          </Field>
+          <Field label="Fin">
+            <input type="date" disabled={form.is_current} className={`${FIELD_CLS} ${errors.end_date ? "!ring-rose-300" : ""} disabled:opacity-50`} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+            <FieldError>{errors.end_date}</FieldError>
+          </Field>
+        </div>
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#0B3445]">
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]"
+            checked={form.is_current}
+            onChange={(e) => setForm({ ...form, is_current: e.target.checked, end_date: e.target.checked ? "" : form.end_date })}
+          />
+          En cours
+        </label>
+      </FormSection>
       <ModalFooter saving={saving} onClose={onClose} />
     </form>
   );
@@ -1926,29 +2074,35 @@ function ModalProject({ item, onSuccess, onClose, flash }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <Field label="Titre *">
-        <input className={`${FIELD_CLS} ${errors.title ? "border-rose-300" : ""}`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-        <FieldError>{errors.title}</FieldError>
-      </Field>
-      <Field label="Description">
-        <textarea rows={3} className={FIELD_CLS} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-      </Field>
-      <Field label="Type de projet">
-        <select className={FIELD_CLS} value={form.project_type} onChange={(e) => setForm({ ...form, project_type: e.target.value })}>
-          <option value="academic">Universitaire</option>
-          <option value="personal">Personnel</option>
-          <option value="professional">Professionnel</option>
-        </select>
-      </Field>
-      <Field label="Technologies">
-        <input className={FIELD_CLS} value={form.technologies} onChange={(e) => setForm({ ...form, technologies: e.target.value })} placeholder="React, Node.js, Figma" />
-        <FieldHint>Séparez les technologies par des virgules.</FieldHint>
-      </Field>
-      <Field label="Lien du projet">
-        <input className={`${FIELD_CLS} ${errors.project_url ? "border-rose-300" : ""}`} value={form.project_url} onChange={(e) => setForm({ ...form, project_url: e.target.value })} placeholder="https://..." />
-        <FieldError>{errors.project_url}</FieldError>
-      </Field>
+    <form onSubmit={submit} className="space-y-6">
+      <FormSection title="Le projet">
+        <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
+          <Field label="Titre *">
+            <input className={`${FIELD_CLS} ${errors.title ? "!ring-rose-300" : ""}`} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <FieldError>{errors.title}</FieldError>
+          </Field>
+          <Field label="Type de projet">
+            <select className={FIELD_CLS} value={form.project_type} onChange={(e) => setForm({ ...form, project_type: e.target.value })}>
+              <option value="academic">Universitaire</option>
+              <option value="personal">Personnel</option>
+              <option value="professional">Professionnel</option>
+            </select>
+          </Field>
+        </div>
+        <Field label="Description">
+          <textarea rows={4} className={FIELD_CLS} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </Field>
+      </FormSection>
+      <FormSection title="Détails">
+        <Field label="Technologies">
+          <input className={FIELD_CLS} value={form.technologies} onChange={(e) => setForm({ ...form, technologies: e.target.value })} placeholder="React, Node.js, Figma" />
+          <FieldHint>Séparez les technologies par des virgules.</FieldHint>
+        </Field>
+        <Field label="Lien du projet">
+          <input className={`${FIELD_CLS} ${errors.project_url ? "!ring-rose-300" : ""}`} value={form.project_url} onChange={(e) => setForm({ ...form, project_url: e.target.value })} placeholder="https://..." />
+          <FieldError>{errors.project_url}</FieldError>
+        </Field>
+      </FormSection>
       <ModalFooter saving={saving} onClose={onClose} />
     </form>
   );
@@ -1994,26 +2148,26 @@ function ModalCertification({ item, onSuccess, onClose, flash }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <Field label="Nom *">
-        <input className={`${FIELD_CLS} ${errors.name ? "border-rose-300" : ""}`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <FieldError>{errors.name}</FieldError>
-      </Field>
-      <Field label="Organisme *">
-        <input className={`${FIELD_CLS} ${errors.issuing_organization ? "border-rose-300" : ""}`} value={form.issuing_organization} onChange={(e) => setForm({ ...form, issuing_organization: e.target.value })} />
-        <FieldError>{errors.issuing_organization}</FieldError>
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nom *">
+          <input className={`${FIELD_CLS} ${errors.name ? "!ring-rose-300" : ""}`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <FieldError>{errors.name}</FieldError>
+        </Field>
+        <Field label="Organisme *">
+          <input className={`${FIELD_CLS} ${errors.issuing_organization ? "!ring-rose-300" : ""}`} value={form.issuing_organization} onChange={(e) => setForm({ ...form, issuing_organization: e.target.value })} />
+          <FieldError>{errors.issuing_organization}</FieldError>
+        </Field>
         <Field label="Date d'obtention">
           <input type="date" className={FIELD_CLS} value={form.issue_date} onChange={(e) => setForm({ ...form, issue_date: e.target.value })} />
         </Field>
         <Field label="Expiration">
-          <input type="date" className={`${FIELD_CLS} ${errors.expiration_date ? "border-rose-300" : ""}`} value={form.expiration_date} onChange={(e) => setForm({ ...form, expiration_date: e.target.value })} />
+          <input type="date" className={`${FIELD_CLS} ${errors.expiration_date ? "!ring-rose-300" : ""}`} value={form.expiration_date} onChange={(e) => setForm({ ...form, expiration_date: e.target.value })} />
           <FieldError>{errors.expiration_date}</FieldError>
         </Field>
       </div>
       <Field label="Lien">
-        <input className={`${FIELD_CLS} ${errors.credential_url ? "border-rose-300" : ""}`} value={form.credential_url} onChange={(e) => setForm({ ...form, credential_url: e.target.value })} placeholder="https://..." />
+        <input className={`${FIELD_CLS} ${errors.credential_url ? "!ring-rose-300" : ""}`} value={form.credential_url} onChange={(e) => setForm({ ...form, credential_url: e.target.value })} placeholder="https://..." />
         <FieldError>{errors.credential_url}</FieldError>
       </Field>
       <ModalFooter saving={saving} onClose={onClose} />
@@ -2053,19 +2207,21 @@ function ModalLanguage({ item, onSuccess, onClose, flash }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <Field label="Langue *">
-        <input className={`${FIELD_CLS} ${errors.name ? "border-rose-300" : ""}`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <FieldError>{errors.name}</FieldError>
-      </Field>
-      <Field label="Niveau">
-        <select className={FIELD_CLS} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
-          <option value="basic">Notions</option>
-          <option value="conversational">Intermédiaire</option>
-          <option value="fluent">Courant</option>
-          <option value="native">Langue maternelle</option>
-        </select>
-      </Field>
+    <form onSubmit={submit} className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Langue *">
+          <input className={`${FIELD_CLS} ${errors.name ? "!ring-rose-300" : ""}`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <FieldError>{errors.name}</FieldError>
+        </Field>
+        <Field label="Niveau">
+          <select className={FIELD_CLS} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
+            <option value="basic">Notions</option>
+            <option value="conversational">Intermédiaire</option>
+            <option value="fluent">Courant</option>
+            <option value="native">Langue maternelle</option>
+          </select>
+        </Field>
+      </div>
       <ModalFooter saving={saving} onClose={onClose} />
     </form>
   );
@@ -2160,7 +2316,7 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
                 onClick={() => setForm({ ...form, status: s.v })}
                 aria-pressed={active}
                 className={`inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-sm font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
-                  active ? `${s.border} ${s.bg} ${s.text}` : "border-slate-200 bg-white text-slate-600 hover:bg-[#F3F6FC]"
+                  active ? `${s.border} ${s.bg} ${s.text}` : "border-transparent bg-white/70 text-slate-600 ring-1 ring-white/90 hover:bg-white"
                 }`}
               >
                 <span className={`h-2 w-2 rounded-full ${s.dot}`} />
@@ -2171,17 +2327,17 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
         </div>
       </section>
 
-      <section className="rounded-2xl bg-[#F3F6FC] p-4">
+      <section className="rounded-2xl bg-white/60 p-4 ring-1 ring-white/90">
         <Label>Période</Label>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <span className="mb-1 block text-[11px] font-semibold text-slate-500">Début *</span>
-            <input type="date" className={`${FIELD_CLS} !bg-white ${errors.start_at ? "border-rose-300" : ""}`} value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} />
+            <input type="date" className={`${FIELD_CLS} ${errors.start_at ? "!ring-rose-300" : ""}`} value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} />
             <FieldError>{errors.start_at}</FieldError>
           </div>
           <div>
             <span className="mb-1 block text-[11px] font-semibold text-slate-500">Fin *</span>
-            <input type="date" className={`${FIELD_CLS} !bg-white ${errors.end_at ? "border-rose-300" : ""}`} value={form.end_at} onChange={(e) => setForm({ ...form, end_at: e.target.value })} />
+            <input type="date" className={`${FIELD_CLS} ${errors.end_at ? "!ring-rose-300" : ""}`} value={form.end_at} onChange={(e) => setForm({ ...form, end_at: e.target.value })} />
             <FieldError>{errors.end_at}</FieldError>
           </div>
         </div>
@@ -2222,7 +2378,7 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
         <Label>Charge de travail</Label>
         <div className="mt-2.5 grid gap-3 sm:grid-cols-[1fr_auto]">
           <div>
-            <input type="number" min="0" max="100" className={`${FIELD_CLS} ${errors.workload_value ? "border-rose-300" : ""}`} value={form.workload_value} onChange={(e) => setForm({ ...form, workload_value: e.target.value })} placeholder="Ex: 50" />
+            <input type="number" min="0" max="100" className={`${FIELD_CLS} ${errors.workload_value ? "!ring-rose-300" : ""}`} value={form.workload_value} onChange={(e) => setForm({ ...form, workload_value: e.target.value })} placeholder="Ex: 50" />
             <FieldError>{errors.workload_value}</FieldError>
           </div>
           <select className={`${FIELD_CLS} sm:w-40`} value={form.workload_unit} onChange={(e) => setForm({ ...form, workload_unit: e.target.value })}>
@@ -2266,11 +2422,11 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
         <textarea rows={3} className={`${FIELD_CLS} mt-2.5`} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Ex: Disponible pour un stage de 6 mois à partir de mars" />
       </section>
 
-      <section className="rounded-2xl border border-dashed border-slate-300 p-4">
+      <section className="rounded-2xl border border-dashed border-[#16B8B1]/40 bg-white/40 p-4">
         <label className="flex cursor-pointer items-center gap-3">
           <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-[#16B8B1]" checked={form.is_recurring} onChange={(e) => setForm({ ...form, is_recurring: e.target.checked })} />
           <div>
-            <p className="text-sm font-extrabold text-[#0B1F33]">Disponibilité récurrente</p>
+            <p className="text-sm font-extrabold text-[#0B3445]">Disponibilité récurrente</p>
             <p className="text-xs font-medium text-slate-500">Ex: tous les lundis, une semaine sur deux...</p>
           </div>
         </label>
@@ -2288,7 +2444,7 @@ function ModalAvailability({ item, onSuccess, onClose, flash }) {
 /* ---------- Footer des modals ---------- */
 function ModalFooter({ saving, onClose }) {
   return (
-    <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
+    <div className="mt-6 flex justify-end gap-2 border-t border-[#0B3445]/[0.07] pt-4">
       <button type="button" onClick={onClose} className={BTN_SECONDARY}>
         Annuler
       </button>
@@ -2299,9 +2455,19 @@ function ModalFooter({ saving, onClose }) {
   );
 }
 
+/* ---------- Section de formulaire (titre + champs) ---------- */
+function FormSection({ title, children }) {
+  return (
+    <section className="space-y-4">
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0F9691]">{title}</p>
+      {children}
+    </section>
+  );
+}
+
 /* ---------- Libellé de section (sans icône) ---------- */
 function Label({ children }) {
-  return <span className="text-xs font-extrabold text-slate-500">{children}</span>;
+  return <span className="text-xs font-extrabold text-[#0B3445]/80">{children}</span>;
 }
 
 /* ---------- Logos des liens ---------- */

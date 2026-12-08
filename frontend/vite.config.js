@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [
     react(),
     mkcert({
-      hosts: ['talentshare.mg', 'localhost', '192.168.1.2'], // Déclarer le domaine
+      hosts: ['talentshare.mg', 'localhost', '192.168.1.2'],
       source: 'coding'
     })
   ],
@@ -19,11 +19,13 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://localhost:8001',
+        // 👇 REMPLACER localhost par le nom du conteneur
+        target: 'http://talentshare-backend:8001', 
         changeOrigin: true,
       },
       '/storage': {
-        target: 'http://localhost:8001',
+        // 👇 REMPLACER localhost par le nom du conteneur
+        target: 'http://talentshare-backend:8001',
         changeOrigin: true,
       },
     },

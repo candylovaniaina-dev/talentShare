@@ -66,13 +66,13 @@ function timeAgo(d) {
 /* Indicateur compact et cliquable */
 function Kpi({ label, value, hint, color, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="group bg-white px-5 py-4 text-left transition hover:bg-[#F8FAFD] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] dark:bg-[#131E47] dark:hover:bg-[#182559]">
+    <button type="button" onClick={onClick} className="group bg-white/75 px-5 py-4 text-left transition hover:bg-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] dark:bg-white/[0.06] dark:hover:bg-white/10">
       <span className="flex items-center gap-2">
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
-        <span className="truncate text-[12px] font-semibold text-[#526B83] dark:text-slate-300">{label}</span>
+        <span className="truncate text-[12px] font-semibold text-[#0B3445]/60 dark:text-slate-300">{label}</span>
         <ChevronRight size={13} className="ml-auto shrink-0 text-slate-300 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
       </span>
-      <span className="mt-1.5 block text-[22px] font-extrabold leading-none tracking-tight text-[#0B1F33] dark:text-white">{value}</span>
+      <span className="mt-1.5 block text-[22px] font-extrabold leading-none tracking-tight text-[#0B3445] dark:text-white">{value}</span>
       <span className="mt-1.5 block truncate text-[11.5px] text-slate-400">{hint}</span>
     </button>
   );
@@ -106,24 +106,24 @@ export default function UniversityHome({ me }) {
             <div className="flex items-center gap-3.5 p-4 sm:p-5">
               <Avatar name={uni.name} src={uni.logo_path} size={52} round="rounded-2xl" />
               <button type="button" disabled={!canWrite} onClick={() => setPublish({})}
-                className="flex h-12 min-w-0 flex-1 items-center justify-between rounded-full bg-[#F3F6FC] pl-5 pr-2 text-left text-[13.5px] font-medium text-slate-500 ring-1 ring-[#E4EBF1] transition hover:bg-white hover:ring-[#16B8B1] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">
+                className="flex h-12 min-w-0 flex-1 items-center justify-between rounded-full bg-white/60 pl-5 pr-2 text-left text-[13.5px] font-medium text-slate-500 ring-1 ring-white/90 transition hover:bg-white hover:ring-[#16B8B1] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">
                 <span className="truncate">Quelle ressource souhaitez-vous publier ?</span>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33] shadow-[0_6px_14px_-6px_rgba(22,184,177,.9)]"><Plus size={16} /></span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B3445] shadow-[0_6px_14px_-6px_rgba(22,184,177,.9)]"><Plus size={16} /></span>
               </button>
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-px border-t border-[#E4EBF1] bg-[#E4EBF1] dark:border-white/10 dark:bg-white/10">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-px border-t border-[#0B3445]/10 bg-[#0B3445]/10 dark:border-white/10 dark:bg-white/10">
               {TYPE_TILES.map((t) => (
                 <button key={t.type} type="button" disabled={!canWrite} onClick={() => setPublish({ type: t.type })}
-                  className="group flex items-center gap-3 bg-white px-5 py-4 text-left transition hover:bg-[#F8FAFD] disabled:opacity-60 dark:bg-[#131E47] dark:hover:bg-[#182559]">
-                  <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-105", t.dark ? "bg-[#0B1F33] text-white" : "bg-[#16B8B1]/12 text-[#0F9691]")}><t.icon size={18} /></span>
-                  <span className="min-w-0"><span className="block text-[13px] font-bold tracking-tight text-[#0B1F33] dark:text-white">{t.label}</span><span className="block truncate text-[11.5px] text-slate-400">{t.hint}</span></span>
+                  className="group flex items-center gap-3 bg-white/75 px-5 py-4 text-left transition hover:bg-white/90 disabled:opacity-60 dark:bg-white/[0.06] dark:hover:bg-white/10">
+                  <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition group-hover:scale-105", t.dark ? "bg-[#0B3445] text-white" : "bg-[#16B8B1]/12 text-[#0F9691]")}><t.icon size={18} /></span>
+                  <span className="min-w-0"><span className="block text-[13px] font-bold tracking-tight text-[#0B3445] dark:text-white">{t.label}</span><span className="block truncate text-[11.5px] text-slate-400">{t.hint}</span></span>
                 </button>
               ))}
             </div>
           </Card>
 
           {/* Indicateurs : bandeau compact */}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-px overflow-hidden rounded-3xl bg-[#E4EBF1] ring-1 ring-[#E4EBF1] dark:bg-white/10 dark:ring-white/10">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-px overflow-hidden rounded-3xl bg-[#0B3445]/10 ring-1 ring-white/90 dark:bg-white/10 dark:ring-white/10">
             <Kpi label="Ressources publiées" value={k.resources_published ?? 0} hint="Visibles des entreprises" color="#16B8B1" onClick={() => nav("/university/resources?tab=mine")} />
             <Kpi label="Demandes à traiter" value={k.requests_pending ?? 0} hint="Entreprises intéressées" color="#F5B942" onClick={() => nav("/university/resources?tab=requests")} />
             <Kpi label="Étudiants vérifiés" value={k.students_verified ?? 0} hint={k.students_pending ? `${k.students_pending} en attente` : `${k.students_total ?? 0} référencés`} color="#3478E8" onClick={() => nav("/university?tab=profile&section=students")} />
@@ -136,14 +136,14 @@ export default function UniversityHome({ me }) {
               <div className="flex items-start gap-2.5">
                 <span className="mt-1 h-4 w-1 rounded-full bg-[#16B8B1]" />
                 <div>
-                  <h3 className="text-[15px] font-bold tracking-tight text-[#0B1F33] dark:text-white">Suivi de votre activité</h3>
+                  <h3 className="text-[15px] font-bold tracking-tight text-[#0B3445] dark:text-white">Suivi de votre activité</h3>
                   <p className="text-[12px] text-slate-400">Cliquez sur une ligne pour ouvrir l'offre, la demande ou la convention.</p>
                 </div>
               </div>
-              <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-[#F3F6FC] p-1 [scrollbar-width:none] dark:bg-white/5">
+              <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-white/60 p-1 [scrollbar-width:none] dark:bg-white/5">
                 {FILTERS.map(([id, label]) => (
                   <button key={id} role="tab" aria-selected={filter === id} onClick={() => setFilter(id)}
-                    className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition", filter === id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-white/15 dark:text-white" : "text-[#526B83] hover:text-[#0B1F33] dark:text-slate-400")}>{label}</button>
+                    className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition", filter === id ? "bg-white/75 text-[#0B3445] shadow-sm dark:bg-white/15 dark:text-white" : "text-[#0B3445]/60 hover:text-[#0B3445] dark:text-slate-400")}>{label}</button>
                 ))}
               </div>
             </div>
@@ -151,18 +151,18 @@ export default function UniversityHome({ me }) {
               <Empty title="Aucune activité pour l'instant" text="Publiez votre première ressource : les entreprises partenaires seront notifiées automatiquement."
                 action={canWrite && <Btn size="sm" onClick={() => setPublish({})}>Publier une ressource</Btn>} />
             ) : (
-              <ul className="divide-y divide-[#E4EBF1] border-t border-[#E4EBF1] dark:divide-white/10 dark:border-white/10">
+              <ul className="divide-y divide-[#0B3445]/10 border-t border-[#0B3445]/10 dark:divide-white/10 dark:border-white/10">
                 {feed.map((a, i) => {
                   const K = KIND[a.kind] || KIND.resource;
                   const Icon = K.icon(a);
                   return (
                     <li key={`${a.kind}-${a.id ?? i}`}>
                       <Link to={K.to(a)} aria-label={`${K.cta} : ${a.title}`}
-                        className="group flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-[#F8FAFD] focus:outline-none focus-visible:bg-[#F8FAFD] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] sm:px-6 dark:hover:bg-white/5 dark:focus-visible:bg-white/5">
+                        className="group flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-white/90 focus:outline-none focus-visible:bg-white/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] sm:px-6 dark:hover:bg-white/5 dark:focus-visible:bg-white/5">
                         <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105", K.tone)}><Icon size={18} /></span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[11.5px] font-bold text-[#0F9691]">{a.label}{a.sub && <span className="ml-1.5 font-medium text-slate-400">· {a.sub}</span>}</p>
-                          <p className="truncate text-[13.5px] font-semibold text-[#0B1F33] dark:text-white">{a.title}</p>
+                          <p className="truncate text-[13.5px] font-semibold text-[#0B3445] dark:text-white">{a.title}</p>
                         </div>
                         <div className="shrink-0 text-right">
                           <Badge tone={K.tones[a.status] || "slate"}>{K.labels[a.status] || a.status}</Badge>
@@ -184,13 +184,13 @@ export default function UniversityHome({ me }) {
               <div className="flex items-center gap-4">
                 <Ring value={comp.percent} size={72} />
                 <div>
-                  <p className="text-[14.5px] font-extrabold leading-snug tracking-tight text-[#0B1F33] dark:text-white">{comp.percent === 100 ? "Fiche complète" : "Un profil qui inspire confiance"}</p>
+                  <p className="text-[14.5px] font-extrabold leading-snug tracking-tight text-[#0B3445] dark:text-white">{comp.percent === 100 ? "Fiche complète" : "Un profil qui inspire confiance"}</p>
                   <p className="text-[12px] text-slate-400">{comp.items.filter((i) => i.done).length} sur {comp.items.length} éléments</p>
                 </div>
               </div>
               {comp.percent < 100 && (
-                <ul className="mt-4 space-y-2 rounded-2xl bg-[#F3F6FC] p-3.5 dark:bg-white/5">
-                  {comp.items.filter((i) => !i.done).slice(0, 4).map((i) => <li key={i.key} className="flex items-center gap-2.5 text-[12.5px] font-medium text-[#526B83] dark:text-slate-300"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />{i.label}</li>)}
+                <ul className="mt-4 space-y-2 rounded-2xl bg-white/60 p-3.5 dark:bg-white/5">
+                  {comp.items.filter((i) => !i.done).slice(0, 4).map((i) => <li key={i.key} className="flex items-center gap-2.5 text-[12.5px] font-medium text-[#0B3445]/60 dark:text-slate-300"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />{i.label}</li>)}
                 </ul>
               )}
               <Link to="/university?tab=profile"><Btn variant="soft" className="mt-4 w-full">{comp.percent < 100 ? "Compléter mon profil" : "Voir mon profil"}</Btn></Link>
@@ -198,12 +198,12 @@ export default function UniversityHome({ me }) {
           )}
           <Card className="p-5 sm:p-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-[14.5px] font-bold tracking-tight text-[#0B1F33] dark:text-white">Collaborateurs</h3>
+              <h3 className="text-[14.5px] font-bold tracking-tight text-[#0B3445] dark:text-white">Collaborateurs</h3>
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691]"><Users size={16} /></span>
             </div>
-            <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#F3F6FC] px-4 py-3.5 dark:bg-white/5">
-              <span className="text-[13px] font-medium text-[#526B83] dark:text-slate-300">Membres de l'équipe</span>
-              <span className="text-[18px] font-extrabold text-[#0B1F33] dark:text-white">{k.team ?? 1}</span>
+            <div className="mt-3 flex items-center justify-between rounded-2xl bg-white/60 px-4 py-3.5 dark:bg-white/5">
+              <span className="text-[13px] font-medium text-[#0B3445]/60 dark:text-slate-300">Membres de l'équipe</span>
+              <span className="text-[18px] font-extrabold text-[#0B3445] dark:text-white">{k.team ?? 1}</span>
             </div>
             <Link to="/university?tab=profile&section=team"><Btn variant="ghost" className="mt-3 w-full">Gérer les accès</Btn></Link>
           </Card>

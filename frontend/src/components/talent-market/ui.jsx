@@ -1,9 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { Check, AlertTriangle, X, Inbox } from "lucide-react";
 
 /* ==========================================================================
-   DESIGN SYSTEM — TALENTSHARE
+   DESIGN SYSTEM — TALENTSHARE (thème Aqua · verre dépoli)
    Plus Jakarta Sans · Bleu marine #0B1F33 · Turquoise #16B8B1
    ========================================================================== */
 
@@ -45,47 +51,56 @@ export const STATE = {
   available: {
     label: "Disponible",
     dot: "bg-[#16B8B1]",
-    chip: "bg-[#E8F8F7] text-[#0B6F6B] ring-1 ring-[#16B8B1]/25 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:ring-[#16B8B1]/25",
+    chip: "bg-[#16B8B1]/12 text-[#0B6F6B] ring-1 ring-[#16B8B1]/25 dark:bg-[#16B8B1]/15 dark:text-[#7CF0EA] dark:ring-[#16B8B1]/25",
   },
   on_mission: {
     label: "En mission",
     dot: "bg-amber-500",
-    chip: "bg-amber-50 text-amber-700 ring-1 ring-amber-100 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/20",
+    chip: "bg-amber-400/15 text-amber-800 ring-1 ring-amber-300/40 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/20",
   },
   reserved: {
     label: "Réservé",
     dot: "bg-sky-500",
-    chip: "bg-sky-50 text-sky-700 ring-1 ring-sky-100 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20",
+    chip: "bg-sky-400/15 text-sky-800 ring-1 ring-sky-300/40 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20",
   },
 };
+
+/* ==========================================================================
+   SURFACES VERRE
+   ========================================================================== */
+
+export const glass =
+  "border border-white/80 bg-white/65 shadow-[0_1px_0_rgba(255,255,255,.95)_inset,0_18px_44px_-28px_rgba(11,52,69,.35)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0F2338]/60 dark:shadow-[0_18px_44px_-28px_rgba(0,0,0,.6)]";
+
+export const glassSoft =
+  "border border-white/70 bg-white/45 backdrop-blur-lg dark:border-white/10 dark:bg-white/[0.04]";
 
 /* ==========================================================================
    BOUTONS / CHAMPS / CARTES
    ========================================================================== */
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-[13px] font-bold text-white transition-colors duration-200 hover:bg-[#123A50] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/25 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#36D0C8]";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#12354F] to-[#0B1F33] px-4 py-2.5 text-[13px] font-bold text-white shadow-[0_10px_22px_-12px_rgba(11,31,51,.7),inset_0_1px_0_rgba(255,255,255,.15)] transition duration-200 hover:-translate-y-px hover:from-[#164563] hover:to-[#0F2B45] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 dark:from-[#2BD0C9] dark:to-[#16B8B1] dark:text-[#0B1F33] dark:shadow-none";
 
 export const btnAccent =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#0B1F33] shadow-[0_8px_20px_-8px_rgba(22,184,177,0.7)] transition-all duration-200 hover:bg-[#2BD0C9] hover:shadow-[0_10px_24px_-8px_rgba(22,184,177,0.85)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#3BDCD4] to-[#16B8B1] px-4 py-2.5 text-[13px] font-bold text-[#06303A] shadow-[0_12px_26px_-10px_rgba(22,184,177,.8),inset_0_1px_0_rgba(255,255,255,.5)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_30px_-10px_rgba(22,184,177,.9),inset_0_1px_0_rgba(255,255,255,.5)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:translate-y-0";
 
 export const btnDark =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#123A50] focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/15";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F33] px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#123A50] focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/30 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:hover:bg-white/15";
 
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-600 transition-colors duration-200 hover:border-[#16B8B1]/50 hover:bg-[#E8F8F7]/60 hover:text-[#0B6F6B] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-[#16B8B1]/10 dark:hover:text-[#7CF0EA]";
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-white/90 bg-white/70 px-4 py-2.5 text-[13px] font-semibold text-[#0B3445]/80 shadow-[0_6px_16px_-12px_rgba(11,52,69,.4)] transition duration-200 hover:border-[#16B8B1]/50 hover:bg-white hover:text-[#0B6F6B] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:shadow-none dark:hover:bg-[#16B8B1]/10 dark:hover:text-[#7CF0EA]";
 
 export const btnSoft =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#E8F8F7] px-4 py-2.5 text-[13px] font-bold text-[#0B6F6B] transition-colors hover:bg-[#D3F2F0] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/15 disabled:opacity-50 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/20";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#16B8B1]/12 px-4 py-2.5 text-[13px] font-bold text-[#0B6F6B] transition hover:bg-[#16B8B1]/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/15 disabled:opacity-50 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA] dark:hover:bg-[#16B8B1]/20";
 
 export const btnDanger =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-[13px] font-medium text-[#0B1F33] placeholder:font-normal placeholder:text-slate-400 outline-none transition-all duration-200 hover:border-slate-300 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:bg-white/[0.07]";
+  "w-full rounded-xl border border-[#0B3445]/10 bg-white/80 px-3.5 py-2.5 text-[13px] font-medium text-[#0B1F33] outline-none transition duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-[#0B3445]/20 focus:border-[#16B8B1] focus:bg-white focus:ring-4 focus:ring-[#16B8B1]/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:bg-white/[0.07]";
 
-export const cardCls =
-  "rounded-2xl border border-slate-200/80 bg-white transition-colors dark:border-white/10 dark:bg-[#0F2536]";
+export const cardCls = `rounded-2xl transition-colors ${glass}`;
 
 /* ==========================================================================
    UTILITAIRES
@@ -192,15 +207,75 @@ export function usePersisted(key, initial) {
 }
 
 /* ==========================================================================
-   ONGLETS
+   ONGLETS — indicateur turquoise animé
+   variant "pill"      : capsule de verre + pastille glissante
+   variant "underline" : navigation horizontale + trait lumineux glissant
    ========================================================================== */
 
-export function Tabs({ tabs, value, onChange, className = "" }) {
+export function Tabs({ tabs, value, onChange, className = "", variant = "pill" }) {
+  const wrapRef = useRef(null);
+  const [ind, setInd] = useState({ left: 0, width: 0, ready: false });
+
+  const measure = useCallback(() => {
+    const el = wrapRef.current?.querySelector('[aria-selected="true"]');
+    if (!el) {
+      setInd((i) => (i.ready ? { ...i, ready: false } : i));
+      return;
+    }
+    setInd((i) =>
+      i.left === el.offsetLeft && i.width === el.offsetWidth && i.ready
+        ? i
+        : { left: el.offsetLeft, width: el.offsetWidth, ready: true }
+    );
+  }, []);
+
+  const sig = tabs.map((t) => `${t.id}:${t.label}:${t.count ?? ""}`).join("|");
+
+  useLayoutEffect(() => {
+    measure();
+  }, [value, sig, measure]);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    let ro;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
+    }
+    window.addEventListener("resize", measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [measure]);
+
+  const underline = variant === "underline";
+
   return (
     <div
+      ref={wrapRef}
       role="tablist"
-      className={`inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl bg-slate-100/80 p-1 dark:bg-white/5 ${className}`}
+      className={`relative inline-flex max-w-full items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        underline
+          ? "gap-1"
+          : "gap-0.5 rounded-2xl bg-white/50 p-1 ring-1 ring-white/80 dark:bg-white/5 dark:ring-white/10"
+      } ${className}`}
     >
+      <span
+        aria-hidden="true"
+        style={{
+          left: ind.left,
+          width: ind.width,
+          opacity: ind.ready ? 1 : 0,
+        }}
+        className={`pointer-events-none absolute transition-[left,width,opacity] duration-300 ease-[cubic-bezier(.2,.75,.25,1)] ${
+          underline
+            ? "bottom-0 h-[3px] rounded-full bg-gradient-to-r from-[#5EE0DA] to-[#16B8B1] shadow-[0_0_14px_rgba(22,184,177,.9)]"
+            : "bottom-1 top-1 rounded-xl bg-gradient-to-br from-[#7CF0E8] via-[#2BD0C9] to-[#16B8B1] shadow-[0_8px_18px_-8px_rgba(22,184,177,.85),inset_0_1px_0_rgba(255,255,255,.6)]"
+        }`}
+      />
+
       {tabs.map((t) => {
         const active = t.id === value;
 
@@ -211,19 +286,26 @@ export function Tabs({ tabs, value, onChange, className = "" }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(t.id)}
-            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-[12px] font-bold transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/20 ${
+            className={`relative z-10 inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[12px] font-bold transition-colors duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/25 ${
+              underline ? "rounded-lg px-3.5 py-3" : "rounded-xl px-3.5 py-2"
+            } ${
               active
-                ? "bg-[#0B1F33] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]"
-                : "text-slate-500 hover:bg-white/70 hover:text-[#0B1F33] dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
+                ? underline
+                  ? "text-[#0B6F6B] dark:text-[#7CF0EA]"
+                  : "text-[#06303A]"
+                : "text-[#0B3445]/65 hover:text-[#0B3445] dark:text-slate-400 dark:hover:text-white"
             }`}
           >
+            {t.icon && <t.icon size={14} strokeWidth={2.1} />}
             {t.label}
             {t.count != null && (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums transition-colors ${
                   active
-                    ? "bg-white/20 dark:bg-[#0B1F33]/15"
-                    : "bg-slate-200/70 text-slate-500 dark:bg-white/10 dark:text-slate-400"
+                    ? underline
+                      ? "bg-[#16B8B1]/15 text-[#0B6F6B] dark:text-[#7CF0EA]"
+                      : "bg-white/50 text-[#06303A]"
+                    : "bg-[#0B3445]/[0.06] text-[#0B3445]/55 dark:bg-white/10 dark:text-slate-400"
                 }`}
               >
                 {t.count}
@@ -277,19 +359,19 @@ export function ModalFrame({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#071522]/60 p-3 backdrop-blur-sm sm:p-5 ${FONT}`}
+      className={`animate-modalOverlay fixed inset-0 z-[9999] flex items-center justify-center bg-[#071E2B]/55 p-3 backdrop-blur-md sm:p-5 ${FONT}`}
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        className={`relative flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_30px_90px_-20px_rgba(7,21,34,0.55)] dark:border-white/10 dark:bg-[#0F2536]`}
+        className={`animate-modalContent relative flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-[28px] border border-white/80 bg-[#F6FBFD] shadow-[0_40px_100px_-24px_rgba(7,30,43,0.6)] dark:border-white/10 dark:bg-[#0C2133]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0F2536] sm:px-6">
+        <div className="relative flex shrink-0 items-center gap-3 border-b border-[#0B3445]/[0.07] bg-gradient-to-r from-white to-[#EAF8FF] px-5 py-3.5 dark:border-white/10 dark:from-[#0F2338] dark:to-[#0C2A3C] sm:px-6">
           {Icon && (
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
-              <Icon size={19} strokeWidth={2} />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_8px_18px_-8px_rgba(22,184,177,.8)]">
+              <Icon size={19} strokeWidth={2.1} />
             </span>
           )}
 
@@ -298,7 +380,7 @@ export function ModalFrame({
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <p className="mt-0.5 truncate text-[11px] font-medium text-[#0B3445]/60 dark:text-slate-400">
                 {subtitle}
               </p>
             )}
@@ -308,24 +390,22 @@ export function ModalFrame({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#0B3445]/50 transition hover:rotate-90 hover:bg-[#0B3445]/[0.06] hover:text-[#0B3445] dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X size={17} />
           </button>
         </div>
 
         {headerExtra && (
-          <div className="shrink-0 border-b border-slate-100 bg-slate-50/60 px-5 py-3.5 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
+          <div className="shrink-0 border-b border-[#0B3445]/[0.06] bg-white/60 px-5 py-3 dark:border-white/10 dark:bg-white/[0.02] sm:px-6">
             {headerExtra}
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-white dark:bg-[#0F2536]">
-          {children}
-        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
 
         {footer && (
-          <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-[#0F2536] sm:px-6">
+          <div className="shrink-0 border-t border-[#0B3445]/[0.07] bg-white/80 px-5 py-3.5 backdrop-blur dark:border-white/10 dark:bg-[#0F2338] sm:px-6">
             {footer}
           </div>
         )}
@@ -370,7 +450,7 @@ export function Avatar({ name, src, size = 44, square = false }) {
   return (
     <span
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#DDF8F4] to-[#A9E6E0] font-extrabold text-[#0B6F6B] ring-2 ring-white dark:from-[#16B8B1]/25 dark:to-[#0F9691]/25 dark:text-[#7CF0EA] dark:ring-[#0F2536] ${
+      className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#C9F3F5] to-[#A8EDE8] font-extrabold text-[#0B6F6B] ring-2 ring-white dark:from-[#16B8B1]/25 dark:to-[#0F9691]/25 dark:text-[#7CF0EA] dark:ring-[#0F2338] ${
         square ? "rounded-2xl" : "rounded-full"
       }`}
     >
@@ -420,7 +500,7 @@ export function StateBadge({
 /** Témoin « salarié temporaire » ou « prêté à » */
 export function TempBadge({ children = "Salarié temporaire" }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700 ring-1 ring-violet-100 dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/20">
+    <span className="inline-flex items-center rounded-full bg-violet-400/15 px-2.5 py-1 text-[11px] font-bold text-violet-700 ring-1 ring-violet-300/40 dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/20">
       {children}
     </span>
   );
@@ -436,7 +516,7 @@ export function LevelBars({ level }) {
         <span
           key={k}
           className={`h-1 w-2 rounded-full ${
-            i <= idx ? "bg-[#16B8B1]" : "bg-slate-200 dark:bg-white/15"
+            i <= idx ? "bg-[#16B8B1]" : "bg-[#0B3445]/15 dark:bg-white/15"
           }`}
         />
       ))}
@@ -456,7 +536,7 @@ export function SkillChips({ skills = [], max = 5 }) {
       {list.slice(0, max).map((s, i) => (
         <span
           key={`${s.name}-${i}`}
-          className="inline-flex items-center rounded-full border border-[#16B8B1]/25 bg-[#E8F8F7] px-2.5 py-1 text-[11px] font-semibold text-[#0B6F6B] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
+          className="inline-flex items-center rounded-full border border-[#16B8B1]/20 bg-[#16B8B1]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0B6F6B] dark:border-[#16B8B1]/20 dark:bg-[#16B8B1]/10 dark:text-[#7CF0EA]"
         >
           {s.name}
           <LevelBars level={s.level} />
@@ -464,7 +544,7 @@ export function SkillChips({ skills = [], max = 5 }) {
       ))}
 
       {list.length > max && (
-        <span className="self-center px-1 text-[11px] font-bold text-slate-400">
+        <span className="self-center px-1 text-[11px] font-bold text-[#0B3445]/45 dark:text-slate-400">
           +{list.length - max}
         </span>
       )}
@@ -473,12 +553,12 @@ export function SkillChips({ skills = [], max = 5 }) {
 }
 
 /* ==========================================================================
-   BARRE DE PROGRESSION
+   MICRO-VISUALISATIONS
    ========================================================================== */
 
 export function Meter({ value = 0, tone = "teal", className = "" }) {
   const tones = {
-    teal: "bg-gradient-to-r from-[#16B8B1] to-[#36D0C8]",
+    teal: "bg-gradient-to-r from-[#16B8B1] to-[#5EE0DA]",
     amber: "bg-gradient-to-r from-amber-400 to-amber-300",
     violet: "bg-gradient-to-r from-violet-500 to-violet-400",
     emerald: "bg-gradient-to-r from-emerald-500 to-emerald-400",
@@ -488,12 +568,102 @@ export function Meter({ value = 0, tone = "teal", className = "" }) {
 
   return (
     <div
-      className={`h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/10 ${className}`}
+      className={`h-1.5 w-full overflow-hidden rounded-full bg-[#0B3445]/[0.08] dark:bg-white/10 ${className}`}
     >
       <div
-        className={`h-full rounded-full ${color} transition-all duration-700`}
+        className={`h-full rounded-full ${color} transition-all duration-700 ease-[cubic-bezier(.2,.75,.25,1)]`}
         style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
       />
+    </div>
+  );
+}
+
+const RING_COLORS = {
+  teal: "#16B8B1",
+  amber: "#F59E0B",
+  emerald: "#10B981",
+  sky: "#0EA5E9",
+  violet: "#8B5CF6",
+  rose: "#F43F5E",
+};
+
+/** Indicateur circulaire minimaliste (animé à l'affichage) */
+export function Ring({
+  value = 0,
+  size = 56,
+  stroke = 6,
+  tone = "teal",
+  children,
+  className = "",
+}) {
+  const target = Math.max(0, Math.min(100, Number(value) || 0));
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(target));
+    return () => cancelAnimationFrame(id);
+  }, [target]);
+
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+
+  return (
+    <span
+      className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-[#0B3445]/10 dark:stroke-white/10"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          stroke={RING_COLORS[tone] || RING_COLORS.teal}
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - shown / 100)}
+          style={{ transition: "stroke-dashoffset .9s cubic-bezier(.2,.75,.25,1)" }}
+        />
+      </svg>
+      {children && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Barre segmentée (répartition) : segments = [{ label, value, cls }] */
+export function StackBar({ segments = [], className = "" }) {
+  const total = segments.reduce((a, s) => a + (s.value || 0), 0);
+
+  return (
+    <div
+      className={`flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-[#0B3445]/[0.07] dark:bg-white/10 ${className}`}
+      role="img"
+      aria-label={segments.map((s) => `${s.label} : ${s.value}`).join(", ")}
+    >
+      {total > 0 &&
+        segments
+          .filter((s) => s.value > 0)
+          .map((s) => (
+            <span
+              key={s.label}
+              title={`${s.label} : ${s.value}`}
+              className={`h-full rounded-full transition-all duration-700 ease-[cubic-bezier(.2,.75,.25,1)] ${s.cls}`}
+              style={{ flexGrow: s.value, flexBasis: 0 }}
+            />
+          ))}
     </div>
   );
 }
@@ -508,7 +678,7 @@ export function WaiterRow({ w, index }) {
   const logo = w.company?.logo_url || w.logo_url || null;
 
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-violet-100/80 bg-violet-50/50 p-3.5 dark:border-violet-400/15 dark:bg-violet-400/[0.05]">
+    <div className="flex items-start gap-3 rounded-2xl border border-violet-200/60 bg-violet-400/[0.07] p-3.5 dark:border-violet-400/15 dark:bg-violet-400/[0.05]">
       <Avatar name={name} src={logo} size={40} square />
 
       <div className="min-w-0 flex-1">
@@ -517,25 +687,25 @@ export function WaiterRow({ w, index }) {
             {name}
           </p>
 
-          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-extrabold text-violet-700 dark:bg-white/10 dark:text-violet-300">
+          <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-extrabold text-violet-700 dark:bg-white/10 dark:text-violet-300">
             n°{w.position || index + 1}
           </span>
 
           {w.status === "notified" && (
-            <span className="rounded-full bg-[#E8F8F7] px-2 py-0.5 text-[10px] font-bold text-[#0B6F6B] dark:bg-[#16B8B1]/15 dark:text-[#7CF0EA]">
+            <span className="rounded-full bg-[#16B8B1]/15 px-2 py-0.5 text-[10px] font-bold text-[#0B6F6B] dark:text-[#7CF0EA]">
               Notifiée
             </span>
           )}
         </div>
 
         {w.desired_start_at && (
-          <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-[11px] font-medium text-[#0B3445]/60 dark:text-slate-400">
             Souhaite démarrer le {fmtDate(w.desired_start_at)}
           </p>
         )}
 
         {w.message && (
-          <p className="mt-1.5 line-clamp-2 text-xs italic leading-5 text-slate-600 dark:text-slate-300">
+          <p className="mt-1.5 line-clamp-2 text-xs italic leading-5 text-[#0B3445]/70 dark:text-slate-300">
             « {w.message} »
           </p>
         )}
@@ -550,15 +720,15 @@ export function WaiterRow({ w, index }) {
 
 export function Empty({ title, text, children }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center dark:border-white/10 dark:bg-white/[0.02]">
-      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]">
+    <div className="flex flex-col items-center rounded-3xl border border-dashed border-[#0B3445]/15 bg-white/45 px-6 py-14 text-center backdrop-blur dark:border-white/10 dark:bg-white/[0.02]">
+      <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#C9F3F5] to-[#A8EDE8] text-[#0F9691] dark:from-[#16B8B1]/20 dark:to-[#16B8B1]/10 dark:text-[#16B8B1]">
         <Inbox size={24} />
       </span>
 
       <h3 className="text-sm font-extrabold text-[#0B1F33] dark:text-white">{title}</h3>
 
       {text && (
-        <p className="mt-2 max-w-sm text-[13px] leading-6 text-slate-500 dark:text-slate-400">
+        <p className="mt-2 max-w-sm text-[13px] leading-6 text-[#0B3445]/60 dark:text-slate-400">
           {text}
         </p>
       )}
@@ -574,17 +744,17 @@ export function Skeleton({ rows = 4 }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="animate-pulse rounded-2xl border border-slate-100 bg-white p-5 dark:border-white/10 dark:bg-[#0F2536]"
+          className={`animate-pulse rounded-2xl p-5 ${glass}`}
         >
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-slate-100 dark:bg-white/10" />
+            <div className="h-11 w-11 rounded-2xl bg-[#0B3445]/[0.07] dark:bg-white/10" />
             <div className="flex-1 space-y-2">
-              <div className="h-3 w-1/3 rounded-full bg-slate-100 dark:bg-white/10" />
-              <div className="h-2.5 w-1/2 rounded-full bg-slate-50 dark:bg-white/5" />
+              <div className="h-3 w-1/3 rounded-full bg-[#0B3445]/[0.07] dark:bg-white/10" />
+              <div className="h-2.5 w-1/2 rounded-full bg-[#0B3445]/[0.04] dark:bg-white/5" />
             </div>
           </div>
-          <div className="mt-5 h-2.5 w-3/4 rounded-full bg-slate-100 dark:bg-white/10" />
-          <div className="mt-3 h-2.5 w-1/2 rounded-full bg-slate-50 dark:bg-white/5" />
+          <div className="mt-5 h-2.5 w-3/4 rounded-full bg-[#0B3445]/[0.07] dark:bg-white/10" />
+          <div className="mt-3 h-2.5 w-1/2 rounded-full bg-[#0B3445]/[0.04] dark:bg-white/5" />
         </div>
       ))}
     </div>
@@ -622,7 +792,7 @@ export function SuccessScreen({
     <div
       role="alertdialog"
       aria-modal="true"
-      className={`fixed inset-0 z-[10050] flex items-center justify-center overflow-y-auto bg-[#071522]/65 p-5 backdrop-blur-md ${FONT}`}
+      className={`fixed inset-0 z-[10050] flex items-center justify-center overflow-y-auto bg-[#071E2B]/60 p-5 backdrop-blur-md ${FONT}`}
     >
       <style>{`
         @keyframes tsPop {
@@ -639,7 +809,7 @@ export function SuccessScreen({
         }
       `}</style>
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-slate-200/80 bg-white text-center shadow-[0_30px_90px_-20px_rgba(7,21,34,0.6)] dark:border-white/10 dark:bg-[#0F2536]">
+      <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/80 bg-[#F6FBFD] text-center shadow-[0_40px_100px_-24px_rgba(7,30,43,0.65)] dark:border-white/10 dark:bg-[#0C2133]">
         <div
           className={`relative flex h-32 items-center justify-center overflow-hidden ${
             warn
@@ -654,12 +824,13 @@ export function SuccessScreen({
               backgroundSize: "16px 16px",
             }}
           />
+          <span className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-[#5EE0DA]/30 blur-3xl" />
           <span
             data-ts-anim
             className={`relative flex h-[72px] w-[72px] items-center justify-center rounded-full ${
               warn
                 ? "bg-amber-400 text-[#0B1F33]"
-                : "bg-[#16B8B1] text-[#0B1F33] shadow-[0_12px_30px_-8px_rgba(22,184,177,0.7)]"
+                : "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_12px_30px_-8px_rgba(22,184,177,0.8)]"
             }`}
             style={{ animation: "tsPop .45s ease-out both" }}
           >
@@ -683,7 +854,7 @@ export function SuccessScreen({
           {text && (
             <p
               data-ts-anim
-              className="mt-2 text-[13px] leading-6 text-slate-500 dark:text-slate-400"
+              className="mt-2 text-[13px] leading-6 text-[#0B3445]/60 dark:text-slate-400"
               style={{ animation: "tsUp .4s .18s ease-out both" }}
             >
               {text}
@@ -691,7 +862,7 @@ export function SuccessScreen({
           )}
 
           {details.length > 0 && (
-            <ul className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 text-left text-xs leading-5 text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
+            <ul className="mt-5 space-y-2 rounded-2xl bg-white/80 p-4 text-left text-xs leading-5 text-[#0B3445]/75 dark:bg-white/[0.04] dark:text-slate-300">
               {details.map((d, i) => (
                 <li key={i} className="flex gap-2">
                   <Check size={14} className="mt-0.5 shrink-0 text-[#16B8B1]" />
@@ -730,20 +901,20 @@ export function ConfirmDialog({
 }) {
   return createPortal(
     <div
-      className={`fixed inset-0 z-[10040] flex items-center justify-center bg-[#071522]/60 p-4 backdrop-blur-sm ${FONT}`}
+      className={`animate-modalOverlay fixed inset-0 z-[10040] flex items-center justify-center bg-[#071E2B]/55 p-4 backdrop-blur-md ${FONT}`}
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-[26px] border border-slate-200/80 bg-white p-6 shadow-[0_24px_70px_-18px_rgba(7,21,34,0.5)] dark:border-white/10 dark:bg-[#0F2536]"
+        className="animate-modalContent w-full max-w-sm rounded-[26px] border border-white/80 bg-[#F6FBFD] p-6 shadow-[0_32px_80px_-20px_rgba(7,30,43,0.55)] dark:border-white/10 dark:bg-[#0C2133]"
       >
         <div
           className={`mb-4 flex h-11 w-11 items-center justify-center rounded-2xl ${
             danger
-              ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
-              : "bg-[#E8F8F7] text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]"
+              ? "bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300"
+              : "bg-[#16B8B1]/15 text-[#0F9691] dark:bg-[#16B8B1]/10 dark:text-[#16B8B1]"
           }`}
         >
           {danger ? <AlertTriangle size={20} /> : <Check size={20} />}
@@ -754,7 +925,7 @@ export function ConfirmDialog({
         </h3>
 
         {text && (
-          <p className="mt-2 text-[13px] leading-6 text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-[13px] leading-6 text-[#0B3445]/60 dark:text-slate-400">
             {text}
           </p>
         )}

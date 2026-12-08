@@ -19,7 +19,7 @@ import RequestsTab from "../../components/university/RequestsTab";
 /*  Constantes & utilitaires                                           */
 /* ------------------------------------------------------------------ */
 const TYPE_STYLE = {
-  stage: { icon: GraduationCap, band: "from-[#0B1F33] via-[#0F3A4A] to-[#0E6B6B]", chip: "bg-[#16B8B1]/12 text-[#0F9691]" },
+  stage: { icon: GraduationCap, band: "from-[#0B3445] via-[#12364D] to-[#16B8B1]", chip: "bg-[#16B8B1]/12 text-[#0F9691]" },
   alternance: { icon: CalendarClock, band: "from-[#1B2A6B] via-[#243B94] to-[#3478E8]", chip: "bg-[#3478E8]/10 text-[#3478E8]" },
   premier_emploi: { icon: Rocket, band: "from-[#7A3E00] via-[#B45F06] to-[#E8913A]", chip: "bg-amber-400/15 text-amber-600" },
   mission: { icon: Target, band: "from-[#3B1D6E] via-[#5B34B0] to-[#7C5CFC]", chip: "bg-violet-500/10 text-violet-600" },
@@ -59,12 +59,12 @@ function Stack({ students = [], total = 0, size = 30 }) {
   return (
     <div className="flex items-center">
       {students.slice(0, 4).map((s, i) => (
-        <span key={s.id} className={cx("rounded-full ring-2 ring-white dark:ring-[#131E47]", i && "-ml-2.5")}>
+        <span key={s.id} className={cx("rounded-full ring-2 ring-white dark:ring-[#0E2A3D]", i && "-ml-2.5")}>
           <Avatar name={s.name} src={avatarOf(s)} size={size} round="rounded-full" />
         </span>
       ))}
       {total > 4 && (
-        <span style={{ height: size, minWidth: size }} className="-ml-2.5 flex items-center justify-center rounded-full bg-[#0B1F33] px-1.5 text-[10.5px] font-bold text-white ring-2 ring-white dark:ring-[#131E47]">+{total - 4}</span>
+        <span style={{ height: size, minWidth: size }} className="-ml-2.5 flex items-center justify-center rounded-full bg-[#0B3445] px-1.5 text-[10.5px] font-bold text-white ring-2 ring-white dark:ring-[#0E2A3D]">+{total - 4}</span>
       )}
     </div>
   );
@@ -72,7 +72,7 @@ function Stack({ students = [], total = 0, size = 30 }) {
 
 function StatusPill({ status, dark }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold", dark ? "bg-white/15 text-white" : "bg-[#F3F6FC] text-[#0B1F33] dark:bg-white/10 dark:text-white")}>
+    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold", dark ? "bg-white/15 text-white" : "bg-white/60 text-[#0B3445] dark:bg-white/10 dark:text-white")}>
       <span className={cx("h-1.5 w-1.5 rounded-full", STATUS_DOT[status] || "bg-slate-400")} />{LABELS.resStatus[status] || status}
     </span>
   );
@@ -94,17 +94,17 @@ function Header({ offers, pending, priorities }) {
     : `${plural(proposed, "étudiant proposé", "étudiants proposés")} · ${plural(pending, "demande à traiter", "demandes à traiter")} · ${plural(filled, "pourvue", "pourvues")}`;
 
   return (
-    <section className="rounded-[28px] border border-[#E4EBF1] bg-white p-5 shadow-[0_1px_2px_rgba(11,31,51,.04)] sm:p-6 dark:border-white/10 dark:bg-[#131E47]">
+    <section className="rounded-[28px] border border-[#0B3445]/10 bg-white/75 p-5 shadow-[0_1px_2px_rgba(11,31,51,.04)] sm:p-6 dark:border-white/10 dark:bg-white/[0.06]">
       <div className="flex items-start gap-3">
         <span className="mt-1.5 h-6 w-1 rounded-full bg-[#16B8B1]" />
         <div className="min-w-0">
-          <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#0B1F33] dark:text-white sm:text-[26px]">{headline}</h2>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-[#526B83] dark:text-slate-400">{sub}</p>
+          <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#0B3445] dark:text-white sm:text-[26px]">{headline}</h2>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-[#0B3445]/60 dark:text-slate-400">{sub}</p>
         </div>
       </div>
 
       {offers.length > 0 && (
-        <div className="mt-5 border-t border-[#E4EBF1] pt-4 dark:border-white/10">
+        <div className="mt-5 border-t border-[#0B3445]/10 pt-4 dark:border-white/10">
           <p className="mb-2.5 text-[12px] font-semibold text-slate-400">À traiter en priorité</p>
           {priorities.length === 0 ? (
             <p className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1.5 text-[12.5px] font-semibold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"><Check size={13} />Tout est à jour, rien d'urgent.</p>
@@ -115,7 +115,7 @@ function Header({ offers, pending, priorities }) {
                   className={cx("group inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-semibold ring-1 transition hover:brightness-95",
                     p.tone === "amber" ? "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-300/20"
                       : p.tone === "rose" ? "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-200 dark:ring-rose-300/20"
-                      : "bg-[#F3F6FC] text-[#0B1F33] ring-[#E4EBF1] dark:bg-white/10 dark:text-white dark:ring-white/15")}>
+                      : "bg-white/60 text-[#0B3445] ring-white/90 dark:bg-white/10 dark:text-white dark:ring-white/15")}>
                   <p.icon size={13} className="shrink-0" /><span className="truncate">{p.text}</span>
                   <ChevronRight size={13} className="shrink-0 opacity-60 transition group-hover:translate-x-0.5" />
                 </button>
@@ -145,7 +145,7 @@ function OfferCard({ o, onOpen }) {
   return (
     <li className="h-full">
       <button type="button" onClick={() => onOpen(o.id)}
-        className="group flex h-full w-full flex-col overflow-hidden rounded-[26px] border border-[#E4EBF1] bg-white text-left shadow-[0_1px_2px_rgba(11,31,51,.04)] transition duration-300 hover:border-[#16B8B1]/50 hover:shadow-[0_22px_44px_-22px_rgba(11,31,51,.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-[#131E47]">
+        className="group flex h-full w-full flex-col overflow-hidden rounded-[26px] border border-[#0B3445]/10 bg-white/75 text-left shadow-[0_1px_2px_rgba(11,31,51,.04)] transition duration-300 hover:border-[#16B8B1]/50 hover:shadow-[0_22px_44px_-22px_rgba(11,31,51,.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-white/[0.06]">
         {/* Bandeau */}
         <div className={cx("relative flex items-center justify-between bg-gradient-to-br px-5 py-3.5 text-white", T.band)}>
           <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
@@ -158,12 +158,12 @@ function OfferCard({ o, onOpen }) {
 
         {/* Corps */}
         <div className="flex flex-1 flex-col gap-4 p-5">
-          <h3 className="line-clamp-2 text-[16px] font-extrabold leading-snug tracking-tight text-[#0B1F33] dark:text-white">{o.title}</h3>
+          <h3 className="line-clamp-2 text-[16px] font-extrabold leading-snug tracking-tight text-[#0B3445] dark:text-white">{o.title}</h3>
 
           <div className="flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F6FC] px-3 py-1 text-[11.5px] font-semibold text-[#526B83] dark:bg-white/5 dark:text-slate-300"><Users size={12} />{plural(o.students_count, "étudiant", "étudiants")}</span>
-            {o.duration_months && <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F6FC] px-3 py-1 text-[11.5px] font-semibold text-[#526B83] dark:bg-white/5 dark:text-slate-300"><Clock size={12} />{o.duration_months} mois</span>}
-            {o.available_from && <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F6FC] px-3 py-1 text-[11.5px] font-semibold text-[#526B83] dark:bg-white/5 dark:text-slate-300"><CalendarDays size={12} />dès le {fmtDate(o.available_from)}</span>}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1 text-[11.5px] font-semibold text-[#0B3445]/60 dark:bg-white/5 dark:text-slate-300"><Users size={12} />{plural(o.students_count, "étudiant", "étudiants")}</span>
+            {o.duration_months && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1 text-[11.5px] font-semibold text-[#0B3445]/60 dark:bg-white/5 dark:text-slate-300"><Clock size={12} />{o.duration_months} mois</span>}
+            {o.available_from && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1 text-[11.5px] font-semibold text-[#0B3445]/60 dark:bg-white/5 dark:text-slate-300"><CalendarDays size={12} />dès le {fmtDate(o.available_from)}</span>}
           </div>
 
           {skills.length > 0 && (
@@ -179,9 +179,9 @@ function OfferCard({ o, onOpen }) {
               <AlertCircle size={14} className="shrink-0" />Aucun étudiant associé à cette ressource
             </div>
           ) : (
-            <div className="flex items-center gap-3 rounded-2xl bg-[#F8FAFD] px-3.5 py-3 dark:bg-white/5">
+            <div className="flex items-center gap-3 rounded-2xl bg-white/50 px-3.5 py-3 dark:bg-white/5">
               <Stack students={o.students} total={o.students_count} />
-              <p className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#526B83] dark:text-slate-300">
+              <p className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#0B3445]/60 dark:text-slate-300">
                 {names.join(", ")}{o.students_count > names.length && ` et ${o.students_count - names.length} autre${o.students_count - names.length > 1 ? "s" : ""}`}
               </p>
             </div>
@@ -194,15 +194,15 @@ function OfferCard({ o, onOpen }) {
                 <span className="text-slate-400">Réponse avant le {fmtDate(o.deadline)}</span>
                 <span className={cx("font-bold", dl !== null && dl < 0 ? "text-rose-500" : urgent ? "text-amber-600" : "text-[#0F9691]")}>{deadlineText(dl)}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#E4EBF1] dark:bg-white/10">
-                <div className={cx("h-full rounded-full transition-all duration-500", dl !== null && dl < 0 ? "bg-rose-400" : urgent ? "bg-amber-400" : "bg-gradient-to-r from-[#7BE9D3] to-[#16B8B1]")} style={{ width: `${progress}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10">
+                <div className={cx("h-full rounded-full transition-all duration-500", dl !== null && dl < 0 ? "bg-rose-400" : urgent ? "bg-amber-400" : "bg-gradient-to-r from-[#5EE0DA] to-[#16B8B1]")} style={{ width: `${progress}%` }} />
               </div>
             </div>
           )}
         </div>
 
         {/* Pied */}
-        <div className="flex items-center justify-between border-t border-[#E4EBF1] px-5 py-3 dark:border-white/10">
+        <div className="flex items-center justify-between border-t border-[#0B3445]/10 px-5 py-3 dark:border-white/10">
           {o.pending_interests > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[11.5px] font-bold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"><Inbox size={12} />{plural(o.pending_interests, "demande", "demandes")}</span>
           ) : (
@@ -225,10 +225,10 @@ function OfferRow({ o, onOpen }) {
   return (
     <li>
       <button type="button" onClick={() => onOpen(o.id)}
-        className="group flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-[#F8FAFD] focus:outline-none focus-visible:bg-[#F8FAFD] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] dark:hover:bg-white/5">
+        className="group flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-white/90 focus:outline-none focus-visible:bg-white/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] dark:hover:bg-white/5">
         <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105", T.chip)}><Icon size={19} /></span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-bold tracking-tight text-[#0B1F33] dark:text-white">{o.title}</p>
+          <p className="truncate text-[14px] font-bold tracking-tight text-[#0B3445] dark:text-white">{o.title}</p>
           <p className="mt-0.5 truncate text-[12px] text-slate-400">
             {LABELS.resType[o.type]} · {plural(o.students_count, "étudiant", "étudiants")}
             {o.duration_months && ` · ${o.duration_months} mois`}
@@ -274,12 +274,12 @@ function MyResources({ offers, loading, onOpen }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E4EBF1] bg-white p-2.5 shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#0B3445]/10 bg-white/75 p-2.5 shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
         <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" onClick={() => setStatus(id)} aria-pressed={status === id}
-              className={cx("inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition", status === id ? "bg-[#0B1F33] text-white shadow-md dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-[#526B83] hover:bg-[#F3F6FC] dark:text-slate-400 dark:hover:bg-white/5")}>
-              {label}<span className={cx("min-w-[20px] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold", status === id ? "bg-white/20" : "bg-[#F3F6FC] dark:bg-white/10")}>{counts[id]}</span>
+              className={cx("inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition", status === id ? "bg-[#0B3445] text-white shadow-md dark:bg-[#16B8B1] dark:text-[#0B3445]" : "text-[#0B3445]/60 hover:bg-white/90 dark:text-slate-400 dark:hover:bg-white/5")}>
+              {label}<span className={cx("min-w-[20px] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold", status === id ? "bg-white/20" : "bg-white/60 dark:bg-white/10")}>{counts[id]}</span>
             </button>
           ))}
         </div>
@@ -288,10 +288,10 @@ function MyResources({ offers, loading, onOpen }) {
             <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" className="!h-10 !py-0 !pl-9" />
           </div>
-          <div className="flex rounded-full bg-[#F3F6FC] p-1 dark:bg-white/5" role="group" aria-label="Affichage">
+          <div className="flex rounded-full bg-white/60 p-1 dark:bg-white/5" role="group" aria-label="Affichage">
             {[["grid", LayoutGrid, "Cartes"], ["list", List, "Liste"]].map(([id, Icon, label]) => (
               <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} title={label} aria-label={label}
-                className={cx("flex h-8 w-8 items-center justify-center rounded-full transition", view === id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-white/15 dark:text-white" : "text-slate-400 hover:text-[#0B1F33] dark:hover:text-white")}>
+                className={cx("flex h-8 w-8 items-center justify-center rounded-full transition", view === id ? "bg-white/75 text-[#0B3445] shadow-sm dark:bg-white/15 dark:text-white" : "text-slate-400 hover:text-[#0B3445] dark:hover:text-white")}>
                 <Icon size={15} />
               </button>
             ))}
@@ -304,7 +304,7 @@ function MyResources({ offers, loading, onOpen }) {
       ) : view === "grid" ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">{rows.map((o) => <OfferCard key={o.id} o={o} onOpen={onOpen} />)}</ul>
       ) : (
-        <Card className="overflow-hidden"><ul className="divide-y divide-[#E4EBF1] dark:divide-white/10">{rows.map((o) => <OfferRow key={o.id} o={o} onOpen={onOpen} />)}</ul></Card>
+        <Card className="overflow-hidden"><ul className="divide-y divide-[#0B3445]/10 dark:divide-white/10">{rows.map((o) => <OfferRow key={o.id} o={o} onOpen={onOpen} />)}</ul></Card>
       )}
     </div>
   );
@@ -340,11 +340,11 @@ function Needs({ canWrite, offers, onPropose }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))] gap-4">
       {needs.map((n) => (
-        <article key={n.id} className="flex flex-col overflow-hidden rounded-[26px] border border-[#E4EBF1] bg-white shadow-[0_1px_2px_rgba(11,31,51,.04)] transition duration-300 hover:border-[#16B8B1]/50 hover:shadow-[0_22px_44px_-22px_rgba(11,31,51,.3)] dark:border-white/10 dark:bg-[#131E47]">
-          <header className="flex items-center gap-3 border-b border-[#E4EBF1] bg-[#F8FAFD] px-5 py-3.5 dark:border-white/10 dark:bg-white/5">
+        <article key={n.id} className="flex flex-col overflow-hidden rounded-[26px] border border-[#0B3445]/10 bg-white/75 shadow-[0_1px_2px_rgba(11,31,51,.04)] transition duration-300 hover:border-[#16B8B1]/50 hover:shadow-[0_22px_44px_-22px_rgba(11,31,51,.3)] dark:border-white/10 dark:bg-white/[0.06]">
+          <header className="flex items-center gap-3 border-b border-[#0B3445]/10 bg-white/50 px-5 py-3.5 dark:border-white/10 dark:bg-white/5">
             <Avatar name={n.company?.name} src={n.company?.logo_url} size={42} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-bold text-[#0B1F33] dark:text-white">{n.company?.name || "Entreprise"}</p>
+              <p className="truncate text-[13.5px] font-bold text-[#0B3445] dark:text-white">{n.company?.name || "Entreprise"}</p>
               <p className="truncate text-[11.5px] text-slate-400">{[n.company?.sector, n.company?.city].filter(Boolean).join(" · ") || "—"}</p>
             </div>
             {n.score > 0 && (
@@ -355,20 +355,20 @@ function Needs({ canWrite, offers, onPropose }) {
           </header>
 
           <div className="flex flex-1 flex-col p-5">
-            <h3 className="text-[16px] font-extrabold leading-snug tracking-tight text-[#0B1F33] dark:text-white">{n.title}</h3>
-            {n.description && <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-relaxed text-[#526B83] dark:text-slate-300">{n.description}</p>}
+            <h3 className="text-[16px] font-extrabold leading-snug tracking-tight text-[#0B3445] dark:text-white">{n.title}</h3>
+            {n.description && <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-relaxed text-[#0B3445]/60 dark:text-slate-300">{n.description}</p>}
             {(n.skills || []).length > 0 && (
               <div className="mt-3.5 flex flex-wrap gap-1.5">
                 {n.skills.slice(0, 8).map((s) => {
                   const ok = mine.has(norm(s));
-                  return <span key={s} className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", ok ? "bg-[#16B8B1]/12 text-[#0F9691]" : "bg-slate-100 text-[#526B83] dark:bg-white/10 dark:text-slate-300")}>{ok && <Check size={10} strokeWidth={3} />}{s}</span>;
+                  return <span key={s} className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", ok ? "bg-[#16B8B1]/12 text-[#0F9691]" : "bg-slate-100 text-[#0B3445]/60 dark:bg-white/10 dark:text-slate-300")}>{ok && <Check size={10} strokeWidth={3} />}{s}</span>;
                 })}
               </div>
             )}
           </div>
 
           {canWrite && n.company && (
-            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4EBF1] px-5 py-3 dark:border-white/10">
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0B3445]/10 px-5 py-3 dark:border-white/10">
               <p className="text-[11.5px] text-slate-400">{n.matched.length > 0 ? `${plural(n.matched.length, "compétence couverte", "compétences couvertes")}` : "Aucune compétence en commun pour l'instant"}</p>
               <Btn size="sm" onClick={() => onPropose({ title: `Réponse : ${n.title}`, skills: n.skills, resource_request_id: n.id, target_company_id: n.company.id, target_company_name: n.company.name })}>
                 Proposer des étudiants
@@ -486,7 +486,7 @@ export default function UniversityResources() {
         onClose={() => setResult(null)} closeLabel="Terminer"
         primary={result?.convention_ids?.[0] ? { label: "Ouvrir la convention", onClick: () => navigate(`/conventions/${result.convention_ids[0]}`) } : undefined}>
         {result && (
-          <ul className="space-y-2 rounded-2xl bg-slate-50 p-4 text-[13px] text-[#0B1F33] dark:bg-white/5 dark:text-white">
+          <ul className="space-y-2 rounded-2xl bg-white/50 p-4 text-[13px] text-[#0B3445] dark:bg-white/5 dark:text-white">
             <li>✓ {plural(result.students, "étudiant placé", "étudiants placés")}</li>
             <li>✓ {plural(result.conventions, "convention en brouillon créée", "conventions en brouillon créées")}</li>
             <li>✓ {result.partnership_created ? "Partenariat activé" : "Partenariat déjà actif"}</li>

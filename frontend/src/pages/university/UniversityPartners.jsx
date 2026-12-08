@@ -74,7 +74,7 @@ function Actions({ p, canWrite, act, ask, nav, onDetails, onBefore }) {
       {p.status === "pending" && canWrite && p.initiated_by === "university" && <Btn size="sm" variant="ghost" onClick={run(() => act(p.id, "decline"))}>Annuler</Btn>}
       {p.company?.owner_user_id && (
         <ContextMessageButton userId={p.company.owner_user_id} context="partenariat" contextId={p.id}
-          className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-3 py-2 text-[12px] font-semibold text-[#0B1F33] transition hover:bg-slate-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/20" />
+          className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-3 py-2 text-[12px] font-semibold text-[#0B3445] transition hover:bg-slate-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/20" />
       )}
     </>
   );
@@ -88,9 +88,9 @@ const Section = ({ title, children }) => (
   </section>
 );
 const Stat = ({ icon: Icon, label, value }) => (
-  <div className="rounded-2xl bg-slate-50 px-4 py-3 dark:bg-white/5">
+  <div className="rounded-2xl bg-white/50 px-4 py-3 dark:bg-white/5">
     <p className="flex items-center gap-1.5 text-[11px] text-slate-400"><Icon size={12} />{label}</p>
-    <p className="mt-1 text-[22px] font-bold leading-none text-[#0B1F33] dark:text-white">{value ?? "—"}</p>
+    <p className="mt-1 text-[22px] font-bold leading-none text-[#0B3445] dark:text-white">{value ?? "—"}</p>
   </div>
 );
 const Loading = () => <p className="flex items-center gap-2 text-[12.5px] text-slate-400"><Loader2 size={14} className="animate-spin" />Chargement…</p>;
@@ -126,7 +126,7 @@ function DetailModal({ p, onClose, ...rest }) {
       <div className="flex flex-wrap items-center gap-4">
         <Photo src={c.logo_url} name={c.name} size={72} round="rounded-2xl" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[18px] font-bold text-[#0B1F33] dark:text-white">{c.name}</p>
+          <p className="truncate text-[18px] font-bold text-[#0B3445] dark:text-white">{c.name}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Tag tone={TONE[p.status]}>{STATUS_LABEL[p.status] || p.status}</Tag>
             {c.sector && <Tag tone="blue">{c.sector}</Tag>}
@@ -142,13 +142,13 @@ function DetailModal({ p, onClose, ...rest }) {
       </div>
 
       <Section title="Partenariat">
-        <div className="space-y-3 rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
+        <div className="space-y-3 rounded-2xl bg-white/50 p-4 dark:bg-white/5">
           <Stepper steps={["Invitation", "Partenaire", "Terminé"]} current={STEP[p.status] ?? 0} />
           <div className="grid gap-2 text-[12.5px] text-slate-600 dark:text-slate-300 sm:grid-cols-2">
             <p className="flex items-center gap-2"><CalendarDays size={14} className="text-slate-400" />{p.status === "active" ? `Partenaire depuis le ${fmt(p.started_at)}` : `Créé le ${fmt(p.created_at)}`}</p>
             <p className="flex items-center gap-2"><Handshake size={14} className="text-slate-400" />{p.initiated_by === "company" ? "Demande de l'entreprise" : "Invitation de l'université"}</p>
           </div>
-          {p.message && <p className="rounded-xl bg-white px-3.5 py-2.5 text-[12.5px] italic text-slate-600 dark:bg-white/5 dark:text-slate-300">« {p.message} »</p>}
+          {p.message && <p className="rounded-xl bg-white/75 px-3.5 py-2.5 text-[12.5px] italic text-slate-600 dark:bg-white/5 dark:text-slate-300">« {p.message} »</p>}
         </div>
       </Section>
 
@@ -159,9 +159,9 @@ function DetailModal({ p, onClose, ...rest }) {
             {rows.length > 0 ? (
               <dl className="grid gap-2.5 sm:grid-cols-2">
                 {rows.map(([Icon, label, value]) => (
-                  <div key={label} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 p-3 dark:border-white/10">
+                  <div key={label} className="flex items-center gap-3 rounded-2xl border border-[#0B3445]/10/80 p-3 dark:border-white/10">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/10"><Icon size={15} /></span>
-                    <div className="min-w-0"><dt className="text-[11px] text-slate-400">{label}</dt><dd className="truncate text-[13px] font-medium text-[#0B1F33] dark:text-white">{value}</dd></div>
+                    <div className="min-w-0"><dt className="text-[11px] text-slate-400">{label}</dt><dd className="truncate text-[13px] font-medium text-[#0B3445] dark:text-white">{value}</dd></div>
                   </div>
                 ))}
               </dl>
@@ -175,9 +175,9 @@ function DetailModal({ p, onClose, ...rest }) {
           <ul className="grid gap-2">
             {convs.slice(0, 5).map((cv) => (
               <li key={cv.id}>
-                <Link to={`/conventions/${cv.id}`} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 p-3 transition hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5">
+                <Link to={`/conventions/${cv.id}`} className="flex items-center gap-3 rounded-2xl border border-[#0B3445]/10/80 p-3 transition hover:bg-white/50 dark:border-white/10 dark:hover:bg-white/5">
                   <Photo src={cv.student?.avatar_url} name={cv.student?.full_name} size={36} round="rounded-full" />
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-bold text-[#0B1F33] dark:text-white">{cv.title}</span><span className="block truncate text-[11.5px] text-slate-400">{cv.student?.full_name || "Étudiant"}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-bold text-[#0B3445] dark:text-white">{cv.title}</span><span className="block truncate text-[11.5px] text-slate-400">{cv.student?.full_name || "Étudiant"}</span></span>
                   <Tag tone={CONV_TONE[cv.status]}>{CONV_LABEL[cv.status] || cv.status}</Tag>
                 </Link>
               </li>
@@ -190,9 +190,9 @@ function DetailModal({ p, onClose, ...rest }) {
         {opps === null ? <Loading /> : opps.length === 0 ? <p className="text-[12.5px] text-slate-400">Aucune offre diffusée pour cette entreprise.</p> : (
           <ul className="grid gap-2">
             {opps.slice(0, 5).map((o) => (
-              <li key={o.id} className="flex items-center gap-3 rounded-2xl border border-slate-200/80 p-3 dark:border-white/10">
+              <li key={o.id} className="flex items-center gap-3 rounded-2xl border border-[#0B3445]/10/80 p-3 dark:border-white/10">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-400/10"><Megaphone size={15} /></span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-[#0B1F33] dark:text-white">{o.title}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-[#0B3445] dark:text-white">{o.title}</span>
                 <Tag tone={o.status === "published" ? "blue" : "slate"}>{o.status === "published" ? "Diffusée" : "Clôturée"}</Tag>
               </li>
             ))}
@@ -206,34 +206,34 @@ function DetailModal({ p, onClose, ...rest }) {
 /* ---------------- Carte (pipeline) ---------------- */
 function PartnerCard({ p, col, ...rest }) {
   return (
-    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-slate-200/80 bg-white transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#131E47]", col.top)}>
+    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-[#0B3445]/10/80 bg-white/75 transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-white/[0.06]", col.top)}>
       <div className="space-y-3 p-4">
         <button type="button" onClick={() => rest.onDetails(p)} className="flex w-full items-start gap-3 text-left" aria-label={`Détails de ${p.company?.name}`}>
           <Photo src={p.company?.logo_url} name={p.company?.name} size={44} round="rounded-xl" />
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="truncate text-[14px] font-bold text-[#0B1F33] dark:text-white">{p.company?.name}</span>
+              <span className="truncate text-[14px] font-bold text-[#0B3445] dark:text-white">{p.company?.name}</span>
               {p.status === "pending" && <Tag tone="amber">{p.initiated_by === "company" ? "Reçue" : "Envoyée"}</Tag>}
             </span>
             <span className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-slate-400">{p.company?.city && <MapPin size={11} />}{[p.company?.sector, p.company?.city].filter(Boolean).join(" · ") || "—"}</span>
           </span>
         </button>
-        <div className="rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
+        <div className="rounded-2xl bg-white/50 p-3 dark:bg-white/5">
           <Stepper steps={["Invitation", "Partenaire", "Terminé"]} current={STEP[p.status] ?? 0} />
         </div>
         {p.status === "active" && (
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-slate-50 px-3.5 py-2.5 dark:bg-white/5"><p className="flex items-center gap-1.5 text-[11px] text-slate-400"><Users size={12} />Étudiants placés</p><p className="mt-1 text-[20px] font-bold leading-none text-[#0B1F33] dark:text-white">{p.placed_students}</p></div>
-            <div className="rounded-2xl bg-slate-50 px-3.5 py-2.5 dark:bg-white/5"><p className="flex items-center gap-1.5 text-[11px] text-slate-400"><FileText size={12} />Offres diffusées</p><p className="mt-1 text-[20px] font-bold leading-none text-[#0B1F33] dark:text-white">{p.offers_count}</p></div>
+            <div className="rounded-2xl bg-white/50 px-3.5 py-2.5 dark:bg-white/5"><p className="flex items-center gap-1.5 text-[11px] text-slate-400"><Users size={12} />Étudiants placés</p><p className="mt-1 text-[20px] font-bold leading-none text-[#0B3445] dark:text-white">{p.placed_students}</p></div>
+            <div className="rounded-2xl bg-white/50 px-3.5 py-2.5 dark:bg-white/5"><p className="flex items-center gap-1.5 text-[11px] text-slate-400"><FileText size={12} />Offres diffusées</p><p className="mt-1 text-[20px] font-bold leading-none text-[#0B3445] dark:text-white">{p.offers_count}</p></div>
           </div>
         )}
-        {p.message && <p className="line-clamp-2 rounded-2xl bg-slate-50 px-3.5 py-2 text-[12px] italic text-slate-600 dark:bg-white/5 dark:text-slate-300">« {p.message} »</p>}
+        {p.message && <p className="line-clamp-2 rounded-2xl bg-white/50 px-3.5 py-2 text-[12px] italic text-slate-600 dark:bg-white/5 dark:text-slate-300">« {p.message} »</p>}
         <p className="flex items-center gap-2 text-[12px] text-slate-500">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
           {p.status === "active" ? `Depuis le ${fmt(p.started_at)}` : fmt(p.created_at)}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-white/10"><Actions p={p} {...rest} /></div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#0B3445]/[0.07] px-4 py-2.5 dark:border-white/10"><Actions p={p} {...rest} /></div>
     </article>
   );
 }

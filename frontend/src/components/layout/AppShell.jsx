@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, UserRound, BriefcaseBusiness, MessageSquareText,
-  Menu, X, Settings, ChevronDown, LogOut,
+  Settings, ChevronDown, LogOut, X, Menu,
   Home, Compass, Contact, Users, ShieldCheck, LifeBuoy,
   Target, ClipboardList,
 } from "lucide-react";
@@ -10,9 +10,9 @@ import { useAuth } from "../../context/AuthContext";
 import NotificationBell from "./NotificationBell";
 import api from "../../services/api";
 import ActivityHistory from "./ActivityHistory";
-import Logo, { LogoMark, Slogan, BRAND_FONT } from "./Logo";
+import { LogoMark, Slogan } from "./Logo";
 
-// 1. IMPORT DU HOOK DE BRANDING UNIVERSITÉ
+// Hook de branding université
 import useUniversityBranding from "../university/useUniversityBranding";
 
 const COLLAB_MATCH = ["/collaborations", "/missions", "/proposals", "/resource-proposals"];
@@ -45,11 +45,23 @@ const navByRole = {
 
   admin: [
     { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-    { to: "/admin/verifications", label: "Vérifications", icon: ShieldCheck, badge: "newProposals" },
+    { to: "/admin/users", label: "Utilisateurs", icon: Users },
+    { to: "/admin/organizations", label: "Organisations", icon: Contact },
+    { to: "/admin/verifications", label: "Vérifications", icon: ShieldCheck, badge: "adminPending" },
+    { to: "/admin/moderation", label: "Modération", icon: ClipboardList },
+    { to: "/admin/skills", label: "Compétences", icon: Target },
+    { to: "/admin/audit", label: "Journal d'audit", icon: LifeBuoy },
   ],
 };
 
+const HELP_ITEM = { to: "/help", label: "Aide et guide", icon: LifeBuoy };
+const SETTINGS_ITEM = { to: "/account-settings", label: "Paramètres", icon: Settings };
+
+/* Nombre max d'entrées dans la barre mobile (au-delà : bouton « Plus ») */
+const MOBILE_MAX = 4;
+
 const getTabs = (role) => {
+  if (role === "admin") return [];
   const base =
     role === "company" ? "/company"
     : role === "university" ? "/university"
@@ -76,6 +88,12 @@ const EXTRA_LABELS = [
   ["/missions", "Missions"],
   ["/proposals", "Propositions"],
   ["/university", "Espace Université"],
+  ["/admin/users", "Utilisateurs"],
+  ["/admin/organizations", "Organisations"],
+  ["/admin/verifications", "Vérifications"],
+  ["/admin/moderation", "Modération"],
+  ["/admin/skills", "Compétences"],
+  ["/admin/audit", "Journal d'audit"],
 ];
 
 function roleLabel(role) {
@@ -96,16 +114,14 @@ function isItemActive(pathname, item) {
   return (item.match || [item.to]).some((p) => isRouteActive(pathname, p));
 }
 
-const getFirstName = (user) => {
-  if (user?.first_name) return user.first_name;
-  const name = user?.name || user?.full_name || "";
-  return name.trim().split(/\s+/)[0] || "";
-};
-
 const BASE_URL = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
 
 const fileUrl = (p) =>
   !p ? null : /^https?:/.test(p) ? p : `${BASE_URL}/storage/${p}`;
+
+/* ------------------------------------------------------------------ */
+/*  Petits composants                                                  */
+/* ------------------------------------------------------------------ */
 
 function UserAvatar({ user, size = 40 }) {
   const [err, setErr] = useState(false);
@@ -149,7 +165,7 @@ function UserAvatar({ user, size = 40 }) {
   return (
     <span
       style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#16B8B1] text-xs font-extrabold text-[#0B1F33]"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#5EE0DA] to-[#16B8B1] text-xs font-extrabold text-[#0B3445]"
     >
       {src && !err ? (
         <img
@@ -166,23 +182,99 @@ function UserAvatar({ user, size = 40 }) {
   );
 }
 
-function HeaderDivider() {
+function CountBadge({ count }) {
+  if (!count || count <= 0) return null;
   return (
-    <span
-      aria-hidden="true"
-      className="mx-0.5 hidden h-7 w-px bg-[#E4EBF1] dark:bg-white/10 sm:block"
-    />
+    <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-white dark:ring-[#0B3445]">
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }
 
-function SectionLabel({ children }) {
+const TILE_ACTIVE =
+  "bg-gradient-to-br from-[#7CF0E8] via-[#20C9C2] to-[#16B8B1] text-[#06303A] " +
+  "shadow-[0_12px_26px_-6px_rgba(22,184,177,.75),inset_0_1px_0_rgba(255,255,255,.7)] scale-105";
+
+const TILE_IDLE =
+  "bg-white/60 text-[#0B3445] ring-1 ring-white/90 shadow-[0_6px_16px_-10px_rgba(11,52,69,.35)] " +
+  "group-hover:-translate-y-0.5 group-hover:bg-white group-hover:text-[#0F9691] " +
+  "dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 dark:shadow-none " +
+  "dark:group-hover:bg-[#16B8B1]/20 dark:group-hover:text-[#5EE0DA]";
+
+/* Entrée du rail latéral (tablette : icône seule ; desktop : icône + libellé) */
+function RailItem({ item, active, count, iconNode }) {
+  const Icon = item.icon;
   return (
-    <p className="relative mb-2 mt-6 flex items-center gap-2 px-2 text-[10px] font-semibold tracking-[0.12em] text-white/40">
-      <span className="h-px w-3 bg-[#16B8B1]/60" />
-      {children}
-    </p>
+    <Link
+      to={item.to}
+      title={item.label}
+      aria-label={item.label}
+      aria-current={active ? "page" : undefined}
+      className="group relative flex w-full flex-col items-center gap-1.5 rounded-2xl py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute -left-[9px] top-[24px] h-7 w-1 -translate-y-1/2 rounded-full bg-[#16B8B1] shadow-[0_0_12px_rgba(22,184,177,.9)] transition-all duration-300 ${
+          active ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
+        }`}
+      />
+
+      <span
+        className={`relative flex h-11 w-11 items-center justify-center rounded-[16px] transition-all duration-300 lg:h-12 lg:w-12 lg:rounded-[19px] ${
+          active ? TILE_ACTIVE : TILE_IDLE
+        }`}
+      >
+        {iconNode || (Icon && <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />)}
+        <CountBadge count={count} />
+      </span>
+
+      <span
+        className={`hidden w-full break-words text-center text-[10px] leading-[1.15] lg:block ${
+          active
+            ? "font-bold text-[#0B6F6B] dark:text-[#5EE0DA]"
+            : "font-semibold text-[#0B3445]/70 dark:text-slate-400"
+        }`}
+      >
+        {item.label}
+      </span>
+    </Link>
   );
 }
+
+/* Entrée de la barre flottante mobile */
+function BarItem({ item, active, count }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      to={item.to}
+      aria-label={item.label}
+      aria-current={active ? "page" : undefined}
+      className="group flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+    >
+      <span
+        className={`relative flex h-10 w-12 items-center justify-center rounded-[15px] transition-all duration-300 ${
+          active ? TILE_ACTIVE : "text-[#0B3445] dark:text-slate-300"
+        }`}
+      >
+        <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />
+        <CountBadge count={count} />
+      </span>
+      <span
+        className={`w-full truncate px-0.5 text-center text-[10px] leading-none ${
+          active
+            ? "font-bold text-[#0B6F6B] dark:text-[#5EE0DA]"
+            : "font-semibold text-[#0B3445]/70 dark:text-slate-400"
+        }`}
+      >
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  AppShell                                                           */
+/* ------------------------------------------------------------------ */
 
 export default function AppShell({ children }) {
   const { user, logout } = useAuth();
@@ -202,20 +294,13 @@ export default function AppShell({ children }) {
   const [newRequestsCount, setNewRequestsCount] = useState(0);
   const [newProposalsCount, setNewProposalsCount] = useState(0);
   const [newRadarCount, setNewRadarCount] = useState(0);
+  const [adminPendingCount, setAdminPendingCount] = useState(0);
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem("talentshare_sidebar_collapsed") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const profileRef = useRef(null);
 
   const isOnMessagesPage = location.pathname.startsWith("/messages");
-  const firstName = getFirstName(user);
 
   const isMyActivity =
     location.pathname.startsWith("/my-activity") ||
@@ -233,21 +318,40 @@ export default function AppShell({ children }) {
 
   const activityTabs = getTabs(user?.role);
 
+  /* Fermeture des menus : changement de page */
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        "talentshare_sidebar_collapsed",
-        collapsed ? "1" : "0"
-      );
-    } catch {
-      // ignore
-    }
-  }, [collapsed]);
-
-  useEffect(() => {
-    setMobileNavOpen(false);
+    setMoreOpen(false);
     setProfileMenuOpen(false);
   }, [location.pathname]);
+
+  /* Menu profil : clic extérieur + Échap */
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    const onDown = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKey = (e) => e.key === "Escape" && setProfileMenuOpen(false);
+
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [profileMenuOpen]);
+
+  /* Tiroir mobile « Plus » : Échap */
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e) => e.key === "Escape" && setMoreOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
 
   const currentLabel = useMemo(() => {
     if (isMyActivity) {
@@ -292,7 +396,7 @@ export default function AppShell({ children }) {
 
     fetchCounts();
 
-    const interval = setInterval(fetchCounts, 15000);
+    const interval = setInterval(fetchCounts, 60000);
 
     return () => {
       cancelled = true;
@@ -441,6 +545,29 @@ export default function AppShell({ children }) {
   }, [location.pathname, user?.id]);
 
   useEffect(() => {
+    if (!user?.id || user?.role !== "admin") return;
+
+    let cancelled = false;
+
+    const fetchPending = async () => {
+      try {
+        const res = await api.get("/admin/verification-requests", { params: { status: "pending", per_page: 5 } });
+        if (!cancelled) setAdminPendingCount(res.data?.counts?.pending || 0);
+      } catch {
+        // silencieux
+      }
+    };
+
+    fetchPending();
+    const interval = setInterval(fetchPending, 60000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [user?.id, user?.role, location.pathname]);
+
+  useEffect(() => {
     if (!user?.id || !["student", "employee"].includes(user?.role)) return;
 
     if (location.pathname.startsWith("/opportunites")) {
@@ -483,329 +610,167 @@ export default function AppShell({ children }) {
     badge === "newExplorer" ? newOffersCount + newRequestsCount :
     badge === "newOffers" ? newOffersCount :
     badge === "newRequests" ? newRequestsCount :
-    badge === "newProposals" ? newProposalsCount : 0;
+    badge === "newProposals" ? newProposalsCount :
+    badge === "adminPending" ? adminPendingCount : 0;
 
-  const renderBadge = (count, compact) => {
-    if (count <= 0) return null;
+  /* ------------------------------------------------------------------ */
+  /*  Navigation : dérivés                                               */
+  /* ------------------------------------------------------------------ */
 
-    if (compact) {
-      return (
-        <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-[#0B1F33]" />
-      );
-    }
+  const overflow = nav.length > MOBILE_MAX;
+  const barItems = overflow ? nav.slice(0, MOBILE_MAX - 1) : nav;
+  const hiddenItems = overflow ? nav.slice(MOBILE_MAX - 1) : [];
 
-    return (
-      <span className="ml-auto flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-extrabold leading-none text-white shadow-[0_0_12px_rgba(244,63,94,0.5)]">
-        +{count > 99 ? "99" : count}
-      </span>
-    );
-  };
+  const hiddenPending = hiddenItems.reduce((sum, item) => {
+    const active = isItemActive(location.pathname, item);
+    return sum + (active ? 0 : countFor(item.badge));
+  }, 0);
+  const hiddenActive = hiddenItems.some((i) => isItemActive(location.pathname, i));
 
-  const renderNavLink = (
-    { to, label, icon: Icon, badge, match },
-    compact
-  ) => {
-    const active = isItemActive(location.pathname, { to, match });
-    const count = active ? 0 : countFor(badge);
+  const sheetItems = [...nav, HELP_ITEM, SETTINGS_ITEM];
 
-    return (
-      <Link
-        key={to}
-        to={to}
-        title={compact ? label : undefined}
-        onClick={() => setMobileNavOpen(false)}
-        aria-current={active ? "page" : undefined}
-        className={`group relative flex items-center rounded-2xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
-          compact
-            ? "h-12 w-12 justify-center self-center"
-            : "min-h-[46px] gap-3 py-1.5 pl-2.5 pr-3 text-[13px]"
-        } ${
-          active
-            ? "bg-gradient-to-r from-[#16B8B1]/25 via-[#16B8B1]/[0.07] to-transparent font-semibold text-white ring-1 ring-[#16B8B1]/25"
-            : "font-medium text-white/60 hover:bg-white/[0.06] hover:text-white"
-        }`}
-      >
-        {active && !compact && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#16B8B1] shadow-[0_0_12px_#16B8B1]"
-          />
-        )}
-
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
-            active
-              ? "bg-[#16B8B1] text-[#0B1F33] shadow-[0_6px_18px_rgba(22,184,177,0.45)]"
-              : "bg-white/[0.05] text-white/70 group-hover:bg-[#16B8B1]/15 group-hover:text-[#16B8B1]"
-          }`}
-        >
-          <Icon size={17} strokeWidth={active ? 2.4 : 1.9} />
-        </span>
-
-        {!compact && (
-          <span className="min-w-0 flex-1 truncate">{label}</span>
-        )}
-
-        {renderBadge(count, compact)}
-      </Link>
-    );
-  };
-
-  const renderSidebarBody = (compact, onClose) => (
-    <>
-      {/* Lueurs d'ambiance */}
-      <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#16B8B1]/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -right-16 h-56 w-56 rounded-full bg-[#16B8B1]/10 blur-3xl" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:28px_28px] [mask-image:linear-gradient(to_bottom,#000,transparent_60%)]"
-      />
-
-      {/* Marque */}
-      <div
-        className={`relative flex items-center ${
-          compact ? "justify-center" : "justify-between"
-        }`}
-      >
-        <Link
-          to="/dashboard"
-          className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
-          aria-label="TalentShare, tableau de bord"
-        >
-          <Logo size={compact ? 46 : 46} compact={compact} onDark />
-        </Link>
-
-        {onClose && (
-          <button
-            onClick={onClose}
-            aria-label="Fermer le menu"
-            className="rounded-xl p-2 text-white/60 hover:bg-white/10 hover:text-white"
-          >
-            <X size={18} />
-          </button>
-        )}
-      </div>
-
-      {/* Espace actif */}
-      {!compact && (
-        <div className="relative mt-6 overflow-hidden rounded-[22px] bg-gradient-to-br from-white/[0.09] to-white/[0.02] p-3 ring-1 ring-white/10 backdrop-blur">
-          <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[#16B8B1]/20 blur-2xl" />
-
-          <p className="relative text-[10px] font-semibold tracking-[0.12em] text-white/40">
-            Espace actif
-          </p>
-
-          <div className="relative mt-2 flex items-center gap-3">
-            <UserAvatar user={shellUser} size={42} />
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-white">
-                {displayName}
-              </p>
-
-              <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#16B8B1]/15 px-2 py-0.5 text-[10px] font-bold text-[#16B8B1]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" />
-                {roleLabel(user?.role)}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Navigation principale */}
-      {!compact && <SectionLabel>Espace de travail</SectionLabel>}
-
-      <nav
-        aria-label="Navigation principale"
-        className={`relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-          compact
-            ? "mt-6 flex flex-col gap-2"
-            : "flex flex-col gap-1"
-        }`}
-      >
-        {nav.map((item) => renderNavLink(item, compact))}
-      </nav>
-
-      {/* Support + statut */}
-      <div className="relative mt-4 border-t border-white/10 pt-4">
-        {!compact && (
-          <p className="mb-2 flex items-center gap-2 px-2 text-[10px] font-semibold tracking-[0.12em] text-white/40">
-            <span className="h-px w-3 bg-[#16B8B1]/60" />
-            Support
-          </p>
-        )}
-
-        {renderNavLink(
-          { to: "/help", label: "Aide et guide", icon: LifeBuoy },
-          compact
-        )}
-
-        {!compact && (
-          <div className="mt-3 flex items-center gap-2.5 rounded-2xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-white/5">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#16B8B1] opacity-75 motion-reduce:animate-none"></span>
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#16B8B1]"></span>
-            </span>
-
-            <span className="text-[11px] font-medium text-white/70">
-              Connecté ·{" "}
-              <span
-                className="font-semibold text-[#16B8B1]"
-                style={{ fontFamily: BRAND_FONT }}
-              >
-                TalentShare
-              </span>
-            </span>
-          </div>
-        )}
-      </div>
-    </>
-  );
+  /* ------------------------------------------------------------------ */
+  /*  Styles                                                             */
+  /* ------------------------------------------------------------------ */
 
   const headerBtn =
-    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E4EBF1] bg-white text-[#526B83] transition " +
-    "hover:border-[#16B8B1] hover:bg-[#16B8B1]/10 hover:text-[#0B1F33] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] " +
-    "dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:border-[#16B8B1]/50 dark:hover:bg-[#16B8B1]/10 dark:hover:text-[#16B8B1]";
+    "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/60 text-[#0B3445] ring-1 ring-white/90 transition " +
+    "hover:bg-white hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] " +
+    "dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 dark:hover:bg-[#16B8B1]/20 dark:hover:text-[#5EE0DA]";
 
   const menuLink =
-    "flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-[#0B1F33] " +
+    "flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#0B3445] transition hover:bg-[#16B8B1]/10 hover:text-[#0B6F6B] " +
     "dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white";
 
   return (
-    <div className="app-shell min-h-screen font-['Plus_Jakarta_Sans',sans-serif] text-[#102A43] antialiased bg-[#F3F6FC] dark:bg-[#0A1230]">
-      {/* Sidebar desktop */}
+    <div className="app-shell ts-app relative min-h-screen font-['Plus_Jakarta_Sans',sans-serif] text-[#0B3445] antialiased dark:text-slate-100">
+      {/* ===== Fond d'écran Aqua ===== */}
+      <div className="ts-backdrop" aria-hidden="true">
+        <span className="ts-halo ts-halo-a" />
+        <span className="ts-halo ts-halo-b" />
+        <span className="ts-halo ts-halo-c" />
+        <span className="ts-ribbon" />
+        <span className="ts-grain" />
+      </div>
+
+      {/* ===== Rail de navigation flottant (tablette + desktop) ===== */}
       <aside
-        className={`fixed bottom-0 left-0 top-0 z-40 hidden flex-col overflow-hidden bg-[#0B1F33] py-5 text-white shadow-[4px_0_24px_rgba(6,25,35,0.15)] ring-1 ring-white/10 transition-[width] duration-300 lg:flex ${
-          collapsed ? "w-[84px] px-3" : "w-[272px] px-4"
-        }`}
+        aria-label="Navigation latérale"
+        className="ts-rail fixed bottom-3 left-3 top-3 z-40 hidden w-[72px] flex-col rounded-[30px] py-3 md:flex lg:w-[92px]"
       >
-        {renderSidebarBody(collapsed)}
+        <div className="flex justify-center">
+          <Link
+            to="/dashboard"
+            aria-label="TalentShare, tableau de bord"
+            className="rounded-2xl transition hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+          >
+            <LogoMark size={44} />
+          </Link>
+        </div>
+
+        <span aria-hidden="true" className="mx-auto my-3 h-px w-8 bg-[#0B3445]/10 dark:bg-white/10" />
+
+        <nav
+          aria-label="Navigation principale"
+          className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {nav.map((item) => {
+            const active = isItemActive(location.pathname, item);
+            return (
+              <RailItem
+                key={item.to}
+                item={item}
+                active={active}
+                count={active ? 0 : countFor(item.badge)}
+              />
+            );
+          })}
+        </nav>
+
+        <span aria-hidden="true" className="mx-auto my-3 h-px w-8 bg-[#0B3445]/10 dark:bg-white/10" />
+
+        <div className="flex flex-col gap-1 px-2">
+          <RailItem
+            item={HELP_ITEM}
+            active={isRouteActive(location.pathname, HELP_ITEM.to)}
+          />
+          <RailItem
+            item={{ to: "/account-settings", label: "Compte" }}
+            active={isRouteActive(location.pathname, "/account-settings")}
+            iconNode={<UserAvatar user={shellUser} size={30} />}
+          />
+        </div>
       </aside>
 
-      {/* Sidebar mobile */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            type="button"
-            aria-label="Fermer le menu"
-            onClick={() => setMobileNavOpen(false)}
-            className="absolute inset-0 bg-[#06141F]/50 backdrop-blur-sm"
-          />
-
-          <aside className="absolute bottom-3 left-3 top-3 flex w-[290px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[28px] bg-[#0B1F33] px-4 py-5 text-white shadow-2xl ring-1 ring-white/10">
-            {renderSidebarBody(false, () => setMobileNavOpen(false))}
-          </aside>
-        </div>
-      )}
-
-      <div
-        className={`flex min-h-screen min-w-0 flex-col px-3 pb-3 pt-3 transition-[margin] duration-300 lg:pl-0 lg:pr-3 ${
-          collapsed ? "lg:ml-[84px]" : "lg:ml-[272px]"
-        }`}
-      >
-        <header className="sticky top-3 z-30 w-full rounded-2xl bg-white/95 shadow-[0_10px_35px_rgba(15,60,60,0.08)] ring-1 ring-white backdrop-blur-xl dark:bg-[#131E47]/95 dark:ring-white/5">
-          <div className="relative flex min-h-[68px] items-center justify-between gap-3 px-3 sm:px-5">
+      {/* ===== Zone principale : plein écran ===== */}
+      <div className="min-h-screen md:pl-[92px] lg:pl-[112px]">
+        {/* Header : titre posé sur le fond + capsule d'actions en verre */}
+        <header className="ts-header-wrap sticky top-0 z-40 px-3 pb-2 pt-3 sm:px-5 md:pr-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(true)}
-                aria-label="Ouvrir le menu"
-                className={`${headerBtn} lg:hidden`}
-              >
-                <Menu size={19} strokeWidth={1.9} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCollapsed((c) => !c)}
-                aria-label={collapsed ? "Déplier le menu" : "Replier le menu"}
-                aria-expanded={!collapsed}
-                className={`${headerBtn} hidden lg:flex`}
-              >
-                <Menu size={19} strokeWidth={1.9} />
-              </button>
-
-              {/* Logo visible sur mobile */}
               <Link
                 to="/dashboard"
                 aria-label="TalentShare, tableau de bord"
-                className="hidden shrink-0 min-[420px]:block lg:hidden"
+                className="shrink-0 md:hidden"
               >
                 <LogoMark size={38} />
               </Link>
 
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B1F33] dark:text-[#16B8B1]">
-                  {currentLabel}
+                <p className="ts-eyebrow truncate">
+                  Espace {roleLabel(user?.role)}
                 </p>
-
-                {firstName && (
-                  <h1 className="mt-0.5 truncate text-[17px] font-bold tracking-tight text-[#0B1F33] dark:text-white sm:text-[19px]">
-                    Bonjour, {firstName} <span className="ml-0.5">👋</span>
-                  </h1>
-                )}
+                <h1 className="mt-0.5 truncate text-[22px] font-extrabold tracking-tight text-[#0B3445] dark:text-white sm:text-[28px]">
+                  {currentLabel}
+                </h1>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-              {/* Rôle */}
-              <div className="hidden items-center gap-2 rounded-full border border-[#0B1F33]/20 bg-[#0B1F33]/5 px-3.5 py-1.5 dark:border-[#16B8B1]/30 dark:bg-[#16B8B1]/10 xl:flex">
-                <span className="h-2 w-2 rounded-full bg-[#0B1F33] dark:bg-[#16B8B1]" />
-                <span className="text-[12px] font-semibold text-[#0B1F33] dark:text-[#16B8B1]">
-                  {roleLabel(user?.role)}
-                </span>
-              </div>
-
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
               {/* Onglets d'activité */}
               {activityTabs.length > 0 && (
-                <>
-                  <HeaderDivider />
+                <div
+                  role="group"
+                  aria-label="Mon activité"
+                  className="ts-glass flex items-center gap-0.5 rounded-[18px] p-1"
+                >
+                  {activityTabs
+                    .filter((t) => !t.roles || t.roles.includes(user?.role))
+                    .map((t) => {
+                      const isActive = isMyActivity && currentTab === t.id;
 
-                  <div
-                    role="group"
-                    aria-label="Mon activité"
-                    className="flex items-center gap-0.5 rounded-xl border border-[#E4EBF1] bg-white/70 p-1 dark:border-white/10 dark:bg-white/5"
-                  >
-                    {activityTabs
-                      .filter((t) => !t.roles || t.roles.includes(user?.role))
-                      .map((t) => {
-                        const isActive = isMyActivity && currentTab === t.id;
+                      return (
+                        <Link
+                          key={t.id}
+                          to={t.to}
+                          title={t.label}
+                          aria-label={t.label}
+                          aria-current={isActive ? "page" : undefined}
+                          className={`flex h-9 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[12px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+                            isActive
+                              ? "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_8px_18px_-8px_rgba(22,184,177,.8)]"
+                              : "text-[#0B3445]/75 hover:bg-white/70 hover:text-[#0B3445] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+                          }`}
+                        >
+                          <t.icon size={16} strokeWidth={2} />
+                          <span>{t.label}</span>
 
-                        return (
-                          <Link
-                            key={t.id}
-                            to={t.to}
-                            title={t.label}
-                            aria-label={t.label}
-                            aria-current={isActive ? "page" : undefined}
-                            className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] xl:px-2.5 ${
-                              isActive
-                                ? "bg-[#0B1F33]/5 text-[#0B1F33] ring-1 ring-[#0B1F33]/10 dark:bg-white/10 dark:text-white dark:ring-white/20"
-                                : "text-[#526B83] hover:bg-[#0B1F33]/5 hover:text-[#0B1F33] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-                            }`}
-                          >
-                            <t.icon size={17} strokeWidth={1.9} />
-                            <span className="hidden xl:inline">{t.label}</span>
-
-                            {t.id === "home" &&
-                              newProposalsCount > 0 &&
-                              !isMyActivity && (
-                                <span
-                                  className="h-2 w-2 rounded-full bg-rose-500"
-                                  aria-label="Nouvelles propositions"
-                                />
-                              )}
-                          </Link>
-                        );
-                      })}
-                  </div>
-
-                  <HeaderDivider />
-                </>
+                          {t.id === "home" &&
+                            newProposalsCount > 0 &&
+                            !isMyActivity && (
+                              <span
+                                className="h-2 w-2 rounded-full bg-rose-500"
+                                aria-label="Nouvelles propositions"
+                              />
+                            )}
+                        </Link>
+                      );
+                    })}
+                </div>
               )}
 
-              {/* Messagerie, historique et notifications */}
-              <div className="flex items-center gap-2">
+              {/* Messagerie, historique, notifications, profil */}
+              <div className="ts-glass flex items-center gap-1.5 rounded-[20px] p-1.5">
                 <Link
                   to="/messages"
                   aria-label={
@@ -814,9 +779,9 @@ export default function AppShell({ children }) {
                       : "Messagerie"
                   }
                   title="Messagerie"
-                  className={`${headerBtn} relative`}
+                  className={headerBtn}
                 >
-                  <MessageSquareText size={19} strokeWidth={2.2} />
+                  <MessageSquareText size={19} strokeWidth={2.1} />
 
                   {unreadMessages > 0 && (
                     <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[18px] text-white shadow-sm">
@@ -827,66 +792,56 @@ export default function AppShell({ children }) {
 
                 <ActivityHistory />
                 <NotificationBell />
-              </div>
 
-              <HeaderDivider />
+                <span aria-hidden="true" className="mx-0.5 hidden h-7 w-px bg-[#0B3445]/10 dark:bg-white/10 sm:block" />
 
-              {/* Menu profil */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setProfileMenuOpen((open) => !open)}
-                  aria-expanded={profileMenuOpen}
-                  aria-haspopup="menu"
-                  className="flex items-center gap-2 rounded-xl border border-[#E4EBF1] bg-white p-1.5 pr-2 transition hover:border-[#16B8B1] hover:bg-[#16B8B1]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-white/5 dark:hover:border-[#16B8B1]/50 dark:hover:bg-[#16B8B1]/10"
-                >
-                  <UserAvatar user={shellUser} size={32} />
+                {/* Menu profil */}
+                <div className="relative" ref={profileRef}>
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((open) => !open)}
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
+                    className="flex items-center gap-2.5 rounded-[15px] bg-white/60 p-1 pr-2.5 ring-1 ring-white/90 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:bg-white/10 dark:ring-white/10 dark:hover:bg-[#16B8B1]/20"
+                  >
+                    <UserAvatar user={shellUser} size={32} />
 
-                  <ChevronDown
-                    size={14}
-                    className={`text-slate-400 transition dark:text-slate-500 ${
-                      profileMenuOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
+                    <span className="hidden min-w-0 text-left leading-tight xl:block">
+                      <span className="block max-w-[140px] truncate text-[12px] font-bold text-[#0B3445] dark:text-white">
+                        {displayName}
+                      </span>
+                      <span className="block text-[10px] font-semibold text-[#0F9691] dark:text-[#5EE0DA]">
+                        {roleLabel(user?.role)}
+                      </span>
+                    </span>
 
-                {profileMenuOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-10"
-                      onClick={() => setProfileMenuOpen(false)}
+                    <ChevronDown
+                      size={14}
+                      className={`text-[#0B3445]/50 transition dark:text-slate-500 ${
+                        profileMenuOpen ? "rotate-180" : ""
+                      }`}
                     />
+                  </button>
 
+                  {profileMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute right-0 top-full z-20 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-white/10 dark:bg-[#131E47]"
+                      className="animate-modalContent absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-[22px] bg-white/90 py-2 shadow-[0_28px_70px_-18px_rgba(11,52,69,.45)] ring-1 ring-white backdrop-blur-xl dark:bg-[#0F2338]/95 dark:ring-white/10"
                     >
-                      {/* En-tête du menu */}
-                      <div className="mb-1 flex items-center gap-3 border-b border-slate-100 px-4 pb-3 pt-2 dark:border-white/10">
+                      <div className="mb-1 flex items-center gap-3 border-b border-[#0B3445]/10 px-4 pb-3 pt-2 dark:border-white/10">
                         <UserAvatar user={shellUser} size={40} />
 
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                          <p className="truncate text-sm font-bold text-[#0B3445] dark:text-white">
                             {displayName}
                           </p>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                          <p className="truncate text-xs text-[#0B3445]/60 dark:text-slate-400">
                             {user?.email}
                           </p>
                         </div>
                       </div>
 
-                      {/* Le portfolio n'est pas proposé aux entreprises ni aux universités */}
-                      {!["company", "university"].includes(user?.role) && (
-                        <Link
-                          role="menuitem"
-                          to="/profile"
-                          onClick={() => setProfileMenuOpen(false)}
-                          className={menuLink}
-                        >
-                          <Contact size={16} strokeWidth={1.9} />
-                          Mon Portfolio
-                        </Link>
-                      )}
+                     
 
                       <Link
                         role="menuitem"
@@ -908,7 +863,7 @@ export default function AppShell({ children }) {
                         Aide et guide
                       </Link>
 
-                      <div className="my-1 border-t border-slate-100 dark:border-white/10" />
+                      <div className="my-1 border-t border-[#0B3445]/10 dark:border-white/10" />
 
                       <button
                         type="button"
@@ -923,28 +878,136 @@ export default function AppShell({ children }) {
                         Se déconnecter
                       </button>
                     </div>
-                  </>
-                )}
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Contenu */}
-        <main className="app-content w-full flex-1 bg-transparent px-0 py-5 sm:px-1">
-          <div className="mx-auto w-full max-w-[1600px]">
-            {children}
-          </div>
+        {/* Contenu : toute la largeur disponible, posé directement sur le fond */}
+        <main className="app-content ts-page-enter w-full px-3 pb-28 pt-2 sm:px-5 md:pb-8 md:pr-5">
+          <div className="w-full">{children}</div>
         </main>
 
         {/* Pied de page */}
-        <footer className="flex flex-col items-center gap-1.5 px-4 py-3">
+        <footer className="flex flex-col items-center gap-1.5 px-4 pb-24 pt-1 md:pb-6">
           <Slogan onDark={false} className="text-[10px] dark:!text-slate-400" />
-          <p className="text-center text-xs text-[#8A9BB0] dark:text-slate-500">
+          <p className="text-center text-xs text-[#0B3445]/55 dark:text-slate-500">
             © {new Date().getFullYear()} TalentShare · Ensemble, créons des opportunités.
           </p>
         </footer>
       </div>
+
+      {/* ===== Barre flottante mobile ===== */}
+      <nav
+        aria-label="Navigation principale"
+        style={{ bottom: "calc(10px + env(safe-area-inset-bottom, 0px))" }}
+        className="ts-rail fixed inset-x-3 z-40 flex items-stretch justify-around gap-1 rounded-[26px] p-1.5 md:hidden"
+      >
+        {barItems.map((item) => {
+          const active = isItemActive(location.pathname, item);
+          return (
+            <BarItem
+              key={item.to}
+              item={item}
+              active={active}
+              count={active ? 0 : countFor(item.badge)}
+            />
+          );
+        })}
+
+        {overflow && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            aria-label="Plus de sections"
+            className="group flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+          >
+            <span
+              className={`relative flex h-10 w-12 items-center justify-center rounded-[15px] transition-all duration-300 ${
+                hiddenActive ? TILE_ACTIVE : "text-[#0B3445] dark:text-slate-300"
+              }`}
+            >
+              <Menu size={21} strokeWidth={hiddenActive ? 2.3 : 1.8} />
+              <CountBadge count={hiddenPending} />
+            </span>
+            <span className="w-full truncate text-center text-[10px] font-semibold leading-none text-[#0B3445]/70 dark:text-slate-400">
+              Plus
+            </span>
+          </button>
+        )}
+      </nav>
+
+      {/* ===== Tiroir mobile « Plus » ===== */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu de navigation"
+        >
+          <button
+            type="button"
+            aria-label="Fermer le menu"
+            tabIndex={-1}
+            onClick={() => setMoreOpen(false)}
+            className="animate-modalOverlay absolute inset-0 bg-[#0B3445]/35 backdrop-blur-[4px]"
+          />
+
+          <div
+            style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}
+            className="animate-modalContent ts-glass-strong absolute inset-x-2 bottom-2 rounded-[28px] p-4"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="ts-eyebrow">Navigation</p>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Fermer"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/70 text-[#0B3445] ring-1 ring-white transition hover:bg-white dark:bg-white/10 dark:text-slate-300 dark:ring-white/10"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {sheetItems.map((item) => {
+                const active = isItemActive(location.pathname, item);
+                const count = active ? 0 : countFor(item.badge);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition ${
+                      active
+                        ? "bg-[#16B8B1]/15 ring-1 ring-[#16B8B1]/40"
+                        : "bg-white/60 ring-1 ring-white/80 hover:bg-white dark:bg-white/[0.05] dark:ring-white/10 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <span
+                      className={`relative flex h-11 w-11 items-center justify-center rounded-[15px] ${
+                        active ? TILE_ACTIVE : "bg-white/80 text-[#0B3445] dark:bg-white/10 dark:text-slate-300"
+                      }`}
+                    >
+                      <Icon size={20} strokeWidth={active ? 2.3 : 1.8} />
+                      <CountBadge count={count} />
+                    </span>
+                    <span className="text-[11px] font-semibold leading-tight text-[#0B3445] dark:text-slate-200">
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

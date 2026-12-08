@@ -88,7 +88,7 @@ export default function StudentAddModal({ open, onClose, programs, universityNam
     ? { cls: "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]/30", text: `Profil détecté : ${detect.student.name}${detect.student.level ? ` · ${detect.student.level}` : ""}${detect.student.field ? ` · ${detect.student.field}` : ""}. Les champs ont été remplis automatiquement.` }
     : detect.account
       ? { cls: "bg-amber-50 text-amber-700 ring-amber-200", icon: Mail, text: "Un compte TalentShare existe avec cet e-mail, mais l'étudiant n'a pas indiqué votre établissement : renseignez le niveau et la filière à la main." }
-      : { cls: "bg-slate-50 text-slate-500 ring-slate-200", icon: Mail, text: "Aucun compte TalentShare avec cet e-mail : l'étudiant sera référencé et rattaché à son inscription." });
+      : { cls: "bg-white/50 text-slate-500 ring-white/90", icon: Mail, text: "Aucun compte TalentShare avec cet e-mail : l'étudiant sera référencé et rattaché à son inscription." });
 
   return (
     <Modal open={open} onClose={onClose} wide icon={UserPlus} title="Ajouter des étudiants"
@@ -97,10 +97,10 @@ export default function StudentAddModal({ open, onClose, programs, universityNam
         ? <><Btn variant="ghost" onClick={onClose}>Fermer</Btn><Btn icon={Check} loading={busy} disabled={!picked.length} onClick={attach}>Rattacher {picked.length ? `(${picked.length})` : ""}</Btn></>
         : <><Btn variant="ghost" onClick={onClose}>Annuler</Btn><Btn icon={UserPlus} loading={busy} disabled={!form.full_name || (form.program_id === "__new__" && !form.program_name.trim())} onClick={save}>Référencer</Btn></>}>
 
-           <div className="mb-4 flex gap-1 rounded-xl bg-[#F3F6FC] p-1 dark:bg-white/5">
+           <div className="mb-4 flex gap-1 rounded-xl bg-white/60 p-1 dark:bg-white/5">
         {[["auto", "Détectés automatiquement"], ["manual", "Saisie manuelle", UserPlus]].map(([id, label, Icon]) => (
           <button key={id} type="button" onClick={() => setTab(id)}
-            className={cx("flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-medium transition", tab === id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-white/10 dark:text-white" : "text-[#526B83] hover:text-[#0B1F33] dark:text-slate-400")}>
+            className={cx("flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-medium transition", tab === id ? "bg-white/75 text-[#0B3445] shadow-sm dark:bg-white/10 dark:text-white" : "text-[#0B3445]/60 hover:text-[#0B3445] dark:text-slate-400")}>
             {Icon && <Icon size={14} />} {label}
           </button>
         ))}
@@ -135,13 +135,13 @@ export default function StudentAddModal({ open, onClose, programs, universityNam
                   return (
                     <li key={r.user_id}>
                       <button type="button" disabled={done} onClick={() => toggle(r.user_id)}
-                        className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 transition", done ? "cursor-not-allowed opacity-55 ring-[#E4EBF1] dark:ring-white/10" : on ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:ring-white/10 dark:hover:bg-white/5")}>
-                        <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1", on || done ? "bg-[#16B8B1] text-white ring-[#16B8B1]" : "bg-white ring-slate-300 dark:bg-transparent")}>
+                        className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 transition", done ? "cursor-not-allowed opacity-55 ring-white/90 dark:ring-white/10" : on ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-white/90 hover:bg-white/90 dark:ring-white/10 dark:hover:bg-white/5")}>
+                        <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1", on || done ? "bg-[#16B8B1] text-white ring-[#16B8B1]" : "bg-white/75 ring-[#0B3445]/15 dark:bg-transparent")}>
                           {(on || done) && <Check size={13} strokeWidth={3} />}
                         </span>
                         <Avatar name={r.name} src={r.avatar_path} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium text-[#0B1F33] dark:text-white">{r.name}</span>
+                          <span className="block truncate text-[13px] font-medium text-[#0B3445] dark:text-white">{r.name}</span>
                           <span className="block truncate text-[11.5px] text-slate-400">{[r.email, r.level, r.program_name].filter(Boolean).join(" · ")}</span>
                         </span>
                         {done ? <Badge tone="teal">Déjà rattaché</Badge> : r.link_status === "pending" ? <Badge tone="amber">Demande en attente</Badge> : r.level ? <Badge tone="blue">{r.level}</Badge> : null}

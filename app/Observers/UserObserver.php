@@ -9,7 +9,11 @@ class UserObserver
 {
     public function created(User $user): void
     {
-        // ✅ firstOrCreate = S'il existe déjà, on ne fait rien. S'il n'existe pas, on le crée.
+        // Un compte admin n'a pas de profil professionnel (il apparaîtrait dans la recherche de talents)
+        if ($user->role === 'admin') {
+            return;
+        }
+
         ProfessionalProfile::firstOrCreate(
             ['user_id' => $user->id],
             [

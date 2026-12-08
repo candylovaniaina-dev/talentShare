@@ -1,16 +1,24 @@
 import React from "react";
 import { History } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 export default function ActivityHistory() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const active = pathname.startsWith("/history");
 
   return (
     <button
       type="button"
       onClick={() => navigate("/history")}
       aria-label="Historique d'activité"
-      className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#E4EBF1] bg-white text-[#526B83] transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400"
+      aria-current={active ? "page" : undefined}
+      title="Historique d'activité"
+      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ring-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+        active
+          ? "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] ring-white/60 shadow-[0_8px_18px_-8px_rgba(22,184,177,.8)]"
+          : "bg-white/70 text-[#0B3445] ring-white/90 hover:bg-white hover:text-[#0F9691] dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 dark:hover:bg-[#16B8B1]/20 dark:hover:text-[#5EE0DA]"
+      }`}
     >
       <History size={19} strokeWidth={1.9} />
     </button>

@@ -40,7 +40,7 @@ export function UniversityCreate({ onCreated }) {
 
   return (
     <div className="font-['Plus_Jakarta_Sans',sans-serif]">
-      <div className="relative mb-5 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0B1F33] via-[#0F3B4A] to-[#0B1F33] p-6 text-white sm:p-8">
+      <div className="relative mb-5 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0B3445] via-[#12364D] to-[#0B1F33] p-6 text-white sm:p-8">
         <span aria-hidden="true" className="pointer-events-none absolute -left-12 -top-16 h-56 w-56 rounded-full bg-[#16B8B1]/25 blur-3xl" />
         <p className="relative text-[12.5px] font-semibold text-[#7BE9D3]">Bienvenue sur TalentShare</p>
         <h2 className="relative mt-2 text-[24px] font-extrabold tracking-tight sm:text-[28px]">Créez la fiche de votre établissement</h2>
@@ -62,8 +62,8 @@ function Row({ icon: Icon, label, children }) {
   if (!children) return null;
   return (
     <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#16B8B1]"><Icon size={15} /></span>
-      <div className="min-w-0"><p className="text-[11.5px] font-medium text-slate-400">{label}</p><div className="text-[13px] font-semibold text-[#0B1F33] dark:text-white">{children}</div></div>
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/10 text-[#0F9691] dark:text-[#5EE0DA]"><Icon size={15} /></span>
+      <div className="min-w-0"><p className="text-[11.5px] font-medium text-slate-400">{label}</p><div className="text-[13px] font-semibold text-[#0B3445] dark:text-white">{children}</div></div>
     </div>
   );
 }
@@ -75,12 +75,12 @@ const ManageBtn = ({ onClick, children = "Gérer", icon }) => (
 /* Bandeau compact : se répartit automatiquement selon la largeur */
 function StatStrip({ items }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,175px),1fr))] gap-px overflow-hidden rounded-3xl bg-[#E4EBF1] ring-1 ring-[#E4EBF1] dark:bg-white/10 dark:ring-white/10">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,175px),1fr))] gap-px overflow-hidden rounded-3xl bg-[#0B3445]/10 ring-1 ring-white/90 dark:bg-white/10 dark:ring-white/10">
       {items.map(({ label, value, icon: Icon }) => (
-        <div key={label} className="flex items-center gap-3 bg-white px-4 py-3.5 dark:bg-[#131E47]">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#16B8B1]"><Icon size={16} /></span>
+        <div key={label} className="flex items-center gap-3 bg-white/75 px-4 py-3.5 dark:bg-white/[0.06]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691] dark:text-[#5EE0DA]"><Icon size={16} /></span>
           <div className="min-w-0">
-            <p className="text-[17px] font-extrabold leading-none tracking-tight text-[#0B1F33] dark:text-white">{value ?? "—"}</p>
+            <p className="text-[17px] font-extrabold leading-none tracking-tight text-[#0B3445] dark:text-white">{value ?? "—"}</p>
             <p className="mt-1 truncate text-[11.5px] text-slate-400">{label}</p>
           </div>
         </div>
@@ -93,7 +93,7 @@ function StatStrip({ items }) {
 function AboutCard({ uni }) {
   return (
     <Panel icon={Building2} title="À propos" bodyClass="px-5 pb-5">
-      <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-[#526B83] dark:text-slate-300">{uni.description || "Aucune présentation renseignée."}</p>
+      <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-[#0B3445]/60 dark:text-slate-300">{uni.description || "Aucune présentation renseignée."}</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Row icon={Building2} label="Type">{LABELS.uniType[uni.type] || uni.type}</Row>
         <Row icon={GraduationCap} label="Secteur d'activité">{uni.sector}</Row>
@@ -145,7 +145,7 @@ function CompletenessCard({ ov, loading, error, reload, goItem }) {
             <div className="flex items-center gap-4">
               <Ring value={comp.percent} size={72} />
               <div>
-                <p className="text-[14.5px] font-extrabold leading-snug tracking-tight text-[#0B1F33] dark:text-white">{comp.percent === 100 ? "Une fiche exemplaire" : "Une fiche qui inspire confiance"}</p>
+                <p className="text-[14.5px] font-extrabold leading-snug tracking-tight text-[#0B3445] dark:text-white">{comp.percent === 100 ? "Une fiche exemplaire" : "Une fiche qui inspire confiance"}</p>
                 <p className="text-[12px] text-slate-400">Complétez votre profil</p>
               </div>
             </div>
@@ -153,7 +153,7 @@ function CompletenessCard({ ov, loading, error, reload, goItem }) {
               {comp.items.map((i) => (
                 <li key={i.key}>
                   <button type="button" onClick={() => !i.done && goItem(i.key)} disabled={i.done}
-                    className={cx("flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-[12.5px] transition", i.done ? "bg-[#16B8B1]/10 text-[#0F9691]" : "text-[#526B83] ring-1 ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/5")}>
+                    className={cx("flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-[12.5px] transition", i.done ? "bg-[#16B8B1]/10 text-[#0F9691]" : "text-[#0B3445]/60 ring-1 ring-white/90 hover:bg-white/90 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/5")}>
                     <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", i.done ? "bg-[#16B8B1] text-white" : "bg-slate-100 text-slate-400 dark:bg-white/10")}>{i.done ? <Check size={12} strokeWidth={3} /> : null}</span>
                     <span className="font-semibold">{i.label}</span>
                     {!i.done && <span className="ml-auto flex items-center gap-1 text-[11px] font-semibold text-[#0F9691]">Compléter <ArrowRight size={11} /></span>}
@@ -173,16 +173,16 @@ function TeamCard({ uni, team, onManage }) {
   return (
     <Panel icon={Users} title="Équipe" count={data ? members.length + 1 : undefined} action={<ManageBtn icon={UserPlus} onClick={onManage}>Gérer</ManageBtn>}>
       {loading && !data ? <Spinner small /> : error && !data ? <ErrorState compact message={error} onRetry={reload} /> : (
-        <ul className="divide-y divide-[#E4EBF1] px-5 pb-2 dark:divide-white/10">
+        <ul className="divide-y divide-[#0B3445]/10 px-5 pb-2 dark:divide-white/10">
           <li className="flex items-center gap-3 py-3">
             <Avatar name={data?.owner?.name || uni.name} />
-            <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{data?.owner?.name || uni.name}</p><p className="truncate text-[11.5px] text-slate-400">{data?.owner?.email}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{data?.owner?.name || uni.name}</p><p className="truncate text-[11.5px] text-slate-400">{data?.owner?.email}</p></div>
             <Badge tone="navy">Propriétaire</Badge>
           </li>
           {members.slice(0, 4).map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-3">
               <Avatar name={m.name} />
-              <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{m.name}</p><p className="truncate text-[11.5px] text-slate-400">{m.email}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{m.name}</p><p className="truncate text-[11.5px] text-slate-400">{m.email}</p></div>
               <Badge>{LABELS.role[m.role] || m.role}</Badge>
             </li>
           ))}
@@ -202,12 +202,12 @@ function StudentsCard({ students, total, onManage }) {
       {loading && !data ? <Spinner small /> : error && !data ? <ErrorState compact message={error} onRetry={reload} /> : rows.length === 0 ? (
         <Empty compact icon={UsersRound} title="Aucun étudiant référencé" text="Ajoutez vos étudiants ou importez un fichier CSV." action={<Btn size="sm" icon={UserPlus} onClick={onManage}>Ajouter des étudiants</Btn>} />
       ) : (
-        <ul className="divide-y divide-[#E4EBF1] px-5 pb-2 dark:divide-white/10">
+        <ul className="divide-y divide-[#0B3445]/10 px-5 pb-2 dark:divide-white/10">
           {rows.slice(0, 5).map((s) => (
             <li key={s.id} className="flex items-center gap-3 py-3">
               <Avatar name={s.full_name} src={s.user?.avatar_path} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{s.full_name}</p>
+                <p className="truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{s.full_name}</p>
                 <p className="truncate text-[11.5px] text-slate-400">{s.program?.name || s.email || "—"}{s.level ? ` · ${s.level}` : ""}</p>
               </div>
               <Badge tone={verifTone[s.verification_status]}>{LABELS.verification[s.verification_status]}</Badge>
@@ -224,9 +224,9 @@ function ProgramLine({ p }) {
     <li className="flex items-center justify-between gap-3 text-[13px]">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16B8B1]" />
-        <span className="truncate font-semibold text-[#0B1F33] dark:text-white">{p.name}</span>
+        <span className="truncate font-semibold text-[#0B3445] dark:text-white">{p.name}</span>
       </div>
-      <span className="shrink-0 rounded-full bg-[#F3F6FC] px-2.5 py-0.5 text-[11.5px] font-medium text-slate-500 dark:bg-white/10 dark:text-slate-300">
+      <span className="shrink-0 rounded-full bg-white/60 px-2.5 py-0.5 text-[11.5px] font-medium text-slate-500 dark:bg-white/10 dark:text-slate-300">
         {LABELS.level[p.level] || p.level}
       </span>
     </li>
@@ -250,8 +250,8 @@ function AcademicCard({ academic, onManage }) {
             if (dProgs.length === 0) return null;
 
             return (
-              <div key={d.id} className="rounded-2xl bg-[#F8FAFD] p-4 dark:bg-white/[0.04]">
-                <h4 className="mb-2.5 text-[13px] font-bold tracking-tight text-[#0B1F33] dark:text-white">{d.name}</h4>
+              <div key={d.id} className="rounded-2xl bg-white/50 p-4 dark:bg-white/[0.04]">
+                <h4 className="mb-2.5 text-[13px] font-bold tracking-tight text-[#0B3445] dark:text-white">{d.name}</h4>
                 <ul className="space-y-2">{dProgs.map((p) => <ProgramLine key={p.id} p={p} />)}</ul>
               </div>
             );
@@ -259,8 +259,8 @@ function AcademicCard({ academic, onManage }) {
 
           {/* Filières qui n'ont pas de département */}
           {programs.filter((p) => !p.department_id).length > 0 && (
-            <div className="rounded-2xl bg-[#F8FAFD] p-4 dark:bg-white/[0.04]">
-              <h4 className="mb-2.5 text-[13px] font-bold tracking-tight text-[#0B1F33] dark:text-white">Autres filières</h4>
+            <div className="rounded-2xl bg-white/50 p-4 dark:bg-white/[0.04]">
+              <h4 className="mb-2.5 text-[13px] font-bold tracking-tight text-[#0B3445] dark:text-white">Autres filières</h4>
               <ul className="space-y-2">{programs.filter((p) => !p.department_id).map((p) => <ProgramLine key={p.id} p={p} />)}</ul>
             </div>
           )}
@@ -330,16 +330,16 @@ export default function UniversityProfile({ me, onChange }) {
     <div className="font-['Plus_Jakarta_Sans',sans-serif]">
       {/* En-tête de la fiche : le overflow est sur la bannière seule pour ne pas rogner le logo */}
       <Card>
-        <div className="relative h-28 overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#0B1F33] via-[#0F3B4A] to-[#16B8B1]/70 sm:h-32">
+        <div className="relative h-28 overflow-hidden rounded-t-2xl bg-gradient-to-br from-[#0B3445] via-[#12364D] to-[#16B8B1]/70 sm:h-32">
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
         </div>
         <div className="flex flex-wrap items-end justify-between gap-4 px-5 pb-5 sm:px-6">
           <div className="-mt-12 flex min-w-0 items-end gap-4">
-            <div className="relative z-10 rounded-[28px] bg-white p-1.5 shadow-lg ring-1 ring-[#E4EBF1] dark:bg-[#131E47] dark:ring-white/10">
+            <div className="relative z-10 rounded-[28px] bg-white/75 p-1.5 shadow-lg ring-1 ring-white/90 dark:bg-white/[0.06] dark:ring-white/10">
               <Avatar name={uni.name} src={uni.logo_path} size={92} round="rounded-[22px]" />
             </div>
             <div className="min-w-0 pb-1">
-              <h2 className="truncate text-[21px] font-extrabold leading-tight tracking-tight text-[#0B1F33] dark:text-white sm:text-[24px]">{uni.name}</h2>
+              <h2 className="truncate text-[21px] font-extrabold leading-tight tracking-tight text-[#0B3445] dark:text-white sm:text-[24px]">{uni.name}</h2>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {uni.type && <Badge tone="teal">{LABELS.uniType[uni.type] || uni.type}</Badge>}
                 {uni.size && <Badge>{LABELS.uniSize[uni.size]}</Badge>}

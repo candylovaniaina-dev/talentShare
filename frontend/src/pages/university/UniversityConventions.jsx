@@ -88,13 +88,13 @@ function ConvCard({ c, col, canWrite, onNext, onEdit, onRemove }) {
   const next = NEXT[c.status];
   const s = span(c.start_date, c.end_date);
   return (
-    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-slate-200/80 bg-white transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#131E47]", col.top)}>
+    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-[#0B3445]/10/80 bg-white/75 transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-white/[0.06]", col.top)}>
       <Link to={`/conventions/${c.id}`} className="block space-y-3 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]">
         <div className="flex items-start gap-3">
           <Photo src={c.student?.avatar_url} name={c.student?.full_name} size={44} round="rounded-full" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="truncate text-[14px] font-bold text-[#0B1F33] dark:text-white">{c.student?.full_name || "Étudiant"}</p>
+              <p className="truncate text-[14px] font-bold text-[#0B3445] dark:text-white">{c.student?.full_name || "Étudiant"}</p>
               <Tag tone="blue">{TYPES[c.type] || c.type}</Tag>
               {c.started_at && <Tag tone="teal">En cours</Tag>}
             </div>
@@ -102,22 +102,22 @@ function ConvCard({ c, col, canWrite, onNext, onEdit, onRemove }) {
             <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-slate-400"><Building2 size={12} />{c.company?.name || "Sans entreprise"}<span className="text-slate-300">#{c.id}</span></p>
           </div>
         </div>
-        <div className="rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
+        <div className="rounded-2xl bg-white/50 p-3 dark:bg-white/5">
           <Stepper steps={STEP_LABELS} current={Math.max(0, STEPS.indexOf(c.status))} />
           {s && <div className="mt-3"><TimeBar start={c.start_date} end={c.end_date} /></div>}
         </div>
         <p className="flex items-center gap-2 text-[12px] text-slate-500">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
           {c.start_date ? `${fmt(c.start_date)} → ${fmt(c.end_date)}` : "Dates à définir"}
         </p>
       </Link>
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-white/10">
+      <div className="flex items-center justify-between gap-2 border-t border-[#0B3445]/[0.07] px-4 py-2.5 dark:border-white/10">
         <Link to={`/conventions/${c.id}`} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F9691]">Ouvrir<ChevronRight size={13} /></Link>
         {canWrite && (
           <div className="flex items-center gap-1">
             {next && <Btn size="sm" variant="dark" onClick={() => onNext(c, next[0])}>{next[1]}</Btn>}
-            <button type="button" onClick={() => onEdit(c)} aria-label="Modifier" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 dark:hover:bg-white/10"><Pencil size={13} /></button>
-            <button type="button" onClick={() => onRemove(c)} aria-label="Supprimer" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13} /></button>
+            <button type="button" onClick={() => onEdit(c)} aria-label="Modifier" className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 dark:hover:bg-white/10"><Pencil size={13} /></button>
+            <button type="button" onClick={() => onRemove(c)} aria-label="Supprimer" className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13} /></button>
           </div>
         )}
       </div>
@@ -151,8 +151,8 @@ export default function UniversityConventions({ items, filter, view, canWrite, r
             meta={c.start_date ? `${fmt(c.start_date)} → ${fmt(c.end_date)}` : "Dates à définir"}
             actions={canWrite && <>
               {next && <Btn size="sm" variant="dark" onClick={() => setStatus(c, next[0])}>{next[1]}</Btn>}
-              <button type="button" onClick={() => onEdit(c)} aria-label="Modifier" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><Pencil size={13} /></button>
-              <button type="button" onClick={() => remove(c)} aria-label="Supprimer" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13} /></button>
+              <button type="button" onClick={() => onEdit(c)} aria-label="Modifier" className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><Pencil size={13} /></button>
+              <button type="button" onClick={() => remove(c)} aria-label="Supprimer" className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={13} /></button>
             </>} />
         );
       }}

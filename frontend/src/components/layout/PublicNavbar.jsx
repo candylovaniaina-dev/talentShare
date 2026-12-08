@@ -6,6 +6,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 import Logo from "./Logo";
 
+const FONT = "font-['Plus_Jakarta_Sans',ui-sans-serif,system-ui,sans-serif]";
+
 const NAV_ITEMS = [
   { label: "Comment ça marche", anchor: "#comment-ca-marche" },
   { label: "Pour qui ?", anchor: "#pour-qui" },
@@ -77,27 +79,27 @@ export default function PublicNavbar({ variant } = {}) {
   /* ---------- Styles ---------- */
 
   const shell =
-    "border-slate-200/80 bg-white/90 text-[#102A43] shadow-[0_10px_40px_-12px_rgba(11,34,41,0.18)] backdrop-blur-xl " +
-    "dark:border-white/10 dark:bg-[#0A1230]/80 dark:text-white dark:shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)]";
+    "border-slate-200/80 bg-white/90 text-[#0B1F33] shadow-[0_10px_40px_-14px_rgba(11,34,41,0.2)] backdrop-blur-xl " +
+    "dark:border-white/10 dark:bg-[#0B1F33]/85 dark:text-white dark:shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)]";
 
   const linkClass = (active) =>
     `relative inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
       active
-        ? "bg-emerald-500/10 text-emerald-700 dark:bg-[#7BE9D3]/15 dark:text-[#7BE9D3]"
-        : "text-slate-600 hover:bg-slate-900/5 hover:text-[#102A43] dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
+        ? "bg-[#16B8B1]/12 text-[#0F9691] dark:bg-[#16B8B1]/15 dark:text-[#16B8B1]"
+        : "text-slate-600 hover:bg-slate-900/5 hover:text-[#0B1F33] dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white"
     }`;
 
   const iconButton =
-    "flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-900/5 hover:text-[#102A43] " +
-    "dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60";
+    "flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-900/5 hover:text-[#0B1F33] " +
+    "dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]/60";
 
   const ghostLink =
-    "rounded-full px-3.5 py-2 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-900/5 hover:text-[#102A43] " +
+    "rounded-full px-3.5 py-2 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-900/5 hover:text-[#0B1F33] " +
     "dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white";
 
   const primaryLink =
-    "rounded-full bg-[#102A43] px-4 py-2 text-[13px] font-bold text-white shadow-[0_8px_22px_-8px_rgba(16,42,67,0.7)] transition hover:bg-[#1B3A59] " +
-    "dark:bg-[#7BE9D3] dark:text-[#0A1230] dark:hover:bg-[#5EDCC4]";
+    "rounded-full bg-[#0B1F33] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_22px_-8px_rgba(11,31,51,0.7)] transition hover:bg-[#16324F] " +
+    "dark:bg-[#16B8B1] dark:text-[#0B1F33] dark:hover:bg-[#0F9691] dark:hover:text-white";
 
   const themeLabel =
     theme === "dark" ? "Activer le thème clair" : "Activer le thème sombre";
@@ -130,12 +132,12 @@ export default function PublicNavbar({ variant } = {}) {
           type="button"
           onClick={() => setLang(language)}
           aria-pressed={lang === language}
-          className={`rounded-full font-bold transition-colors ${
+          className={`rounded-full font-semibold transition-colors ${
             large ? "px-3 py-1.5 text-xs" : "px-2.5 py-1 text-[10px]"
           } ${
             lang === language
-              ? "bg-[#102A43] text-white dark:bg-[#5EDCC4] dark:text-[#0A1230]"
-              : "text-slate-500 hover:text-[#102A43] dark:text-slate-400 dark:hover:text-white"
+              ? "bg-[#0B1F33] text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]"
+              : "text-slate-500 hover:text-[#0B1F33] dark:text-slate-400 dark:hover:text-white"
           }`}
         >
           {language}
@@ -185,11 +187,12 @@ export default function PublicNavbar({ variant } = {}) {
   );
 
   return (
-    <header className="fixed left-0 right-0 top-3 z-[9999] px-3 sm:top-4 sm:px-5">
+    <header className={`${FONT} fixed left-0 right-0 top-2 z-[9999] px-2 sm:top-3 sm:px-4 2xl:px-6`}>
+      {/* Barre pleine largeur : suit toute la largeur de l'écran */}
       <div
-        className={`mx-auto max-w-7xl rounded-[26px] border backdrop-blur-xl transition-colors duration-300 ${shell}`}
+        className={`mx-auto w-full max-w-none rounded-2xl border backdrop-blur-xl transition-colors duration-300 ${shell}`}
       >
-        <div className="flex min-h-[64px] items-center justify-between gap-4 px-4 sm:px-5">
+        <div className="flex min-h-[60px] w-full items-center justify-between gap-4 px-4 sm:px-6">
           {/* Marque */}
           <Link
             to="/"
@@ -198,9 +201,9 @@ export default function PublicNavbar({ variant } = {}) {
               setActiveAnchor("");
             }}
             aria-label="TalentShare, accueil"
-            className="group shrink-0 rounded-2xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+            className="group shrink-0 rounded-2xl transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]/60"
           >
-            <Logo size={42} onDark={theme === "dark"} />
+            <Logo size={40} onDark={theme === "dark"} />
           </Link>
 
           {/* Navigation */}
@@ -226,7 +229,7 @@ export default function PublicNavbar({ variant } = {}) {
                 </Link>
                 <span
                   title={user.name || "Utilisateur"}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#102A43] text-sm font-bold text-white dark:bg-[#7BE9D3] dark:text-[#0A1230]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1F33] text-sm font-semibold text-white ring-2 ring-[#16B8B1]/40 dark:bg-[#16B8B1] dark:text-[#0B1F33]"
                 >
                   {user.name?.charAt(0)?.toUpperCase() || "U"}
                 </span>
@@ -251,7 +254,7 @@ export default function PublicNavbar({ variant } = {}) {
               onClick={() => setMobileOpen((current) => !current)}
               aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={mobileOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-[#102A43] transition-colors hover:bg-slate-900/5 dark:border-white/10 dark:text-white dark:hover:bg-white/5"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-[#0B1F33] transition-colors hover:bg-slate-900/5 dark:border-white/10 dark:text-white dark:hover:bg-white/5"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -280,7 +283,7 @@ export default function PublicNavbar({ variant } = {}) {
               <Link
                 to="/dashboard"
                 onClick={() => setMobileOpen(false)}
-                className="mt-3 flex justify-center rounded-full bg-[#102A43] px-4 py-3 text-sm font-bold text-white dark:bg-[#7BE9D3] dark:text-[#0A1230]"
+                className="mt-3 flex justify-center rounded-full bg-[#0B1F33] px-4 py-3 text-sm font-semibold text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]"
               >
                 Accéder à mon espace
               </Link>
@@ -289,14 +292,14 @@ export default function PublicNavbar({ variant } = {}) {
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex justify-center rounded-full border border-slate-200 px-3 py-3 text-sm font-semibold text-[#102A43] dark:border-white/15 dark:text-white"
+                  className="flex justify-center rounded-full border border-slate-200 px-3 py-3 text-sm font-semibold text-[#0B1F33] dark:border-white/15 dark:text-white"
                 >
                   Se connecter
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="flex justify-center rounded-full bg-[#102A43] px-3 py-3 text-sm font-bold text-white dark:bg-[#7BE9D3] dark:text-[#0A1230]"
+                  className="flex justify-center rounded-full bg-[#0B1F33] px-3 py-3 text-sm font-semibold text-white dark:bg-[#16B8B1] dark:text-[#0B1F33]"
                 >
                   Rejoindre
                 </Link>

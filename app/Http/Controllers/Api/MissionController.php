@@ -311,6 +311,9 @@ class MissionController extends Controller
         $isRequesting = in_array($mission->requesting_company_id, $companyIds);
         $isEmployee   = $user->professionalProfile && $user->professionalProfile->id === $mission->professional_profile_id;
 
+        // MODIFICATION 1 : Ajout du contrôle d'accès
+        abort_unless($isSupplying || $isRequesting || $isEmployee, 403, 'Accès refusé à cette mission.');
+
         $isDirectHire = empty($mission->supplying_company_id);
 
         if ($request->status === 'active') {
@@ -334,7 +337,9 @@ class MissionController extends Controller
             $this->makeEmployee($mission);
         }
 
-        if ($request->status === 'completed' && $oldStatus !== 'completed') {
+        // MODIFICATION 2 : Remplacement de la condition closeEmployee
+        if (($request->status === 'completed' && $oldStatus !== 'completed')
+            || ($request->status === 'cancelled' && $mission->supplying_company_id)) {
             $this->closeEmployee($mission);
         }
 
@@ -574,16 +579,14 @@ class MissionController extends Controller
         );
     }
 
+    // MODIFICATION 3 : Remplacement de la méthode closeEmployee
     private function closeEmployee(Mission $mission): void
     {
         if (!$mission->requesting_company_id || !$mission->profile?->user_id) return;
-        if ($mission->supplying_company_id) return;
 
         \App\Models\Employee::where('company_id', $mission->requesting_company_id)
             ->where('user_id', $mission->profile->user_id)
-            ->update([
-                'status' => 'inactive',
-                'end_date' => $mission->end_at
-            ]);
+            ->when($mission->supplying_company_id, fn ($q) => $q->where('contract_type', 'sharing'))
+            ->update(['status' => 'inactive', 'end_date' => $mission->end_at]);
     }
 }

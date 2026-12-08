@@ -53,22 +53,22 @@ export default function UniversityTeam({ canAdmin }) {
   return (
     <div className="space-y-5 font-['Plus_Jakarta_Sans',sans-serif]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[13px] leading-relaxed text-[#526B83] dark:text-slate-400">Donnez accès à votre équipe pédagogique et au service des stages, avec des droits adaptés à chaque rôle.</p>
+        <p className="max-w-xl text-[13px] leading-relaxed text-[#0B3445]/60 dark:text-slate-400">Donnez accès à votre équipe pédagogique et au service des stages, avec des droits adaptés à chaque rôle.</p>
         {canAdmin && <Btn icon={UserPlus} onClick={() => setOpen(true)}>Ajouter un collaborateur</Btn>}
       </div>
 
-      <Card className="divide-y divide-[#E4EBF1] overflow-hidden dark:divide-white/10">
+      <Card className="divide-y divide-[#0B3445]/10 overflow-hidden dark:divide-white/10">
         {data?.owner && (
           <div className="flex items-center gap-3.5 bg-gradient-to-r from-[#16B8B1]/[0.07] to-transparent px-5 py-4">
             <Avatar name={data.owner.name} />
-            <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-bold tracking-tight text-[#0B1F33] dark:text-white">{data.owner.name}</p><p className="truncate text-[12px] text-slate-400">{data.owner.email}</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-bold tracking-tight text-[#0B3445] dark:text-white">{data.owner.name}</p><p className="truncate text-[12px] text-slate-400">{data.owner.email}</p></div>
             <Badge tone="navy">Propriétaire</Badge>
           </div>
         )}
         {data?.members?.map((m) => (
-          <div key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-4 transition hover:bg-[#F8FAFD] dark:hover:bg-white/5">
+          <div key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-4 transition hover:bg-white/90 dark:hover:bg-white/5">
             <Avatar name={m.name} />
-            <div className="min-w-0 flex-1 basis-48"><p className="truncate text-[13.5px] font-semibold text-[#0B1F33] dark:text-white">{m.name}</p><p className="truncate text-[12px] text-slate-400">{m.email}</p></div>
+            <div className="min-w-0 flex-1 basis-48"><p className="truncate text-[13.5px] font-semibold text-[#0B3445] dark:text-white">{m.name}</p><p className="truncate text-[12px] text-slate-400">{m.email}</p></div>
             {canAdmin ? (
               <Select value={m.role} onChange={(e) => patch(m.id, { role: e.target.value }, { title: "Rôle mis à jour", text: `${m.name} a maintenant le rôle « ${LABELS.role[e.target.value]} ».` })} className="!w-auto !py-1.5 text-[12px]">
                 {ROLES.map((r) => <option key={r} value={r}>{LABELS.role[r]}</option>)}
@@ -89,9 +89,9 @@ export default function UniversityTeam({ canAdmin }) {
       </Card>
 
       <Card className="overflow-hidden p-0">
-        <div className="flex items-center gap-3 border-b border-[#E4EBF1] px-5 py-4 dark:border-white/10">
+        <div className="flex items-center gap-3 border-b border-[#0B3445]/10 px-5 py-4 dark:border-white/10">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#16B8B1]/12 text-[#0F9691]"><ShieldCheck size={16} /></span>
-          <h3 className="text-[14px] font-bold tracking-tight text-[#0B1F33] dark:text-white">Rôles et permissions</h3>
+          <h3 className="text-[14px] font-bold tracking-tight text-[#0B3445] dark:text-white">Rôles et permissions</h3>
         </div>
         <div className="overflow-x-auto p-5">
           <table className="w-full min-w-[560px] text-left text-[12.5px]">
@@ -103,8 +103,8 @@ export default function UniversityTeam({ canAdmin }) {
             </thead>
             <tbody>
               {PERMS.map((p) => (
-                <tr key={p.label} className="border-t border-[#E4EBF1] dark:border-white/10">
-                  <td className="py-3 pr-3 font-medium text-[#102A43] dark:text-slate-200">{p.label}</td>
+                <tr key={p.label} className="border-t border-[#0B3445]/10 dark:border-white/10">
+                  <td className="py-3 pr-3 font-medium text-[#0B3445] dark:text-slate-200">{p.label}</td>
                   {["owner", ...ROLES].map((r) => (
                     <td key={r} className="px-2 py-3 text-center">
                       {p.roles.includes(r)
@@ -127,16 +127,16 @@ export default function UniversityTeam({ canAdmin }) {
             <Field label="E-mail"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
           </div>
           <div>
-            <span className="mb-2 block text-[12.5px] font-semibold tracking-tight text-[#526B83] dark:text-slate-400">Rôle</span>
+            <span className="mb-2 block text-[12.5px] font-semibold tracking-tight text-[#0B3445]/60 dark:text-slate-400">Rôle</span>
             <div role="radiogroup" aria-label="Rôle" className="grid gap-2">
               {ROLES.map((r) => {
                 const active = f.role === r;
                 return (
                   <button key={r} type="button" role="radio" aria-checked={active} onClick={() => setF({ ...f, role: r })}
-                    className={cx("flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition", active ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-[#E4EBF1] hover:bg-[#F3F6FC] dark:ring-white/10 dark:hover:bg-white/5")}>
-                    <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition", active ? "border-[#16B8B1] bg-[#16B8B1] text-white" : "border-slate-300 dark:border-white/20")}>{active && <Check size={11} strokeWidth={3.5} />}</span>
+                    className={cx("flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition", active ? "bg-[#16B8B1]/10 ring-[#16B8B1]" : "ring-white/90 hover:bg-white/90 dark:ring-white/10 dark:hover:bg-white/5")}>
+                    <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition", active ? "border-[#16B8B1] bg-[#16B8B1] text-white" : "border-[#0B3445]/15 dark:border-white/20")}>{active && <Check size={11} strokeWidth={3.5} />}</span>
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-bold text-[#0B1F33] dark:text-white">{LABELS.role[r]}</span>
+                      <span className="block text-[13px] font-bold text-[#0B3445] dark:text-white">{LABELS.role[r]}</span>
                       <span className="block text-[11.5px] text-slate-400">{ROLE_TEXT[r]}</span>
                     </span>
                   </button>
@@ -149,11 +149,11 @@ export default function UniversityTeam({ canAdmin }) {
 
       <Modal open={!!created} onClose={() => setCreated(null)} icon={UserPlus} title="Collaborateur ajouté" footer={<Btn onClick={() => setCreated(null)}>Terminé</Btn>}>
         <div className="font-['Plus_Jakarta_Sans',sans-serif]">
-          <p className="text-[13px] text-[#526B83] dark:text-slate-300">{created?.email} peut désormais accéder à l'espace.</p>
+          <p className="text-[13px] text-[#0B3445]/60 dark:text-slate-300">{created?.email} peut désormais accéder à l'espace.</p>
           {created?.pwd && (
             <div className="mt-4 rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200 dark:bg-amber-400/10 dark:ring-amber-400/20">
               <p className="text-[12px] font-semibold text-amber-800 dark:text-amber-200">Mot de passe temporaire (affiché une seule fois)</p>
-              <p className="mt-1.5 select-all font-mono text-[15px] font-semibold text-[#0B1F33] dark:text-white">{created.pwd}</p>
+              <p className="mt-1.5 select-all font-mono text-[15px] font-semibold text-[#0B3445] dark:text-white">{created.pwd}</p>
             </div>
           )}
         </div>

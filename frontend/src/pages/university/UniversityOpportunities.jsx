@@ -43,7 +43,7 @@ function SkillsInput({ value, onChange }) {
     onChange([...value, v]);
   };
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2 focus-within:border-[#16B8B1] focus-within:ring-4 focus-within:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-white/5">
+    <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border-0 bg-white/80 ring-1 ring-[#0B3445]/10 p-2 focus-within:border-[#16B8B1] focus-within:ring-4 focus-within:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-white/5">
       {value.map((s) => (
         <span key={s} className="inline-flex items-center gap-1 rounded-full bg-[#16B8B1]/10 px-2.5 py-1 text-[12px] font-semibold text-[#0F9691]">
           {s}<button type="button" onClick={() => onChange(value.filter((x) => x !== s))} aria-label={`Retirer ${s}`}><X size={12} /></button>
@@ -76,10 +76,10 @@ function CoverPicker({ file, onChange, onError }) {
 
   if (url) {
     return (
-      <div className="relative overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-white/10">
+      <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/90 dark:ring-white/10">
         <img src={url} alt="Aperçu de la couverture" className="h-40 w-full object-cover" />
         <button type="button" onClick={() => onChange(null)} aria-label="Retirer la photo"
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#0B1F33]/70 text-white backdrop-blur transition hover:bg-[#0B1F33]"><X size={15} /></button>
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#0B3445]/70 text-white backdrop-blur transition hover:bg-[#0B3445]"><X size={15} /></button>
       </div>
     );
   }
@@ -87,10 +87,10 @@ function CoverPicker({ file, onChange, onError }) {
     <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
       onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
       className={cx("flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-4 transition",
-        drag ? "border-[#16B8B1] bg-[#16B8B1]/10" : "border-slate-300 hover:border-[#16B8B1] dark:border-white/15")}>
+        drag ? "border-[#16B8B1] bg-[#16B8B1]/10" : "border-[#0B3445]/15 hover:border-[#16B8B1] dark:border-white/15")}>
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#0F9691] dark:bg-white/10"><ImagePlus size={20} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-bold text-[#0B1F33] dark:text-white">Ajouter une photo de couverture</span>
+        <span className="block text-[13px] font-bold text-[#0B3445] dark:text-white">Ajouter une photo de couverture</span>
         <span className="block text-[12px] text-slate-400">JPG, PNG ou WebP · 4 Mo maximum</span>
       </span>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
@@ -193,13 +193,13 @@ export function DiffuseModal({ onClose, onDone, notify }) {
 
       <Field label="Pièce jointe" hint="Fiche de poste, programme de la formation (PDF, DOC · 8 Mo max).">
         {attach ? (
-          <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#0F9691] shadow-sm dark:bg-white/10"><FileText size={17} /></span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{attach.name}</span>
+          <div className="flex items-center gap-3 rounded-2xl bg-white/50 p-3 dark:bg-white/5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/75 text-[#0F9691] shadow-sm dark:bg-white/10"><FileText size={17} /></span>
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{attach.name}</span>
             <button type="button" onClick={() => setAttach(null)} aria-label="Retirer" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"><X size={14} /></button>
           </div>
         ) : (
-          <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-slate-300 px-4 py-3 text-[13px] font-semibold text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/15">
+          <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-[#0B3445]/15 px-4 py-3 text-[13px] font-semibold text-slate-500 transition hover:border-[#16B8B1] hover:text-[#0F9691] dark:border-white/15">
             <Paperclip size={15} />Joindre un document
             <input type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => { pickAttach(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
@@ -209,17 +209,17 @@ export function DiffuseModal({ onClose, onDone, notify }) {
       <Field label="Message aux étudiants"><textarea rows={3} className={inputCls} value={f.description} onChange={(e) => set("description")(e.target.value)} placeholder="Précisions, conditions de candidature…" /></Field>
 
       {/* Aperçu */}
-      <div className="rounded-2xl bg-slate-50 p-4 dark:bg-white/5">
+      <div className="rounded-2xl bg-white/50 p-4 dark:bg-white/5">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Aperçu côté étudiant</p>
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#131E47]">
+        <div className="overflow-hidden rounded-2xl border border-[#0B3445]/10 bg-white/75 dark:border-white/10 dark:bg-white/[0.06]">
           {coverUrl && <img src={coverUrl} alt="" className="h-28 w-full object-cover" />}
           <div className="space-y-2 p-4">
             <div className="flex items-center gap-2"><Tag tone="teal">{LABELS.oppType[f.type] || "Opportunité"}</Tag>{f.location && <span className="flex items-center gap-1 text-[11.5px] text-slate-400"><MapPin size={11} />{f.location}</span>}</div>
-            <p className="text-[14px] font-bold text-[#0B1F33] dark:text-white">{previewTitle || "Titre de l'offre"}</p>
+            <p className="text-[14px] font-bold text-[#0B3445] dark:text-white">{previewTitle || "Titre de l'offre"}</p>
             <div className="flex flex-wrap gap-1.5">{skills.slice(0, 4).map((s) => <span key={s} className="rounded-full bg-[#16B8B1]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0F9691]">{s}</span>)}</div>
           </div>
         </div>
-        <p className="mt-3 flex items-center gap-2 text-[12.5px] font-semibold text-[#0B1F33] dark:text-white">
+        <p className="mt-3 flex items-center gap-2 text-[12.5px] font-semibold text-[#0B3445] dark:text-white">
           <Users size={14} className="text-[#16B8B1]" />
           {reach ? `${reach.students} étudiant${reach.students > 1 ? "s" : ""} vérifié${reach.students > 1 ? "s" : ""} et ${reach.companies} entreprise${reach.companies > 1 ? "s" : ""} partenaire${reach.companies > 1 ? "s" : ""} seront notifiés` : "Calcul du public touché…"}
         </p>
@@ -296,7 +296,7 @@ function CandidatesModal({ offer, onClose, notify, canWrite }) {
         <div className="flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-white/5">
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" onClick={() => setF(id)}
-              className={cx("shrink-0 rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition", f === id ? "bg-white text-[#0B1F33] shadow-sm dark:bg-[#16B8B1]" : "text-slate-500")}>
+              className={cx("shrink-0 rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition", f === id ? "bg-white/75 text-[#0B3445] shadow-sm dark:bg-[#16B8B1]" : "text-slate-500")}>
               {label} <span className="ml-1 opacity-60">{countOf(id)}</span>
             </button>
           ))}
@@ -306,7 +306,7 @@ function CandidatesModal({ offer, onClose, notify, canWrite }) {
       {rows === null ? (
         <p className="py-10 text-center text-[13px] text-slate-400">Chargement…</p>
       ) : shown.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 py-12 text-center text-[13px] text-slate-400 dark:border-white/10">Aucune candidature dans cette catégorie.</p>
+        <p className="rounded-2xl border border-dashed border-[#0B3445]/15 py-12 text-center text-[13px] text-slate-400 dark:border-white/10">Aucune candidature dans cette catégorie.</p>
       ) : (
         <ul className="grid gap-3">
           {shown.map((a) => {
@@ -314,12 +314,12 @@ function CandidatesModal({ offer, onClose, notify, canWrite }) {
             const done = ["accepted", "rejected"].includes(a.status);
             const isOpen = open === a.id;
             return (
-              <li key={a.id} className={cx("rounded-2xl border bg-white p-4 transition dark:bg-[#131E47]",
-                a.status === "accepted" ? "border-emerald-300 ring-2 ring-emerald-100 dark:ring-emerald-500/10" : "border-slate-200 dark:border-white/10")}>
+              <li key={a.id} className={cx("rounded-2xl border bg-white/75 p-4 transition dark:bg-white/[0.06]",
+                a.status === "accepted" ? "border-emerald-300 ring-2 ring-emerald-100 dark:ring-emerald-500/10" : "border-[#0B3445]/10 dark:border-white/10")}>
                 <div className="flex flex-wrap items-center gap-3">
                   <Photo src={a.student.avatar_url} name={a.student.name} size={44} round="rounded-full" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-bold text-[#0B1F33] dark:text-white">{a.student.name}</p>
+                    <p className="truncate text-[14px] font-bold text-[#0B3445] dark:text-white">{a.student.name}</p>
                     <p className="truncate text-[12px] text-slate-400">{[a.student.program, a.student.level].filter(Boolean).join(" · ") || "Filière non renseignée"}</p>
                     {a.student.email && <a href={`mailto:${a.student.email}`} className="truncate text-[12px] font-semibold text-[#0F9691] hover:underline">{a.student.email}</a>}
                   </div>
@@ -332,7 +332,7 @@ function CandidatesModal({ offer, onClose, notify, canWrite }) {
 
                 {a.cover_letter && (
                   <div className="mt-3">
-                    <p className={cx("whitespace-pre-line rounded-xl bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300", !isOpen && "line-clamp-3")}>{a.cover_letter}</p>
+                    <p className={cx("whitespace-pre-line rounded-xl bg-white/50 p-3 text-[12.5px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300", !isOpen && "line-clamp-3")}>{a.cover_letter}</p>
                     {a.cover_letter.length > 180 && <button type="button" onClick={() => setOpen(isOpen ? null : a.id)} className="mt-1 text-[12px] font-semibold text-[#0F9691]">{isOpen ? "Voir moins" : "Lire la suite"}</button>}
                   </div>
                 )}
@@ -343,7 +343,7 @@ function CandidatesModal({ offer, onClose, notify, canWrite }) {
                 </div>
 
                 {(a.via_job_offer || (canWrite && !done)) && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#0B3445]/[0.07] pt-3 dark:border-white/10">
                     {a.via_job_offer ? (
                       <span className="text-[12px] text-slate-400">Suivi directement par l'entreprise</span>
                     ) : (
@@ -394,11 +394,11 @@ function PlacesModal({ offer, onClose, onSaved, notify }) {
 function Stats({ o, onCandidates }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300"><Eye size={12} />{o.views_count} vue{o.views_count > 1 ? "s" : ""}</span>
+      <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300"><Eye size={12} />{o.views_count} vue{o.views_count > 1 ? "s" : ""}</span>
       <button type="button" onClick={onCandidates}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-[#16B8B1]/10 px-2.5 py-1.5 text-[11.5px] font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20">
+        className="inline-flex items-center gap-1.5 rounded-xl bg-[#16B8B1]/10 px-2.5 py-1.5 text-[11.5px] font-bold text-[#0F9691] transition hover:bg-[#16B8B1]/20">
         <Users size={12} />{o.applications_count} candidature{o.applications_count > 1 ? "s" : ""}
-        {o.new_applications_count > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-[#0B1F33]">{o.new_applications_count} new</span>}
+        {o.new_applications_count > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] text-[#0B3445]">{o.new_applications_count} new</span>}
       </button>
     </div>
   );
@@ -408,14 +408,14 @@ function OppCard({ o, col, canWrite, setStatus, remove, onCandidates, onPlaces }
   const on = o.status === "published";
   const d = daysTo(o.deadline);
   return (
-    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-slate-200/80 bg-white transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-[#131E47]", col.top)}>
+    <article className={cx("overflow-hidden rounded-[18px] border border-t-[3px] border-[#0B3445]/10/80 bg-white/75 transition hover:shadow-[0_18px_40px_-22px_rgba(11,31,51,0.45)] dark:border-white/10 dark:bg-white/[0.06]", col.top)}>
       {o.cover_url && <img src={o.cover_url} alt="" className="h-28 w-full object-cover" />}
       <div className="space-y-3 p-4">
         <div className="flex items-start gap-3">
           <Photo src={o.company?.logo_url} name={o.company?.name || "Université"} size={44} round="rounded-xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="line-clamp-2 text-[14px] font-bold text-[#0B1F33] dark:text-white">{o.title}</p>
+              <p className="line-clamp-2 text-[14px] font-bold text-[#0B3445] dark:text-white">{o.title}</p>
               <Tag tone="blue">{LABELS.oppType[o.type] || o.type}</Tag>
             </div>
             <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-slate-400"><Building2 size={12} />{o.company?.name || "Offre de l'université"}<span className="text-slate-300">#{o.id}</span></p>
@@ -441,7 +441,7 @@ function OppCard({ o, col, canWrite, setStatus, remove, onCandidates, onPlaces }
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/50 p-3 dark:bg-white/5">
           <Tag tone="slate"><GraduationCap size={11} className="mr-1" />{o.program?.name || "Tous les étudiants"}</Tag>
           {d !== null && on && <Tag tone={d < 0 ? "rose" : d <= 7 ? "amber" : "emerald"}>{d < 0 ? "Échue" : `${d} j restants`}</Tag>}
           {o.attachment_url && <a href={o.attachment_url} target="_blank" rel="noreferrer"><Tag tone="blue"><Paperclip size={11} className="mr-1" />Pièce jointe</Tag></a>}
@@ -449,11 +449,11 @@ function OppCard({ o, col, canWrite, setStatus, remove, onCandidates, onPlaces }
         </div>
         <Stats o={o} onCandidates={onCandidates} />
         <p className="flex items-center gap-2 text-[12px] text-slate-500">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10"><CalendarDays size={14} /></span>
           Limite : {o.deadline ? fmt(o.deadline) : "—"}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-white/10">
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#0B3445]/[0.07] px-4 py-2.5 dark:border-white/10">
         {o.job_offer_id && <Link to={`/job-offers/${o.job_offer_id}`}><Btn size="sm" variant="soft">Voir l'offre</Btn></Link>}
         {canWrite && <Btn size="sm" variant="ghost" onClick={() => setStatus(o, on ? "closed" : "published")}>{on ? "Clôturer" : "Republier"}</Btn>}
         {canWrite && <Btn size="sm" variant="ghost" onClick={() => onPlaces(o)}>Places</Btn>}

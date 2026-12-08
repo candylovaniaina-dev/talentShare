@@ -14,7 +14,7 @@ import {
 
 const SectionTitle = ({ children, aside }) => (
   <div className="mb-2.5 flex items-center justify-between gap-2">
-    <p className="text-xs font-extrabold text-[#0B1F33] dark:text-white">{children}</p>
+    <p className="text-xs font-extrabold text-[#0B3445] dark:text-white">{children}</p>
     {aside}
   </div>
 );
@@ -112,7 +112,7 @@ export default function ProposeTalentModal({
           ? `En réponse à « ${resourceRequest.title} » · ${targetCompany?.name}`
           : `À ${targetCompany?.name}`
       }
-      onClose={onClose}
+      onClose={() => { if (!busy) onClose(); }}
       footer={
         <>
           <button type="button" onClick={onClose} disabled={!!busy} className={btnGhost}>
@@ -144,7 +144,7 @@ export default function ProposeTalentModal({
           <SectionTitle
             aside={
               employees.length > 0 && (
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-300">
+                <span className="rounded-full bg-[#0B3445]/[0.06] px-2.5 py-0.5 text-[11px] font-bold text-[#0B3445]/60 dark:bg-white/10 dark:text-slate-300">
                   {employees.length}
                 </span>
               )
@@ -154,12 +154,12 @@ export default function ProposeTalentModal({
           </SectionTitle>
 
           {loadingEmp ? (
-            <p className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-medium text-slate-500 dark:bg-white/5">
+            <p className="flex items-center gap-2 rounded-2xl bg-[#F2F7FA]/80 px-4 py-3 text-xs font-medium text-[#0B3445]/60 dark:bg-white/5">
               <Loader2 size={14} className="animate-spin text-[#16B8B1]" /> Chargement des salariés…
             </p>
           ) : employees.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-200 px-4 py-4 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
-              <Users size={18} className="shrink-0 text-slate-400" />
+            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[#0B3445]/10 px-4 py-4 text-xs text-[#0B3445]/60 dark:border-white/10 dark:text-slate-400">
+              <Users size={18} className="shrink-0 text-[#0B3445]/45" />
               Aucun salarié partageable (profil professionnel requis).
             </div>
           ) : (
@@ -172,21 +172,21 @@ export default function ProposeTalentModal({
                     key={e.id}
                     onClick={() => setProfileId(e.professional_profile_id)}
                     aria-pressed={on}
-                    className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                    className={`flex items-center gap-3 rounded-2xl p-3 text-left ring-1 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 ${
                       on
-                        ? "border-[#16B8B1] bg-[#E8F8F7] ring-4 ring-[#16B8B1]/10 dark:bg-[#16B8B1]/10"
-                        : "border-slate-200 bg-white hover:border-[#16B8B1]/50 dark:border-white/10 dark:bg-transparent"
+                        ? "bg-[#16B8B1]/10 !ring-2 !ring-[#16B8B1]"
+                        : "bg-white/70 ring-white/90 hover:bg-white dark:bg-white/5 dark:ring-white/10"
                     }`}
                   >
                     <Avatar name={e.name} path={e.avatar_path} size={40} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-[#0B1F33] dark:text-white">{e.name}</p>
-                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      <p className="truncate text-sm font-bold text-[#0B3445] dark:text-white">{e.name}</p>
+                      <p className="truncate text-xs text-[#0B3445]/60 dark:text-slate-400">
                         {e.headline || e.position || "—"}
                       </p>
                     </div>
                     {on && (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33]">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B3445]">
                         <Check size={12} strokeWidth={3.5} />
                       </span>
                     )}
@@ -200,7 +200,7 @@ export default function ProposeTalentModal({
         {/* Période */}
         <div>
           <SectionTitle>Période et disponibilité</SectionTitle>
-          <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="space-y-4 rounded-2xl border border-[#0B3445]/10 bg-[#F2F7FA]/80 p-4 dark:border-white/10 dark:bg-white/[0.03]">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Début">
                 <input type="date" value={form.start_at} onChange={(e) => set("start_at", e.target.value)} className={inputCls} />
@@ -213,8 +213,8 @@ export default function ProposeTalentModal({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <div className="mb-1.5 flex items-baseline justify-between">
-                  <label className="text-xs font-bold text-[#0B1F33] dark:text-slate-200">Charge de travail</label>
-                  <span className="text-lg font-extrabold text-[#0F9691] dark:text-[#7CF0EA]">{form.workload_percent}%</span>
+                  <label className="text-xs font-bold text-[#0B3445] dark:text-slate-200">Charge de travail</label>
+                  <span className="text-lg font-extrabold text-[#0F9691] dark:text-[#5EE0DA]">{form.workload_percent}%</span>
                 </div>
                 <input
                   type="range" min={10} max={100} step={5}
@@ -242,13 +242,13 @@ export default function ProposeTalentModal({
                 className={inputCls}
                 placeholder="Présentez ce profil et expliquez en quoi il répond à leur besoin..."
               />
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#0B3445]/[0.06] dark:bg-white/10">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${messageOk ? "bg-[#16B8B1]" : "bg-amber-400"}`}
                   style={{ width: `${Math.min(messageLen / 20, 1) * 100}%` }}
                 />
               </div>
-              <p className={`mt-1.5 text-[11px] ${messageOk ? "text-[#0F9691] dark:text-[#7CF0EA]" : "text-slate-400"}`}>
+              <p className={`mt-1.5 text-[11px] ${messageOk ? "text-[#0F9691] dark:text-[#5EE0DA]" : "text-[#0B3445]/45"}`}>
                 {messageOk ? "Message suffisamment détaillé." : `${messageLen}/20 caractères minimum`}
               </p>
             </Field>

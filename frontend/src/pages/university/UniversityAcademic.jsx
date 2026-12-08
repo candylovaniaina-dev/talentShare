@@ -40,9 +40,9 @@ export default function UniversityAcademic({ canEdit }) {
   const orphans = (data?.programs || []).filter((p) => !p.department_id);
 
   const ProgRow = ({ p }) => (
-    <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-[#F3F6FC] dark:hover:bg-white/5">
+    <div className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-white/90 dark:hover:bg-white/5">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-[#0B1F33] dark:text-white">{p.name}</p>
+        <p className="truncate text-[13px] font-medium text-[#0B3445] dark:text-white">{p.name}</p>
         <p className="truncate text-[11.5px] text-slate-400">{[LABELS.level[p.level], p.duration_years && `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}`, `${p.students_count} étudiant${p.students_count > 1 ? "s" : ""}`].filter(Boolean).join(" · ")}</p>
       </div>
       {(p.skills || []).slice(0, 2).map((s) => <Badge key={s} tone="slate">{s}</Badge>)}
@@ -66,19 +66,19 @@ export default function UniversityAcademic({ canEdit }) {
             <Card key={d.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#0B1F33] dark:text-white">{d.name}{d.code && <span className="ml-2 text-[12px] font-medium text-slate-400">{d.code}</span>}</h3>
-                  {(d.head_name || d.description) && <p className="mt-1 text-[12.5px] text-[#526B83] dark:text-slate-400">{[d.head_name && `Responsable : ${d.head_name}`, d.description].filter(Boolean).join(" — ")}</p>}
+                  <h3 className="text-[15px] font-semibold text-[#0B3445] dark:text-white">{d.name}{d.code && <span className="ml-2 text-[12px] font-medium text-slate-400">{d.code}</span>}</h3>
+                  {(d.head_name || d.description) && <p className="mt-1 text-[12.5px] text-[#0B3445]/60 dark:text-slate-400">{[d.head_name && `Responsable : ${d.head_name}`, d.description].filter(Boolean).join(" — ")}</p>}
                 </div>
                 {canEdit && <div className="flex gap-2"><Btn variant="ghost" size="sm" onClick={() => setDept(d)}>Modifier</Btn><Btn variant="danger" size="sm" onClick={() => del(`/university/departments/${d.id}`)}>Supprimer</Btn></div>}
               </div>
-              <div className="mt-3 border-t border-[#E4EBF1] pt-2 dark:border-white/10">
+              <div className="mt-3 border-t border-[#0B3445]/10 pt-2 dark:border-white/10">
                 {d.programs?.length ? d.programs.map((p) => <ProgRow key={p.id} p={p} />) : <p className="px-3 py-3 text-[12.5px] text-slate-400">Aucune filière dans ce département.</p>}
               </div>
             </Card>
           ))}
           {orphans.length > 0 && (
             <Card className="p-5">
-              <h3 className="text-[15px] font-semibold text-[#0B1F33] dark:text-white">Filières sans département</h3>
+              <h3 className="text-[15px] font-semibold text-[#0B3445] dark:text-white">Filières sans département</h3>
               <div className="mt-2">{orphans.map((p) => <ProgRow key={p.id} p={p} />)}</div>
             </Card>
           )}

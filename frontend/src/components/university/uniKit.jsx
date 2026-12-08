@@ -2,66 +2,109 @@ import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Ban, Check, Loader2, Search, X } from "lucide-react";
-import { Photo, cx } from "./uniShared";
+import {
+  Photo, cx, GLASS, INSET, PANEL, JAKARTA, INK, SUB, MUTED, FIELD, EYEBROW,
+} from "./uniShared";
 
-/* Emplacement : src/components/university/uniKit.jsx (NOUVEAU fichier)
- * Briques partagées par la page Collaborations (même style que l'espace entreprise). */
+/* Emplacement : src/components/university/uniKit.jsx
+ * Briques Aqua partagées (boutons, champs, modale, onglets, pipeline…).
+ * Contient aussi Avatar, Badge, Card, Input, Select : compatibles avec ceux de pages/university/ui. */
 
-export const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-white/5 dark:text-white";
+export const inputCls = FIELD;
 
 /* ---------- Boutons ---------- */
 const BTN = {
-  primary: "bg-[#16B8B1] text-[#0B1F33] hover:bg-[#0F9691] hover:text-white",
-  dark: "bg-[#0B1F33] text-white hover:bg-[#16324F] dark:bg-[#16B8B1] dark:text-[#0B1F33]",
-  ghost: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/5",
-  soft: "bg-slate-100 text-[#0B1F33] hover:bg-slate-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/20",
-  danger: "text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10",
+  primary: "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_12px_24px_-12px_rgba(22,184,177,0.9)] hover:brightness-95 active:scale-[.98]",
+  dark: "bg-[#0B3445] text-white hover:bg-[#0B1F33] dark:bg-[#16B8B1] dark:text-[#0B1F33]",
+  ghost: "bg-white/80 text-[#0B3445] ring-1 ring-white/90 shadow-sm hover:bg-white hover:text-[#0F9691] active:scale-[.98] dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20",
+  soft: "bg-[#16B8B1]/10 text-[#0F9691] hover:bg-[#16B8B1]/20 dark:text-[#5EE0DA]",
+  danger: "text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10",
 };
 
 export function Btn({ variant = "primary", size = "md", loading, className, children, ...p }) {
   return (
     <button type="button" {...p} disabled={loading || p.disabled}
-      className={cx("inline-flex items-center justify-center gap-2 rounded-xl font-bold transition disabled:cursor-not-allowed disabled:opacity-50",
-        size === "sm" ? "px-3 py-2 text-[12px]" : "px-4 py-2.5 text-[13px]", BTN[variant], className)}>
+      className={cx("inline-flex items-center justify-center gap-2 rounded-xl font-extrabold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#16B8B1]/30 disabled:cursor-not-allowed disabled:opacity-50",
+        size === "sm" ? "px-3.5 py-2 text-[12px]" : "px-5 py-2.5 text-[13px]", BTN[variant] || BTN.primary, className)}>
       {loading && <Loader2 size={14} className="animate-spin" />}{children}
     </button>
   );
 }
 
+/* ---------- Champs ---------- */
+export const Input = React.forwardRef(function Input({ className, ...p }, ref) {
+  return <input ref={ref} {...p} className={cx(FIELD, className)} />;
+});
+
+export const Select = React.forwardRef(function Select({ className, children, ...p }, ref) {
+  return <select ref={ref} {...p} className={cx(FIELD, "appearance-none pr-9", className)}>{children}</select>;
+});
+
+export const Textarea = React.forwardRef(function Textarea({ className, ...p }, ref) {
+  return <textarea ref={ref} {...p} className={cx(FIELD, "resize-y leading-6", className)} />;
+});
+
 export function Field({ label, hint, className, children }) {
   return (
     <div className={className}>
-      <span className="mb-1.5 block text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">{label}</span>
+      <span className={cx("mb-1.5 block text-xs font-bold", INK, "opacity-80")}>{label}</span>
       {children}
-      {hint && <p className="mt-1.5 text-[11.5px] text-slate-400">{hint}</p>}
+      {hint && <p className={cx("mt-1.5 text-[11.5px] font-medium", MUTED)}>{hint}</p>}
     </div>
   );
 }
 
+/* ---------- Carte, avatar ---------- */
+export function Card({ className, children, ...p }) {
+  return <section {...p} className={cx(GLASS, "rounded-[26px]", className)}>{children}</section>;
+}
+
+export function Avatar({ src, name, size = 40, round = "rounded-2xl", className }) {
+  return <Photo src={src} name={name} size={size} round={round} className={className} />;
+}
+
 /* ---------- Étiquettes ---------- */
 const TONES = {
-  blue: "bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300",
-  teal: "bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300",
+  blue: "bg-[#BBDFFF]/60 text-[#2457B5] dark:bg-[#4678D2]/25 dark:text-[#9CC0FF]",
+  teal: "bg-[#16B8B1]/10 text-[#0F9691] dark:bg-[#16B8B1]/20 dark:text-[#5EE0DA]",
   amber: "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300",
   emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300",
   rose: "bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300",
+  violet: "bg-[#E4DCFF]/80 text-[#5B43C4] dark:bg-[#7860D2]/25 dark:text-[#C9BBFF]",
   slate: "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300",
 };
+const TONE_ALIAS = {
+  green: "emerald", success: "emerald", active: "emerald", verified: "emerald", approved: "emerald", accepted: "emerald",
+  yellow: "amber", warning: "amber", pending: "amber", orange: "amber",
+  red: "rose", danger: "rose", error: "rose", rejected: "rose", declined: "rose",
+  sky: "blue", info: "blue", indigo: "blue", purple: "violet",
+  gray: "slate", grey: "slate", neutral: "slate", default: "slate", ended: "slate", withdrawn: "slate",
+};
+
 export const Tag = ({ tone = "slate", children }) => (
-  <span className={cx("inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold", TONES[tone])}>{children}</span>
+  <span className={cx("inline-flex shrink-0 items-center rounded-lg px-2 py-0.5 text-[11px] font-bold", TONES[TONE_ALIAS[tone] || tone] || TONES.slate)}>{children}</span>
 );
 
-/* ---------- Onglets / bascule (pastille foncée = actif) ---------- */
+/* Badge : accepte un nom de teinte OU directement une chaîne de classes Tailwind */
+export function Badge({ tone = "slate", children }) {
+  const t = String(tone || "slate");
+  const named = TONES[TONE_ALIAS[t] || t];
+  const cls = named || (/\b(bg|text)-/.test(t) ? t : TONES.slate);
+  return <span className={cx("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", cls)}>{children}</span>;
+}
+
+/* ---------- Onglets / bascule ---------- */
 export function Segmented({ value, onChange, options, className }) {
   return (
-    <div className={cx("inline-flex flex-wrap gap-1 rounded-2xl bg-slate-100/70 p-1.5 dark:bg-white/5", className)}>
+    <div className={cx("inline-flex flex-wrap gap-1 rounded-2xl bg-white/60 p-1.5 ring-1 ring-white/90 dark:bg-white/5 dark:ring-white/10", className)}>
       {options.map(({ id, label, icon: Icon, count }) => (
         <button key={id} type="button" onClick={() => onChange(id)} aria-pressed={value === id}
-          className={cx("inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold transition",
-            value === id ? "bg-[#0B1F33] text-white shadow-sm dark:bg-[#16B8B1] dark:text-[#0B1F33]" : "text-slate-500 hover:text-[#0B1F33] dark:text-slate-400 dark:hover:text-white")}>
+          className={cx("inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold transition",
+            value === id
+              ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]"
+              : "text-[#0B3445]/60 hover:bg-white/80 hover:text-[#0F9691] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white")}>
           {Icon && <Icon size={14} />}{label}
-          {count !== undefined && <span className={cx("rounded-md px-1.5 text-[11px]", value === id ? "bg-white/20" : "bg-white dark:bg-white/10")}>{count}</span>}
+          {count !== undefined && <span className={cx("rounded-md px-1.5 text-[11px]", value === id ? "bg-white/40" : "bg-white dark:bg-white/10")}>{count}</span>}
         </button>
       ))}
     </div>
@@ -76,11 +119,11 @@ export function FilterPills({ value, onChange, options }) {
         const on = value === o.id;
         return (
           <button key={o.id} type="button" onClick={() => onChange(o.id)} aria-pressed={on}
-            className={cx("inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold transition",
-              on ? "border-[#0B1F33] bg-[#0B1F33] text-white dark:border-[#16B8B1] dark:bg-[#16B8B1] dark:text-[#0B1F33]"
-                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-300")}>
+            className={cx("inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold ring-1 transition",
+              on ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] ring-transparent shadow-[0_10px_20px_-12px_rgba(22,184,177,0.9)]"
+                : "bg-white/70 text-[#0B3445]/70 ring-white/90 hover:bg-white hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10")}>
             {o.dot && <span className={cx("h-2 w-2 rounded-full", o.dot)} />}{o.label}
-            <span className={cx("rounded-md px-1.5 text-[11px]", on ? "bg-white/20" : "bg-slate-100 dark:bg-white/10")}>{o.count}</span>
+            <span className={cx("rounded-md px-1.5 text-[11px]", on ? "bg-white/40" : "bg-[#0B3445]/5 dark:bg-white/10")}>{o.count}</span>
           </button>
         );
       })}
@@ -92,7 +135,7 @@ export function FilterPills({ value, onChange, options }) {
 export function DistBar({ segments }) {
   const total = segments.reduce((n, s) => n + s.count, 0);
   return (
-    <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+    <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10">
       {total > 0 && segments.filter((s) => s.count > 0).map((s) => (
         <span key={s.id} className={cx("h-full transition-all", s.dot)} style={{ width: `${(s.count / total) * 100}%` }} />
       ))}
@@ -106,10 +149,10 @@ export function Stepper({ steps, current }) {
   return (
     <div>
       <div className="grid gap-1.5" style={grid}>
-        {steps.map((s, i) => <span key={s} className={cx("h-1.5 rounded-full", i <= current ? "bg-[#16B8B1]" : "bg-slate-200/80 dark:bg-white/10")} />)}
+        {steps.map((s, i) => <span key={s} className={cx("h-1.5 rounded-full", i <= current ? "bg-gradient-to-r from-[#35E0D6] to-[#16B8B1]" : "bg-[#0B3445]/10 dark:bg-white/10")} />)}
       </div>
       <div className="mt-2 grid gap-1.5 text-[11px]" style={grid}>
-        {steps.map((s, i) => <span key={s} className={cx("truncate", i === current ? "font-bold text-[#0B1F33] dark:text-white" : "text-slate-400")}>{s}</span>)}
+        {steps.map((s, i) => <span key={s} className={cx("truncate", i === current ? cx("font-extrabold", INK) : MUTED)}>{s}</span>)}
       </div>
     </div>
   );
@@ -128,8 +171,8 @@ export function TimeBar({ start, end }) {
   if (!s) return null;
   return (
     <div>
-      <div className="h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10"><div className="h-full rounded-full bg-[#16B8B1]" style={{ width: `${s.pct}%` }} /></div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-slate-400"><span>{s.left > 0 ? `${s.left} j restants` : "Terminée"}</span><span>{s.pct}% écoulé</span></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#35E0D6] to-[#16B8B1]" style={{ width: `${s.pct}%` }} /></div>
+      <div className={cx("mt-1.5 flex justify-between text-[11px] font-medium", MUTED)}><span>{s.left > 0 ? `${s.left} j restants` : "Terminée"}</span><span>{s.pct}% écoulé</span></div>
     </div>
   );
 }
@@ -158,10 +201,10 @@ export function Board({ cols, items, status, filter, view, renderCard, renderRow
               const it = items.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
               if (it && onDropTo && status(it) !== col.id) onDropTo(it, col.id);
             }}
-            className={cx("flex w-[320px] shrink-0 flex-col rounded-[22px] bg-slate-100/60 p-3 ring-2 transition dark:bg-white/[0.03]", over === col.id ? "ring-[#16B8B1]" : "ring-transparent")}>
+            className={cx("flex w-[320px] shrink-0 flex-col rounded-[24px] bg-white/45 p-3 ring-2 backdrop-blur-xl transition dark:bg-white/[0.04]", over === col.id ? "ring-[#16B8B1]" : "ring-white/80 dark:ring-white/10")}>
             <header className="mb-3 flex items-center justify-between px-1.5">
-              <h4 className="flex items-center gap-2 text-[13.5px] font-bold text-[#0B1F33] dark:text-white"><span className={cx("h-2.5 w-2.5 rounded-full", col.dot)} />{col.label}</h4>
-              <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:bg-white/10">{its.length}</span>
+              <h4 className={cx("flex items-center gap-2 text-[13.5px] font-extrabold", INK)}><span className={cx("h-2.5 w-2.5 rounded-full", col.dot)} />{col.label}</h4>
+              <span className={cx("rounded-lg bg-white/80 px-2 py-0.5 text-[11px] font-extrabold dark:bg-white/10", SUB)}>{its.length}</span>
             </header>
             <div className="flex flex-col gap-3">
               {its.map((it) => (
@@ -169,7 +212,7 @@ export function Board({ cols, items, status, filter, view, renderCard, renderRow
                   {renderCard(it, col)}
                 </div>
               ))}
-              {its.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300/80 py-10 text-center text-[12.5px] text-slate-400 dark:border-white/10">Aucun élément</p>}
+              {its.length === 0 && <p className={cx("rounded-2xl border border-dashed border-[#16B8B1]/35 py-10 text-center text-[12.5px] font-medium", MUTED)}>Aucun élément</p>}
             </div>
           </section>
         );
@@ -181,16 +224,16 @@ export function Board({ cols, items, status, filter, view, renderCard, renderRow
 export function ListRow({ href, lead, title, sub, tags, meta, actions }) {
   const Lead = href ? Link : "div";
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-3.5 transition hover:shadow-md dark:border-white/10 dark:bg-[#131E47]">
+    <div className={cx(GLASS, "flex flex-wrap items-center gap-4 rounded-2xl p-3.5 transition hover:-translate-y-0.5")}>
       <Lead {...(href ? { to: href } : {})} className="flex min-w-0 flex-[1_1_16rem] items-center gap-3.5">
         {lead}
         <span className="min-w-0">
-          <span className="block truncate text-[14px] font-bold text-[#0B1F33] dark:text-white">{title}</span>
-          <span className="block truncate text-[12px] text-slate-400">{sub}</span>
+          <span className={cx("block truncate text-[14px] font-extrabold", INK)}>{title}</span>
+          <span className={cx("block truncate text-[12px] font-medium", MUTED)}>{sub}</span>
         </span>
       </Lead>
       <div className="flex flex-wrap items-center gap-1.5">{tags}</div>
-      {meta && <span className="hidden text-[12px] text-slate-500 lg:block">{meta}</span>}
+      {meta && <span className={cx("hidden text-[12px] font-medium lg:block", SUB)}>{meta}</span>}
       {actions && <div className="flex items-center gap-1.5">{actions}</div>}
     </div>
   );
@@ -204,8 +247,8 @@ export function Chips({ value, onChange, options }) {
         const on = String(value ?? "") === String(o.value);
         return (
           <button key={o.value} type="button" onClick={() => onChange(o.value)}
-            className={cx("inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold ring-1 transition",
-              on ? "bg-[#16B8B1]/10 text-[#0F9691] ring-[#16B8B1]" : "text-slate-600 ring-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/5")}>
+            className={cx("inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold ring-1 transition",
+              on ? "bg-[#16B8B1]/10 text-[#0F9691] ring-2 ring-[#16B8B1] dark:text-[#5EE0DA]" : "bg-white/70 text-[#0B3445]/70 ring-white/90 hover:bg-white hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10")}>
             {on && <Check size={13} />}{o.label}
           </button>
         );
@@ -230,10 +273,10 @@ export function PickGrid({ items, value, onChange, loading, noneLabel, q, setQ, 
     <div>
       <div className="relative mb-2.5">
         <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input className={cx(inputCls, "pl-10")} placeholder="Rechercher…" value={term} onChange={(e) => (controlled ? setQ(e.target.value) : setOwn(e.target.value))} />
+        <input className={cx(FIELD, "pl-10")} placeholder="Rechercher…" value={term} onChange={(e) => (controlled ? setQ(e.target.value) : setOwn(e.target.value))} />
       </div>
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-10 text-[12.5px] text-slate-400"><Loader2 size={15} className="animate-spin" />Chargement…</div>
+        <div className={cx("flex items-center justify-center gap-2 py-10 text-[12.5px] font-medium", MUTED)}><Loader2 size={15} className="animate-spin" />Chargement…</div>
       ) : (
         <>
           {all.length > 0 && (
@@ -243,13 +286,13 @@ export function PickGrid({ items, value, onChange, loading, noneLabel, q, setQ, 
                 return (
                   <button key={i.id === "" ? "none" : i.id} type="button" onClick={() => onChange(String(i.id))}
                     className={cx("flex items-center gap-3 rounded-2xl p-3 text-left ring-1 transition",
-                      on ? "bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]" : "ring-slate-200 hover:bg-slate-50 dark:ring-white/10 dark:hover:bg-white/5")}>
+                      on ? "bg-[#16B8B1]/10 ring-2 ring-[#16B8B1]" : "bg-white/60 ring-white/90 hover:bg-white dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10")}>
                     {i.none
-                      ? <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-white/10"><Ban size={16} /></span>
+                      ? <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B3445]/5 text-slate-400 dark:bg-white/10"><Ban size={16} /></span>
                       : <Photo src={i.img} name={i.title} size={40} round={round} />}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-bold text-[#0B1F33] dark:text-white">{i.title}</span>
-                      {i.sub && <span className="block truncate text-[11.5px] text-slate-400">{i.sub}</span>}
+                      <span className={cx("block truncate text-[13px] font-extrabold", INK)}>{i.title}</span>
+                      {i.sub && <span className={cx("block truncate text-[11.5px] font-medium", MUTED)}>{i.sub}</span>}
                     </span>
                     {on && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#16B8B1] text-[#0B1F33]"><Check size={12} strokeWidth={3} /></span>}
                   </button>
@@ -257,7 +300,7 @@ export function PickGrid({ items, value, onChange, loading, noneLabel, q, setQ, 
               })}
             </div>
           )}
-          {list.length === 0 && <p className="mt-2 rounded-2xl border border-dashed border-slate-200 py-6 text-center text-[12.5px] text-slate-400 dark:border-white/10">{empty}</p>}
+          {list.length === 0 && <p className={cx("mt-2 rounded-2xl border border-dashed border-[#16B8B1]/35 py-6 text-center text-[12.5px] font-medium", MUTED)}>{empty}</p>}
         </>
       )}
     </div>
@@ -277,20 +320,20 @@ export function Modal({ open, onClose, title, subtitle, icon: Icon, children, fo
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-end justify-center font-['Plus_Jakarta_Sans',sans-serif] sm:items-center sm:p-4">
-      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 h-full w-full cursor-default bg-[#06141F]/65 backdrop-blur-sm" />
-      <div role="dialog" aria-modal="true" className={cx("relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:rounded-[28px] dark:bg-[#0E1738]", wide ? "max-w-3xl" : "max-w-xl")}>
-        <div className="relative flex items-center gap-3.5 bg-gradient-to-br from-[#0B1F33] via-[#0F3A4A] to-[#0E6B6B] px-6 py-5 text-white">
-          <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B8B1]/25 blur-3xl" />
-          {Icon && <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#5EEAD4] ring-1 ring-white/15"><Icon size={20} /></span>}
+    <div className={cx("fixed inset-0 z-[10000] flex items-end justify-center sm:items-center sm:p-4", JAKARTA)}>
+      <button type="button" aria-label="Fermer" onClick={onClose} className="absolute inset-0 h-full w-full cursor-default bg-[#0B3445]/35 backdrop-blur-md" />
+      <div role="dialog" aria-modal="true" className={cx(PANEL, "relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-[30px] shadow-[0_40px_90px_-30px_rgba(11,52,69,0.55)] sm:rounded-[30px]", wide ? "max-w-3xl" : "max-w-xl")}>
+        <div className="relative flex items-center gap-3.5 overflow-hidden border-b border-[#0B3445]/[0.07] px-6 py-4 dark:border-white/10">
+          <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-14 h-32 w-48 rounded-full bg-gradient-to-r from-[#A8EDE8]/70 to-[#BBDFFF]/50 blur-2xl dark:from-[#16B8B1]/20 dark:to-[#4678D2]/15" />
+          {Icon && <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90"><Icon size={20} /></span>}
           <div className="relative min-w-0 flex-1">
-            <h3 className="truncate text-[16.5px] font-bold">{title}</h3>
-            {subtitle && <p className="mt-0.5 text-[12px] text-white/65">{subtitle}</p>}
+            <h3 className={cx("truncate text-[15.5px] font-extrabold tracking-tight", INK)}>{title}</h3>
+            {subtitle && <p className={cx("mt-0.5 text-[12px] font-medium", SUB)}>{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"><X size={16} /></button>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B3445]/5 text-[#0B3445] transition hover:bg-[#0B3445]/10 dark:bg-white/10 dark:text-white"><X size={17} /></button>
         </div>
         <div className="grid gap-5 overflow-y-auto p-6">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4 dark:border-white/10 dark:bg-white/5">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2 border-t border-[#0B3445]/[0.07] px-6 py-4 dark:border-white/10">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -299,10 +342,12 @@ export function Modal({ open, onClose, title, subtitle, icon: Icon, children, fo
 
 export function Empty({ icon: Icon, title, text }) {
   return (
-    <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-white/15 dark:bg-white/[0.03]">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-white/10"><Icon size={26} /></span>
-      <p className="mt-4 text-[14.5px] font-bold text-[#0B1F33] dark:text-white">{title}</p>
-      {text && <p className="mx-auto mt-1 max-w-sm text-[12.5px] text-slate-400">{text}</p>}
+    <div className={cx(INSET, "rounded-3xl border border-dashed border-[#16B8B1]/35 px-6 py-12 text-center")}>
+      {Icon && <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] text-[#0B3445] ring-1 ring-white/90"><Icon size={26} /></span>}
+      <p className={cx("text-[14.5px] font-extrabold", Icon && "mt-4", INK)}>{title}</p>
+      {text && <p className={cx("mx-auto mt-1 max-w-sm text-[12.5px] font-medium leading-5", MUTED)}>{text}</p>}
     </div>
   );
 }
+
+export { EYEBROW };

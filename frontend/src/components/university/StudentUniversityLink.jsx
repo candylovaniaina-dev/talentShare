@@ -1,20 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../services/api";
-import { Avatar, Badge, Btn, Card, Field, Input, Modal, Select, errMsg, useDebounced, useToast, LABELS, verifTone } from "../../pages/university/ui";
+import { errMsg, useDebounced, useToast, LABELS, verifTone } from "../../pages/university/ui";
+import { Avatar, Badge, Btn, Card, Field, Input, Modal, Select } from "./uniKit";
+import { cx, useJakartaFont, JAKARTA, INK, SUB, MUTED } from "./uniShared";
 
 /** Carte étudiant : demander le rattachement à son université et suivre le statut.
- *  À placer dans Profile.jsx ou le Dashboard étudiant. */
-
-function useJakartaFont() {
-  useEffect(() => {
-    if (document.getElementById("jakarta-font")) return;
-    const l = document.createElement("link");
-    l.id = "jakarta-font";
-    l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
-    document.head.appendChild(l);
-  }, []);
-}
+ *  À placer dans Profile.jsx ou le Dashboard étudiant.
+ *  Emplacement : src/components/university/StudentUniversityLink.jsx */
 
 const LEVELS = ["L1", "L2", "L3", "M1", "M2"];
 
@@ -23,11 +15,12 @@ function Pill({ active, children, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3 py-1 text-[11px] font-medium ring-1 transition ${
+      className={cx(
+        "rounded-full px-3 py-1 text-[11px] font-bold ring-1 transition",
         active
-          ? "bg-[#16B8B1] text-[#0B1F33] ring-[#16B8B1]"
-          : "bg-white text-slate-600 ring-slate-200 hover:text-[#0F9691] hover:ring-[#16B8B1] dark:bg-transparent dark:text-slate-300 dark:ring-white/10"
-      }`}
+          ? "bg-gradient-to-br from-[#35E0D6] to-[#16B8B1] text-[#0B1F33] ring-transparent"
+          : "bg-white/70 text-[#0B3445]/70 ring-white/90 hover:bg-white hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10"
+      )}
     >
       {children}
     </button>
@@ -68,27 +61,30 @@ export default function StudentUniversityLink() {
 
   const filledCount = ["program_id", "student_number", "level", "academic_year"].filter((k) => f[k]).length;
 
+  const step = (on) =>
+    cx("rounded-full px-3 py-1 text-[11px] font-bold", on ? "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#5EE0DA]" : "bg-[#0B3445]/5 text-[#0B3445]/50 dark:bg-white/10 dark:text-slate-400");
+
   return (
-    <Card className="p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 font-['Plus_Jakarta_Sans',sans-serif]">
-        <div>
-          <h3 className="text-[14px] font-semibold text-[#0B1F33] dark:text-white">Mon établissement</h3>
-          <p className="mt-0.5 text-[12px] text-slate-400">Faites certifier votre statut d'étudiant pour rassurer les recruteurs.</p>
+    <Card className={cx("p-5", JAKARTA)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className={cx("text-[15px] font-extrabold tracking-tight", INK)}>Mon établissement</h3>
+          <p className={cx("mt-0.5 text-[12px] font-medium leading-5", SUB)}>Faites certifier votre statut d'étudiant pour rassurer les recruteurs.</p>
         </div>
         <Btn size="sm" onClick={() => setOpen(true)}>{links.length ? "Ajouter" : "Me rattacher"}</Btn>
       </div>
 
       {links.length > 0 && (
-        <ul className="mt-4 space-y-2 font-['Plus_Jakarta_Sans',sans-serif]">
+        <ul className="mt-4 space-y-2">
           {links.map((l) => (
             <li
               key={l.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl bg-white px-3.5 py-3 ring-1 ring-slate-200/70 transition hover:ring-[#16B8B1]/40 dark:bg-white/[0.04] dark:ring-white/10"
+              className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/60 px-3.5 py-3 ring-1 ring-white/90 transition hover:bg-white/90 hover:ring-[#16B8B1]/40 dark:bg-white/[0.04] dark:ring-white/10"
             >
               <Avatar name={l.university?.name} src={l.university?.logo_path} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{l.university?.name}</p>
-                <p className="truncate text-[11.5px] text-slate-400">{[l.program?.name, l.level].filter(Boolean).join(" · ") || "Filière non précisée"}</p>
+                <p className={cx("truncate text-[13px] font-extrabold", INK)}>{l.university?.name}</p>
+                <p className={cx("truncate text-[11.5px] font-medium", MUTED)}>{[l.program?.name, l.level].filter(Boolean).join(" · ") || "Filière non précisée"}</p>
               </div>
               <Badge tone={verifTone[l.verification_status]}>{LABELS.verification[l.verification_status]}</Badge>
               {l.verification_status === "pending" && <Btn size="sm" variant="ghost" onClick={() => cancel(l.id)}>Annuler</Btn>}
@@ -99,42 +95,43 @@ export default function StudentUniversityLink() {
 
       <Modal open={open} onClose={() => setOpen(false)} wide title="Me rattacher à mon établissement" subtitle="Le service des stages vérifiera votre demande."
         footer={<><Btn variant="ghost" onClick={() => setOpen(false)}>Annuler</Btn><Btn onClick={send} loading={busy} disabled={!uni}>Envoyer la demande</Btn></>}>
-        <div className="font-['Plus_Jakarta_Sans',sans-serif]">
+        <div>
           {/* Indicateur d'étape */}
-          <div className="mb-4 flex items-center gap-2 text-[11px] font-medium text-slate-400">
-            <span className={`rounded-full px-2.5 py-1 ${!uni ? "bg-[#16B8B1]/15 text-[#0F9691]" : "bg-slate-100 dark:bg-white/10"}`}>1 · Établissement</span>
-            <span className="h-px w-5 bg-slate-200 dark:bg-white/10" />
-            <span className={`rounded-full px-2.5 py-1 ${uni ? "bg-[#16B8B1]/15 text-[#0F9691]" : "bg-slate-100 dark:bg-white/10"}`}>2 · Votre parcours</span>
+          <div className="mb-4 flex items-center gap-2">
+            <span className={step(!uni)}>1 · Établissement</span>
+            <span className="h-px w-5 bg-[#16B8B1]/30" />
+            <span className={step(!!uni)}>2 · Votre parcours</span>
           </div>
 
           {!uni ? (
             <>
               <Input autoFocus placeholder="Rechercher votre établissement" value={q} onChange={(e) => setQ(e.target.value)} />
-              <div className="mt-3 grid max-h-64 gap-1.5 overflow-y-auto pr-1">
+              <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1">
                 {unis.map((u) => (
                   <button
                     key={u.id}
+                    type="button"
                     onClick={() => setUni(u)}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 ring-[#E4EBF1] transition hover:bg-[#F3F6FC] hover:ring-[#16B8B1]/50 dark:ring-white/10 dark:hover:bg-white/5"
+                    className="flex items-center gap-3 rounded-2xl bg-white/60 px-3 py-2.5 text-left ring-1 ring-white/90 transition hover:bg-white hover:ring-[#16B8B1]/50 dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10"
                   >
                     <Avatar name={u.name} src={u.logo_path} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-[#0B1F33] dark:text-white">{u.name}</span>
-                      <span className="block text-[11.5px] text-slate-400">{u.city}</span>
+                      <span className={cx("block truncate text-[13px] font-extrabold", INK)}>{u.name}</span>
+                      <span className={cx("block text-[11.5px] font-medium", MUTED)}>{u.city}</span>
                     </span>
                   </button>
                 ))}
-                {unis.length === 0 && <p className="py-6 text-center text-[12.5px] text-slate-400">Aucun établissement trouvé.</p>}
+                {unis.length === 0 && <p className={cx("py-6 text-center text-[12.5px] font-medium", MUTED)}>Aucun établissement trouvé.</p>}
               </div>
             </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3 sm:col-span-2 dark:bg-white/5">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#16B8B1]/10 px-3.5 py-3 ring-1 ring-[#16B8B1]/20 sm:col-span-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar name={uni.name} src={uni.logo_path} />
                   <div className="min-w-0">
-                    <p className="truncate text-[14px] font-semibold text-[#0B1F33] dark:text-white">{uni.name}</p>
-                    {uni.city && <p className="text-[11.5px] text-slate-400">{uni.city}</p>}
+                    <p className={cx("truncate text-[14px] font-extrabold", INK)}>{uni.name}</p>
+                    {uni.city && <p className={cx("text-[11.5px] font-medium", MUTED)}>{uni.city}</p>}
                   </div>
                 </div>
                 <Btn size="sm" variant="ghost" onClick={() => { setUni(null); setDetail(null); }}>Changer</Btn>
@@ -169,7 +166,7 @@ export default function StudentUniversityLink() {
                 </div>
               </div>
 
-              <p className="text-[11.5px] text-slate-400 sm:col-span-2">
+              <p className={cx("text-[11.5px] font-medium sm:col-span-2", MUTED)}>
                 {filledCount === 0 ? "Ces informations aident l'établissement à vérifier votre statut plus vite." : `${filledCount} information${filledCount > 1 ? "s" : ""} renseignée${filledCount > 1 ? "s" : ""} sur 4.`}
               </p>
             </div>

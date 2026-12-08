@@ -1,97 +1,79 @@
 import React from "react";
-import { MapPin, Mail, Phone } from "lucide-react";
-import PortfolioContent from "./PortfolioContent";
+import {
+  AquaBackdrop, Avatar, Card, SectionTitle, ContactMeta, LinksRow, Stats, Footer,
+  SkillsSection, ExperienceSection, EducationSection, ProjectsSection, LanguagesSection,
+  CertificationsSection, AvailabilitySection, getTokens, getData, DEFAULT_ACCENT,
+} from "./PortfolioContent";
 
-const STORAGE_URL = "/storage";
-
-export default function VibrantTheme({ portfolio, profile, accent = "#23C7B7" }) {
+/* VIBRANT — « Aurora » : grand hero dégradé turquoise → ciel → lavande, blocs teintés. */
+export default function VibrantTheme({ portfolio, profile, accent = DEFAULT_ACCENT, variant = "light" }) {
   if (!profile) return null;
+  const isDark = variant === "dark";
+  const t = getTokens(isDark);
+  const d = getData(profile);
 
-  const initials = (profile.name || "?")
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const heroBg = isDark
+    ? "linear-gradient(125deg,#0B3445 0%,#12294D 55%,#2B2466 100%)"
+    : "linear-gradient(125deg,#A8EDE8 0%,#BBDFFF 52%,#E4DCFF 100%)";
+
+  const Block = ({ title, count, children }) => (
+    <Card t={t}>
+      <SectionTitle t={t} accent={accent} count={count}>{title}</SectionTitle>
+      {children}
+    </Card>
+  );
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] font-sans text-[#102342] dark:bg-[#0B1F33] dark:text-slate-200">
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-white/10 dark:bg-[#112A3A] dark:shadow-none">
-          {/* ✅ LIGNE VERTE SUPPRIMÉE ICI */}
-          
-          {/* EN-TÊTE AVEC DÉGRADÉ */}
-          <header
-            className="relative overflow-hidden px-6 py-6 text-white"
-            style={{
-              background: `linear-gradient(130deg, #102342 0%, #173D61 55%, ${accent} 150%)`,
-            }}
-          >
-            <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full border-[24px] border-white/5" />
+    <div className="relative isolate min-h-screen font-sans">
+      <AquaBackdrop isDark={isDark} />
+      <main className="mx-auto max-w-4xl px-3 py-6 sm:px-6 sm:py-10">
+        {/* HERO */}
+        <header className="relative overflow-hidden rounded-[34px] px-6 pb-14 pt-8 shadow-[0_30px_70px_-34px_rgba(11,52,69,0.55)] ring-1 ring-white/70 sm:px-10 sm:pt-10" style={{ background: heroBg }}>
+          <span aria-hidden="true" className="absolute -left-16 -top-20 h-64 w-64 rounded-full bg-white/50 blur-3xl" style={isDark ? { background: "rgba(22,184,177,.35)" } : undefined} />
+          <span aria-hidden="true" className="absolute -bottom-24 right-0 h-72 w-96 rounded-full blur-3xl" style={{ background: isDark ? "rgba(120,96,210,.45)" : "rgba(22,184,177,.30)" }} />
+          <span aria-hidden="true" className="absolute right-10 top-8 h-24 w-24 rounded-full border-[16px] border-white/30" />
 
-            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-              {profile.avatar_path ? (
-                <img
-                  src={`${STORAGE_URL}/${profile.avatar_path}`}
-                  alt={profile.name}
-                  className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white/30 object-cover shadow-lg"
-                />
-              ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lg font-bold text-white">
-                  {initials}
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                  {profile.name || "Mon portfolio"}
-                </h1>
-                {profile.headline && (
-                  <p className="mt-0.5 text-sm font-medium text-white/90">
-                    {profile.headline}
-                  </p>
-                )}
-
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-white/80">
-                  {(profile.city || profile.country) && (
-                    <span className="flex items-center gap-1">
-                      <MapPin size={12} />
-                      {[profile.city, profile.country].filter(Boolean).join(", ")}
-                    </span>
-                  )}
-                  {profile.user?.email && (
-                    <span className="flex items-center gap-1">
-                      <Mail size={12} />
-                      {profile.user.email}
-                    </span>
-                  )}
-                  {profile.user?.phone && (
-                    <span className="flex items-center gap-1">
-                      <Phone size={12} />
-                      {profile.user.phone}
-                    </span>
-                  )}
-                </div>
-              </div>
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+            <Avatar profile={profile} name={d.name} accent={accent} className="h-24 w-24 rounded-[28px] sm:h-28 sm:w-28" ring="border-[4px] border-white" />
+            <div className="min-w-0 flex-1">
+              <h1 className={`text-3xl font-extrabold tracking-tight sm:text-4xl ${isDark ? "text-white" : "text-[#0B3445]"}`}>{d.name}</h1>
+              {profile.headline && <p className={`mt-1.5 text-base font-bold ${isDark ? "text-[#5EE0DA]" : "text-[#0F9691]"}`}>{profile.headline}</p>}
+              <ContactMeta profile={profile} t={getTokens(false)} accent={accent} className="mt-4" />
             </div>
-
-            {profile.bio && (
-              <p className="relative mt-3 whitespace-pre-line text-[13px] leading-6 text-white/85">
-                {profile.bio}
-              </p>
-            )}
-          </header>
-
-          {/* CONTENU */}
-          <div className="px-6 py-5 dark:bg-[#112A3A]">
-            <PortfolioContent profile={profile} accent={accent} variant="light" />
           </div>
-        </article>
+          {profile.bio && <p className={`relative mt-6 max-w-2xl whitespace-pre-line text-sm font-medium leading-7 ${isDark ? "text-slate-200" : "text-[#0B3445]/80"}`}>{profile.bio}</p>}
+        </header>
 
-        <footer className="py-4 text-center text-[10px] text-[#8A9BB0] dark:text-slate-500">
-          Créé avec TalentShare
-        </footer>
+        {/* CONTENU, remonté sous le hero */}
+        <div className="relative -mt-8 space-y-5 px-1 sm:px-4">
+          <Card t={t} pad="p-4 sm:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <LinksRow profile={profile} t={t} accent={accent} />
+            </div>
+            <Stats profile={profile} t={t} accent={accent} className="mt-4" />
+          </Card>
+
+          {d.skills.length > 0 && <Block title="Compétences" count={d.skills.length}><SkillsSection skills={d.skills} t={t} accent={accent} mode="tinted" /></Block>}
+
+          {d.projects.length > 0 && <Block title="Projets & réalisations" count={d.projects.length}><ProjectsSection projects={d.projects} t={t} accent={accent} /></Block>}
+
+          {(d.experiences.length > 0 || d.educations.length > 0) && (
+            <div className="grid gap-5 md:grid-cols-2">
+              {d.experiences.length > 0 && <Block title="Expériences" count={d.experiences.length}><ExperienceSection items={d.experiences} t={t} accent={accent} /></Block>}
+              {d.educations.length > 0 && <Block title="Formations" count={d.educations.length}><EducationSection items={d.educations} t={t} accent={accent} /></Block>}
+            </div>
+          )}
+
+          {(d.languages.length > 0 || d.certifications.length > 0 || d.availability.length > 0) && (
+            <div className="grid gap-5 md:grid-cols-3">
+              {d.languages.length > 0 && <Block title="Langues"><LanguagesSection items={d.languages} t={t} accent={accent} /></Block>}
+              {d.certifications.length > 0 && <Block title="Certifications"><CertificationsSection items={d.certifications} t={t} accent={accent} /></Block>}
+              {d.availability.length > 0 && <Block title="Disponibilités"><AvailabilitySection items={d.availability} t={t} accent={accent} /></Block>}
+            </div>
+          )}
+        </div>
+
+        <Footer t={t}>Créé avec TalentShare</Footer>
       </main>
     </div>
   );

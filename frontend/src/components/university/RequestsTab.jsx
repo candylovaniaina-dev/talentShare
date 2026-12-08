@@ -1,19 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Photo, PhotoStack, REQ_STATUS, TYPE_LABEL, TYPE_STYLE, cx, fmt, plural } from "./uniShared";
+import {
+  Photo, PhotoStack, REQ_STATUS, TYPE_LABEL, TYPE_STYLE, cx, fmt, plural, useJakartaFont,
+  JAKARTA, GLASS, INSET, INK, SUB, MUTED, EYEBROW, PILL_PRIMARY, PILL_GHOST,
+} from "./uniShared";
 
 /* Emplacement : src/components/university/RequestsTab.jsx */
-
-function useJakartaFont() {
-  useEffect(() => {
-    if (document.getElementById("jakarta-font")) return;
-    const l = document.createElement("link");
-    l.id = "jakarta-font";
-    l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
-    document.head.appendChild(l);
-  }, []);
-}
 
 const ACCENT = { pending: "bg-amber-400", accepted: "bg-emerald-400", declined: "bg-slate-300", withdrawn: "bg-slate-300" };
 
@@ -31,13 +23,13 @@ function ago(value) {
 }
 
 const Chip = ({ children, className = "" }) => (
-  <span className={cx("rounded-full px-2.5 py-1 text-[11px] font-medium", className)}>{children}</span>
+  <span className={cx("rounded-full px-2.5 py-1 text-[11px] font-bold", className)}>{children}</span>
 );
 
 const GroupLabel = ({ children, count }) => (
-  <div className="flex items-baseline justify-between px-1 pt-1">
-    <h4 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{children}</h4>
-    <span className="text-[11px] text-slate-400">{count}</span>
+  <div className="flex items-center justify-between px-1 pt-1">
+    <h4 className={EYEBROW}>{children}</h4>
+    <span className={cx("text-[11px] font-bold", MUTED)}>{count}</span>
   </div>
 );
 
@@ -56,17 +48,17 @@ export default function RequestsTab({ rows, loading, canWrite, onAccept, onDecli
 
   if (loading && !rows.length) {
     return (
-      <div className="space-y-3 font-['Plus_Jakarta_Sans',sans-serif]">
-        {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" />)}
+      <div className={cx("space-y-3", JAKARTA)}>
+        {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-[26px] bg-white/60 dark:bg-white/5" />)}
       </div>
     );
   }
 
   if (!rows.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center font-['Plus_Jakarta_Sans',sans-serif] dark:border-white/15 dark:bg-white/[0.03]">
-        <p className="text-[14px] font-medium text-[#0B1F33] dark:text-white">Aucune demande reçue</p>
-        <p className="mx-auto mt-1 max-w-sm text-[12.5px] leading-5 text-slate-400">
+      <div className={cx(INSET, "rounded-[26px] border border-dashed border-[#16B8B1]/35 px-6 py-14 text-center", JAKARTA)}>
+        <p className={cx("text-[14.5px] font-extrabold", INK)}>Aucune demande reçue</p>
+        <p className={cx("mx-auto mt-1 max-w-sm text-[12.5px] font-medium leading-5", MUTED)}>
           Quand une entreprise s'intéresse à l'une de vos ressources, sa demande apparaît ici.
         </p>
       </div>
@@ -74,7 +66,7 @@ export default function RequestsTab({ rows, loading, canWrite, onAccept, onDecli
   }
 
   return (
-    <div className="space-y-3 font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className={cx("space-y-3", JAKARTA)}>
       {sorted.map((r, i) => {
         const T = TYPE_STYLE[r.offer?.type] || TYPE_STYLE.autre;
         const [label, cls] = REQ_STATUS[r.status] || REQ_STATUS.declined;
@@ -94,70 +86,58 @@ export default function RequestsTab({ rows, loading, canWrite, onAccept, onDecli
               tabIndex={0}
               onClick={open}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && open()}
-              className="group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#16B8B1]/40 hover:shadow-[0_18px_40px_-24px_rgba(11,31,51,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-[#0F2A40]"
+              className={cx(GLASS, "group relative cursor-pointer overflow-hidden rounded-[26px] transition duration-200 hover:-translate-y-0.5 hover:ring-[#16B8B1]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]")}
             >
-              <span className={cx("absolute inset-y-0 left-0 w-1", ACCENT[r.status] || "bg-slate-300")} />
+              <span className={cx("absolute inset-y-0 left-0 w-1.5", ACCENT[r.status] || "bg-slate-300")} />
 
-              <div className="grid gap-4 p-5 pl-6 lg:grid-cols-[auto_1fr_auto] lg:items-center">
+              <div className="grid gap-4 p-5 pl-7 lg:grid-cols-[auto_1fr_auto] lg:items-center">
                 {/* Étudiants — entreprise */}
                 <div className="flex items-center gap-3">
                   <PhotoStack people={r.students} total={r.offer?.students_count} size={40} max={3} />
                   <span className="flex items-center" aria-hidden="true">
-                    <span className="h-1 w-1 rounded-full bg-[#16B8B1]" />
-                    <span className="h-px w-5 bg-gradient-to-r from-[#16B8B1] to-slate-200 dark:to-white/20" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#16B8B1]" />
+                    <span className="h-px w-5 bg-gradient-to-r from-[#16B8B1] to-[#BBDFFF]" />
                   </span>
-                  <Photo src={r.company?.logo_url} name={r.company?.name} size={48} round="rounded-xl" className="ring-1 ring-slate-200 dark:ring-white/10" />
+                  <Photo src={r.company?.logo_url} name={r.company?.name} size={48} round="rounded-2xl" className="ring-1 ring-white/90 dark:ring-white/10" />
                 </div>
 
                 <div className="min-w-0">
-                  <p className="text-[14px] font-semibold text-[#0B1F33] dark:text-white">
-                    {r.company?.name} <span className="font-normal text-slate-400">souhaite accueillir</span>
+                  <p className={cx("text-[14px] font-extrabold", INK)}>
+                    {r.company?.name} <span className={cx("font-medium", MUTED)}>souhaite accueillir</span>
                   </p>
-                  <p className="mt-0.5 truncate text-[13px] font-medium text-[#0F9691]">{r.offer?.title}</p>
+                  <p className="mt-0.5 truncate text-[13px] font-bold text-[#0F9691] dark:text-[#5EE0DA]">{r.offer?.title}</p>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <Chip className={T.chip}>{TYPE_LABEL[r.offer?.type]}</Chip>
-                    <Chip className="bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                    <Chip className="bg-white/80 text-[#0B3445]/70 ring-1 ring-white/90 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">
                       {plural(r.offer?.students_count || 0, "étudiant", "étudiants")}
                     </Chip>
                     {r.start_date && (
-                      <Chip className="bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                      <Chip className="bg-white/80 text-[#0B3445]/70 ring-1 ring-white/90 dark:bg-white/10 dark:text-slate-300 dark:ring-white/10">
                         début souhaité le {fmt(r.start_date)}
                       </Chip>
                     )}
-                    <span className="ml-1 text-[11px] text-slate-400" title={fmt(r.created_at)}>reçue {ago(r.created_at)}</span>
+                    <span className={cx("ml-1 text-[11px] font-medium", MUTED)} title={fmt(r.created_at)}>reçue {ago(r.created_at)}</span>
                   </div>
 
                   {r.message && (
-                    <p className="mt-3 line-clamp-2 rounded-xl bg-slate-50 px-4 py-2.5 text-[12.5px] leading-relaxed text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                    <p className={cx(INSET, "mt-3 line-clamp-2 rounded-2xl px-4 py-2.5 text-[12.5px] font-medium leading-relaxed", SUB)}>
                       « {r.message} »
                     </p>
                   )}
                 </div>
 
                 <div className="flex flex-col items-start gap-2.5 lg:items-end">
-                  <span className={cx("rounded-full px-2.5 py-1 text-[11px] font-medium ring-1", cls)}>{label}</span>
+                  <span className={cx("rounded-full px-2.5 py-1 text-[11px] font-bold ring-1", cls)}>{label}</span>
 
                   {isPending && canWrite && (
                     <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={stop(() => onDecline(r))}
-                        className="rounded-full border border-slate-200 px-3.5 py-1.5 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-                      >
-                        Refuser
-                      </button>
-                      <button
-                        type="button"
-                        onClick={stop(() => onAccept(r))}
-                        className="rounded-full bg-[#16B8B1] px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1F33] transition hover:bg-[#0F9691] hover:text-white"
-                      >
-                        Accepter
-                      </button>
+                      <button type="button" onClick={stop(() => onDecline(r))} className={PILL_GHOST}>Refuser</button>
+                      <button type="button" onClick={stop(() => onAccept(r))} className={PILL_PRIMARY}>Accepter</button>
                     </div>
                   )}
 
-                  <span className="text-[12px] font-medium text-[#0F9691] transition group-hover:underline">Voir le détail</span>
+                  <span className="text-[12px] font-bold text-[#0F9691] transition group-hover:underline dark:text-[#5EE0DA]">Voir le détail</span>
                 </div>
               </div>
             </article>
