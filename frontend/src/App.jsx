@@ -88,6 +88,12 @@ import CompanyUniversities from "./pages/CompanyUniversities";
 import Talents from "./pages/Talents";
 import ResourceRequestCandidates from "./pages/ResourceRequestCandidates";
 
+// ==========================================
+// 🎓 NOUVEAU : Sélections / entretiens étudiant
+// ==========================================
+import StudentSelections from "./pages/StudentSelections";
+import StudentInterviews from "./pages/StudentInterviews";
+
 /* ============================================================
    GUARDS & LOADING
 ============================================================ */
@@ -384,8 +390,9 @@ function App() {
         <Route path="/university" element={<UniHubPage><UniversityHub /></UniHubPage>} />
         <Route path="/university/resources" element={<UniPage><UniversityResources /></UniPage>} />
         <Route path="/university/collaborations" element={<UniPage><UniversityCollaborations /></UniPage>} />
-<Route path="/university/resources/requests/:id" element={<UniPage><UniversityRequestDetail /></UniPage>} />
-<Route path="/conventions/:id" element={<ProtectedRoute><ConventionDetail /></ProtectedRoute>} />
+        <Route path="/university/resources/requests/:id" element={<UniPage><UniversityRequestDetail /></UniPage>} />
+        <Route path="/conventions/:id" element={<ProtectedRoute><ConventionDetail /></ProtectedRoute>} />
+
         {/* anciennes URLs */}
         <Route path="/university/create" element={<Navigate to="/university?tab=profile" replace />} />
         <Route path="/university/profile" element={<Navigate to="/university?tab=profile" replace />} />
@@ -395,12 +402,31 @@ function App() {
         <Route path="/university/conventions" element={<Navigate to="/university/collaborations?tab=conventions" replace />} />
 
         {/* entreprise : ressources des universités */}
-       <Route path="/resource-offers/universities" element={<Navigate to="/resource-offers/browse?tab=universities" replace />} />
+        <Route path="/resource-offers/universities" element={<Navigate to="/resource-offers/browse?tab=universities" replace />} />
 
         {/* ================================================== */}
 
         {/* Accès à la salle d'entretien depuis un lien email */}
         <Route path="/interview/:roomId" element={<InterviewRoom />} />
+
+        {/* ============ 🎓 ÉTUDIANT : MES ENTRETIENS / SÉLECTIONS ============ */}
+        <Route
+          path="/my-selections"
+          element={
+            <ProtectedRoute>
+              <StudentInterviews />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/my-selections/:id"
+          element={
+            <ProtectedRoute>
+              <StudentSelections />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/collaborations"
@@ -455,18 +481,18 @@ function App() {
             </ProtectedRoute>
           }
         />
-<Route
-  path="/company/universities"
-  element={
-    <ProtectedRoute>
-      <RequireCompany>
-        <CompanyGuard>
-          <CompanyUniversities />
-        </CompanyGuard>
-      </RequireCompany>
-    </ProtectedRoute>
-  }
-/>
+        <Route
+          path="/company/universities"
+          element={
+            <ProtectedRoute>
+              <RequireCompany>
+                <CompanyGuard>
+                  <CompanyUniversities />
+                </CompanyGuard>
+              </RequireCompany>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/opportunites"
           element={
@@ -517,14 +543,14 @@ function App() {
           }
         />
 
-       <Route
-  path="/resource-requests/:id/candidates"
-  element={
-    <ProtectedRoute>
-      <ResourceRequestCandidates />
-    </ProtectedRoute>
-  }
-/>
+        <Route
+          path="/resource-requests/:id/candidates"
+          element={
+            <ProtectedRoute>
+              <ResourceRequestCandidates />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           path="/resource-requests/:id"

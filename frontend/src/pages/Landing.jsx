@@ -4,16 +4,20 @@ import {
   Building2,
   Users,
   GraduationCap,
+  School,
   Handshake,
   Check,
   Globe2,
   Network,
   Target,
   TrendingUp,
-  BriefcaseBusiness,
   ArrowRight,
+  ArrowLeftRight,
   ShieldCheck,
-  Sparkles,
+  UserSearch,
+  Search,
+  MessagesSquare,
+  BadgeCheck,
 } from "lucide-react";
 
 import PublicNavbar from "../components/layout/PublicNavbar";
@@ -23,103 +27,58 @@ import trust1 from "../assets/images/trust1.jpg";
 import trust2 from "../assets/images/trust2.avif";
 
 /* ------------------------------------------------------------------ */
-/*  Jetons de style                                                   */
+/*  Jetons de style (palette officielle TalentShare)                   */
+/*  Marine #0A2A45 · Pro #14456A · Turquoise #14B5C6 · Foncé #0E93A0   */
+/*  Menthe #6AE6DE · Clair #D9F5F3 · Glacier #EAF5FC · Bleu-gris #7890A8 */
 /* ------------------------------------------------------------------ */
 const CONTAINER = "mx-auto w-full max-w-[1200px] px-5 sm:px-8";
 
 const SECTION_LIGHT = "bg-[color:var(--ts-bg)]";
 const SECTION_TINT = "bg-[color:var(--ts-tint)]";
-
 const SURFACE = "border border-[color:var(--ts-border)] bg-[color:var(--ts-surface)]";
 
 const INK = "text-[color:var(--ts-ink)]";
 const MUTED = "text-[color:var(--ts-muted)]";
 const ACCENT = "text-[color:var(--ts-accent)]";
 
-const MINT_GRADIENT = "bg-gradient-to-br from-[#8DF0DC] to-[#5EDCC4]";
+const MINT_GRADIENT = "bg-gradient-to-br from-[#14B5C6] to-[#6AE6DE]";
 
-/* Police de marque pour les titres (retirer le style pour revenir à Plus Jakarta Sans) */
 const HEADING_STYLE = { fontFamily: BRAND_FONT };
 
 const BTN_PRIMARY =
-  `inline-flex min-h-12 items-center justify-center gap-2 rounded-full ${MINT_GRADIENT} px-6 text-sm font-bold text-[#0A1230] ` +
-  "shadow-[0_12px_32px_-10px_rgba(94,220,196,0.65)] transition hover:brightness-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#7BE9D3]/40";
+  `inline-flex min-h-12 items-center justify-center gap-2 rounded-full ${MINT_GRADIENT} px-6 text-sm font-bold text-[#0A2A45] ` +
+  "shadow-[0_12px_32px_-10px_rgba(20,181,198,0.7)] transition hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6AE6DE]/40";
 
 const BTN_GHOST =
   "group inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[color:var(--ts-border-strong)] bg-[color:var(--ts-glass)] px-6 text-sm font-semibold text-[color:var(--ts-ink)] backdrop-blur transition " +
-  "hover:border-[color:var(--ts-accent)] hover:bg-[color:var(--ts-glass-hover)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#7BE9D3]/30";
+  "hover:border-[color:var(--ts-accent)] hover:bg-[color:var(--ts-glass-hover)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6AE6DE]/30";
+
+const BTN_ON_DARK =
+  "group inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white backdrop-blur transition hover:border-[#6AE6DE]/60 hover:bg-white/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6AE6DE]/30";
 
 /* ------------------------------------------------------------------ */
 /*  Contenu                                                           */
 /* ------------------------------------------------------------------ */
-const forWho = [
+const steps = [
   {
-    icon: Building2,
-    tag: "Pour les entreprises",
-    title: "Mobilisez les bonnes compétences.",
-    body: "Identifiez des talents disponibles, publiez vos besoins et construisez des collaborations adaptées à votre activité.",
-    cta: "Explorer les talents",
-    href: "/explore",
-    tone: "deep",
-  },
-  {
-    icon: Users,
-    tag: "Pour les professionnels",
-    title: "Faites circuler votre expertise.",
-    body: "Valorisez votre savoir-faire, maîtrisez vos disponibilités et accédez à des missions qui correspondent à votre profil.",
-    cta: "Créer mon profil",
-    href: "/register?role=employee",
-    tone: "mint",
-  },
-  {
-    icon: GraduationCap,
-    tag: "Pour les jeunes talents",
-    title: "Donnez une dimension concrète à votre potentiel.",
-    body: "Présentez vos projets, vos compétences et votre parcours pour accéder à des stages, missions et premières opportunités.",
-    cta: "Démarrer mon parcours",
-    href: "/register?role=student",
-    tone: "plain",
-  },
-];
-
-const howItWorks = [
-  {
-    title: "Un profil qui vous ressemble",
+    icon: UserSearch,
+    title: "Créez un profil qui vous ressemble",
     body: "Compétences, expériences, projets et disponibilités réunis dans un espace professionnel structuré.",
   },
   {
-    title: "Une recherche plus pertinente",
-    body: "Explorez les profils, les opportunités et les organisations selon les besoins réels de votre activité.",
+    icon: Search,
+    title: "Explorez selon vos besoins réels",
+    body: "Parcourez les profils, les opportunités et les organisations qui correspondent à votre activité.",
   },
   {
-    title: "Des connexions compréhensibles",
-    body: "Identifiez les points de correspondance entre compétences, disponibilité et besoin exprimé.",
+    icon: Target,
+    title: "Comprenez chaque correspondance",
+    body: "Repérez les points de rencontre entre compétences, disponibilité et besoin exprimé.",
   },
   {
-    title: "Une collaboration suivie",
-    body: "Suivez les propositions, les échanges et les missions à travers des étapes clairement identifiées.",
-  },
-];
-
-const trustPoints = [
-  "Profils professionnels structurés",
-  "Disponibilités mieux valorisées",
-  "Correspondances compréhensibles",
-  "Parcours de collaboration suivis",
-];
-
-const relations = [
-  {
-    title: "Entreprise ↔ Entreprise",
-    body: "Partager des compétences et renforcer les équipes.",
-  },
-  {
-    title: "Entreprise ↔ Talent",
-    body: "Mobiliser une expertise pour une mission concrète.",
-  },
-  {
-    title: "Entreprise ↔ Université",
-    body: "Créer des passerelles vers les stages et les projets.",
+    icon: MessagesSquare,
+    title: "Échangez et suivez la collaboration",
+    body: "Propositions, discussions et missions avancent à travers des étapes clairement identifiées.",
   },
 ];
 
@@ -141,24 +100,60 @@ const features = [
   },
 ];
 
+const relations = [
+  {
+    left: Building2,
+    right: Building2,
+    title: "Entreprise ↔ Entreprise",
+    body: "Partager des compétences et renforcer les équipes.",
+  },
+  {
+    left: Building2,
+    right: Users,
+    title: "Entreprise ↔ Talent",
+    body: "Mobiliser une expertise pour une mission concrète.",
+  },
+  {
+    left: Building2,
+    right: School,
+    title: "Entreprise ↔ Université",
+    body: "Créer des passerelles vers les stages et les projets.",
+  },
+];
+
+const trustPoints = [
+  "Profils professionnels structurés",
+  "Disponibilités mieux valorisées",
+  "Correspondances compréhensibles",
+  "Parcours de collaboration suivis",
+];
+
 /* ------------------------------------------------------------------ */
 /*  Petits composants                                                 */
 /* ------------------------------------------------------------------ */
-function SectionTitle({ eyebrow, title, description }) {
+function SectionTitle({ eyebrow, title, description, onDark = false }) {
   return (
     <div className="max-w-2xl">
-      <p className="inline-flex items-center gap-2 rounded-full border border-[color:var(--ts-accent-border)] bg-[color:var(--ts-accent-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--ts-accent)]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--ts-accent)]" />
+      <p
+        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
+          onDark
+            ? "border-[#6AE6DE]/30 bg-[#6AE6DE]/10 text-[#6AE6DE]"
+            : "border-[color:var(--ts-accent-border)] bg-[color:var(--ts-accent-soft)] text-[color:var(--ts-accent)]"
+        }`}
+      >
+        <span className={`h-1.5 w-1.5 rounded-full ${onDark ? "bg-[#6AE6DE]" : "bg-[color:var(--ts-accent)]"}`} />
         {eyebrow}
       </p>
       <h2
         style={HEADING_STYLE}
-        className={`mt-5 text-2xl font-bold leading-[1.2] tracking-[-0.01em] sm:text-3xl lg:text-[34px] ${INK}`}
+        className={`mt-5 text-2xl font-bold leading-[1.2] tracking-[-0.01em] sm:text-3xl lg:text-[34px] ${
+          onDark ? "text-white" : INK
+        }`}
       >
         {title}
       </h2>
       {description && (
-        <p className={`mt-5 max-w-xl text-[15px] leading-7 sm:text-base ${MUTED}`}>
+        <p className={`mt-5 max-w-xl text-[15px] leading-7 sm:text-base ${onDark ? "text-[#B5C8D8]" : MUTED}`}>
           {description}
         </p>
       )}
@@ -166,45 +161,62 @@ function SectionTitle({ eyebrow, title, description }) {
   );
 }
 
-function NetworkPreview() {
-  // Cartes style "glassmorphism"
-  const badge =
-    "absolute z-20 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1A2B4C]/80 p-3.5 shadow-2xl backdrop-blur-md";
-  const badgeIcon =
-    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7BE9D3]/10 text-[#7BE9D3]";
-
+/* Carte-noeud de l'écosystème (hero) */
+function EcoNode({ icon: Icon, title, subtitle, status, className, delay = "" }) {
   return (
-    <div className="relative mx-auto flex h-[420px] w-full max-w-[550px] items-center justify-center sm:h-[500px]">
-      {/* Halo lumineux central avec pulsation */}
-      <div className="absolute left-1/2 top-1/2 h-[250px] w-[250px] -translate-x-1/2 -translate-y-1/2 animate-pulse-glow rounded-full bg-[#5EDCC4]/25 blur-[80px]" />
+    <div
+      className={`absolute z-20 w-[47%] rounded-2xl border border-white/15 bg-[#14456A]/75 p-3 shadow-[0_20px_50px_-18px_rgba(0,0,0,.6)] backdrop-blur-md sm:w-[43%] sm:p-3.5 ${className} ${delay}`}
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6AE6DE]/12 text-[#6AE6DE] sm:h-10 sm:w-10">
+          <Icon size={18} />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-bold text-white sm:text-sm">{title}</p>
+          <p className="truncate text-[10px] text-[#A9BCCD] sm:text-[11px]">{subtitle}</p>
+        </div>
+      </div>
+      <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/[.06] px-2 py-1 text-[10px] font-semibold text-[#D9F5F3]">
+        <span className="relative flex h-1.5 w-1.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#6AE6DE] opacity-60" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#6AE6DE]" />
+        </span>
+        {status}
+      </div>
+    </div>
+  );
+}
 
-      {/* Cercles concentriques */}
-      <div className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 animate-spin-slow rounded-full border border-[#7BE9D3]/30 sm:h-[400px] sm:w-[400px]" />
-      <div className="absolute left-1/2 top-1/2 h-[220px] w-[220px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#7BE9D3]/30 sm:h-[280px] sm:w-[280px]" />
+/* Hero : l'écosystème qui explique le fonctionnement */
+function EcosystemMap() {
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[520px]">
+      <div className="absolute left-1/2 top-1/2 h-[55%] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#27BFE6]/30 blur-[80px]" />
 
-      {/* Lignes reliant le centre aux badges */}
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 550 500" aria-hidden="true">
-        <path
-          d="M275 250 L120 130 M275 250 L430 180 M275 250 L400 380"
-          stroke="currentColor"
-          className="text-[#5EDCC4]/40"
-          strokeWidth="1.5"
-          strokeDasharray="4 6"
-        />
-        <circle cx="120" cy="130" r="5" className="fill-[#7BE9D3]" />
-        <circle cx="430" cy="180" r="5" className="fill-[#F5A25D]" />
-        <circle cx="400" cy="380" r="5" className="fill-[#7BE9D3]" />
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 500 500" fill="none" aria-hidden="true">
+        <circle cx="250" cy="250" r="120" stroke="#6AE6DE" strokeOpacity=".25" strokeDasharray="3 7" />
+        <circle cx="250" cy="250" r="205" stroke="#6AE6DE" strokeOpacity=".15" />
+        {[
+          "M250 250 L115 82",
+          "M250 250 L395 222",
+          "M250 250 L120 405",
+          "M250 250 L375 410",
+        ].map((d) => (
+          <g key={d}>
+            <path d={d} stroke="#6AE6DE" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="4 6" className="ts-dash" />
+            <circle r="4" fill="#6AE6DE">
+              <animateMotion dur="3.8s" repeatCount="indefinite" path={d} />
+            </circle>
+          </g>
+        ))}
       </svg>
 
-      {/* Carte centrale */}
+      {/* Noyau */}
       <div
-        className={`relative z-10 flex h-[130px] w-[130px] flex-col items-center justify-center gap-2 rounded-[36px] border border-white/30 ${MINT_GRADIENT} text-[#0A1230] shadow-[0_20px_50px_-10px_rgba(94,220,196,0.55)] sm:h-[150px] sm:w-[150px]`}
+        className={`absolute left-1/2 top-1/2 z-10 flex h-[26%] w-[26%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-1.5 rounded-[32px] border border-white/40 ${MINT_GRADIENT} text-[#0A2A45] shadow-[0_20px_50px_-10px_rgba(20,181,198,0.6)]`}
       >
-        <Sparkles size={26} strokeWidth={1.8} />
-        <span
-          style={HEADING_STYLE}
-          className="text-center text-[11px] font-bold leading-[1.35] tracking-[0.06em]"
-        >
+        <Network size={22} strokeWidth={1.8} />
+        <span style={HEADING_STYLE} className="text-center text-[10px] font-bold leading-[1.35] tracking-[0.05em] sm:text-[11px]">
           Share
           <br />
           Connect
@@ -213,37 +225,31 @@ function NetworkPreview() {
         </span>
       </div>
 
-      {/* Badge 1 */}
-      <div className={`${badge} left-0 top-12 animate-float sm:left-4 sm:top-16`}>
-        <span className={badgeIcon}>
-          <Users size={18} />
-        </span>
-        <div>
-          <p className="text-sm font-bold text-white">Talents actifs</p>
-          <p className="text-[11px] text-slate-300">Disponibles maintenant</p>
-        </div>
-      </div>
+      <EcoNode
+        icon={Users}
+        title="Talents"
+        subtitle="Compétences · disponibilité"
+        status="Disponible"
+        className="left-0 top-[4%] animate-float"
+      />
+      <EcoNode
+        icon={Building2}
+        title="Entreprises"
+        subtitle="Besoins · missions"
+        status="Mission ouverte"
+        className="right-0 top-[36%] animate-float-slow"
+      />
+      <EcoNode
+        icon={School}
+        title="Universités"
+        subtitle="Stages · projets"
+        status="Partenaire actif"
+        className="bottom-[5%] left-[1%] animate-float-delayed"
+      />
 
-      {/* Badge 2 */}
-      <div className={`${badge} right-0 top-[35%] animate-float-slow sm:right-4`}>
-        <span className={badgeIcon}>
-          <Target size={18} />
-        </span>
-        <div>
-          <p className="text-sm font-bold text-white">Match explicable</p>
-          <p className="text-[11px] text-slate-300">Compétences + disponibilité</p>
-        </div>
-      </div>
-
-      {/* Badge 3 */}
-      <div className={`${badge} bottom-8 left-8 animate-float-delayed sm:bottom-12 sm:left-16`}>
-        <span className={badgeIcon}>
-          <ShieldCheck size={18} />
-        </span>
-        <div>
-          <p className="text-sm font-bold text-white">Confiance intégrée</p>
-          <p className="text-[11px] text-slate-300">Profils vérifiés</p>
-        </div>
+      <div className="absolute bottom-[6%] right-[3%] z-20 flex animate-float items-center gap-2 rounded-full border border-[#6AE6DE]/40 bg-[#0A2A45]/80 px-3 py-2 text-[11px] font-bold text-[#6AE6DE] shadow-lg backdrop-blur-md">
+        <Handshake size={14} />
+        Collaboration
       </div>
     </div>
   );
@@ -267,52 +273,46 @@ export default function Landing() {
         /* ---------- Palette claire ---------- */
         .ts-landing {
           --ts-bg: #FFFFFF;
-          --ts-tint: #F3F6FC;
+          --ts-tint: #EAF5FC;
           --ts-surface: #FFFFFF;
-          --ts-surface-alt: #F8FAFE;
-          --ts-border: #DDE3F1;
-          --ts-border-strong: #C9D2E6;
-          --ts-ink: #0B1437;
-          --ts-muted: #5B6785;
-          --ts-accent: #0E9F8E;
-          --ts-accent-soft: rgba(20,184,166,.12);
-          --ts-accent-border: rgba(14,159,142,.28);
-          --ts-badge: rgba(255,255,255,.92);
+          --ts-surface-alt: #F4FAFE;
+          --ts-border: #D3E5EE;
+          --ts-border-strong: #B9D3E0;
+          --ts-ink: #0A2A45;
+          --ts-muted: #50677D;
+          --ts-accent: #0E93A0;
+          --ts-accent-soft: rgba(20,181,198,.12);
+          --ts-accent-border: rgba(14,147,160,.30);
           --ts-glass: rgba(255,255,255,.65);
           --ts-glass-hover: #FFFFFF;
         }
         /* ---------- Palette sombre ---------- */
         .dark .ts-landing {
-          --ts-bg: #0A1230;
-          --ts-tint: #0C1538;
-          --ts-surface: #131E47;
-          --ts-surface-alt: #101A40;
+          --ts-bg: #0A2A45;
+          --ts-tint: #0C3150;
+          --ts-surface: #14456A;
+          --ts-surface-alt: #0D3050;
           --ts-border: rgba(255,255,255,.10);
-          --ts-border-strong: rgba(255,255,255,.16);
+          --ts-border-strong: rgba(255,255,255,.18);
           --ts-ink: #FFFFFF;
-          --ts-muted: #A6B2D1;
-          --ts-accent: #7BE9D3;
-          --ts-accent-soft: rgba(123,233,211,.12);
-          --ts-accent-border: rgba(123,233,211,.28);
-          --ts-badge: rgba(19,30,71,.92);
+          --ts-muted: #A9BCCD;
+          --ts-accent: #6AE6DE;
+          --ts-accent-soft: rgba(106,230,222,.12);
+          --ts-accent-border: rgba(106,230,222,.30);
           --ts-glass: rgba(255,255,255,.05);
           --ts-glass-hover: rgba(255,255,255,.10);
         }
 
-        .ts-landing ::selection { background: #7BE9D3; color: #0A1230; }
+        .ts-landing ::selection { background: #6AE6DE; color: #0A2A45; }
+        .ts-landing html { scroll-behavior: smooth; }
 
         .ts-landing .ts-grid {
           background-image:
-            linear-gradient(rgba(11,20,55,.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(11,20,55,.05) 1px, transparent 1px);
+            linear-gradient(rgba(106,230,222,.07) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(106,230,222,.07) 1px, transparent 1px);
           background-size: 44px 44px;
           -webkit-mask-image: linear-gradient(to bottom, #000, transparent 85%);
           mask-image: linear-gradient(to bottom, #000, transparent 85%);
-        }
-        .dark .ts-landing .ts-grid {
-          background-image:
-            linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
         }
 
         .ts-landing .ts-reveal { animation: ts-reveal .75s cubic-bezier(.2,.7,.2,1) both; }
@@ -320,20 +320,12 @@ export default function Landing() {
 
         .ts-landing .animate-float { animation: ts-float 4s ease-in-out infinite; }
         .ts-landing .animate-float-slow { animation: ts-float 5s ease-in-out infinite 1s; }
-        .ts-landing .animate-float-delayed { animation: ts-float 4.5s ease-in-out infinite 0.5s; }
-        .ts-landing .animate-spin-slow { animation: ts-spin 20s linear infinite; }
-        .ts-landing .animate-pulse-glow { animation: ts-pulse 4s ease-in-out infinite; }
+        .ts-landing .animate-float-delayed { animation: ts-float 4.5s ease-in-out infinite .5s; }
+        .ts-landing .ts-dash { animation: ts-dash 1.6s linear infinite; }
 
         @keyframes ts-reveal { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-        @keyframes ts-float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-10px); }
-        }
-        @keyframes ts-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
-        @keyframes ts-pulse {
-          0%, 100% { opacity: 0.4; transform: translate(-50%, -50%) scale(1); }
-          50% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.1); }
-        }
+        @keyframes ts-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes ts-dash { to { stroke-dashoffset: -20; } }
 
         @media (prefers-reduced-motion: reduce) {
           .ts-landing *, .ts-landing *::before, .ts-landing *::after {
@@ -348,33 +340,33 @@ export default function Landing() {
       <PublicNavbar />
 
       {/* ============================ HERO ============================ */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-b from-[#0A1230] via-[#0C1538] to-[#0E1740]">
-        <div className="ts-grid pointer-events-none absolute inset-0 -z-10 opacity-30" />
-        <div className="pointer-events-none absolute -right-32 -top-40 -z-10 h-[520px] w-[520px] rounded-full bg-indigo-500/25 blur-[120px]" />
-        <div className="pointer-events-none absolute -left-40 bottom-0 -z-10 h-[420px] w-[420px] rounded-full bg-[#5EDCC4]/10 blur-[110px]" />
+      <section className="relative isolate overflow-hidden bg-gradient-to-b from-[#0A2A45] to-[#14456A]">
+        <div className="ts-grid pointer-events-none absolute inset-0 -z-10 opacity-40" />
+        <div className="pointer-events-none absolute -right-32 -top-40 -z-10 h-[520px] w-[520px] rounded-full bg-[#27BFE6]/25 blur-[120px]" />
+        <div className="pointer-events-none absolute -left-40 bottom-0 -z-10 h-[420px] w-[420px] rounded-full bg-[#6AE6DE]/10 blur-[110px]" />
 
-        <div className={`${CONTAINER} grid items-center gap-14 pb-20 pt-32 sm:pt-36 lg:min-h-[720px] lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:pb-24`}>
+        <div className={`${CONTAINER} grid items-center gap-14 pb-20 pt-32 sm:pt-36 lg:min-h-[740px] lg:grid-cols-[1.02fr_.98fr] lg:gap-10 lg:pb-24`}>
           <div className="ts-reveal max-w-[640px]">
-            <p className="inline-flex items-center gap-2.5 rounded-full border border-[#7BE9D3]/30 bg-[#7BE9D3]/10 px-3.5 py-1.5 text-xs font-semibold text-[#7BE9D3] backdrop-blur">
+            <p className="inline-flex items-center gap-2.5 rounded-full border border-[#6AE6DE]/30 bg-[#6AE6DE]/10 px-3.5 py-1.5 text-xs font-semibold text-[#6AE6DE] backdrop-blur">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5EDCC4] opacity-50" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5EDCC4]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#6AE6DE] opacity-50" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#6AE6DE]" />
               </span>
               Le réseau professionnel nouvelle génération
             </p>
 
             <h1
               style={HEADING_STYLE}
-              className="mt-7 text-[30px] font-bold leading-[1.15] tracking-[-0.01em] text-white sm:text-4xl lg:text-[46px]"
+              className="mt-7 text-[32px] font-bold leading-[1.12] tracking-[-0.015em] text-white sm:text-5xl lg:text-[52px]"
             >
               Le talent existe.
               <br />
-              <span className="bg-gradient-to-r from-[#7BE9D3] to-[#5EDCC4] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#14B5C6] to-[#6AE6DE] bg-clip-text text-transparent">
                 Connectons-le aux bonnes opportunités.
               </span>
             </h1>
 
-            <p className="mt-6 max-w-[540px] text-base leading-8 text-[#A6B2D1] sm:text-[17px]">
+            <p className="mt-6 max-w-[540px] text-base leading-8 text-[#B5C8D8] sm:text-[17px]">
               La plateforme qui rapproche entreprises, professionnels, étudiants
               et universités pour transformer les compétences en collaborations
               concrètes.
@@ -384,57 +376,62 @@ export default function Landing() {
               <Link to="/register" className={BTN_PRIMARY}>
                 Rejoindre TalentShare
               </Link>
-              <Link to="/explore" className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white backdrop-blur transition hover:border-[#7BE9D3]/50 hover:bg-white/10">
+              <Link to="/explore" className={BTN_ON_DARK}>
                 Explorer le réseau
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
 
-            <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-[#A6B2D1]">
+            <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-[#B5C8D8]">
               {["Entreprises", "Talents", "Jeunes diplômés", "Universités"].map((item) => (
                 <li key={item} className="inline-flex items-center gap-2">
-                  <Check size={14} className="text-[#7BE9D3]" />
+                  <Check size={14} className="text-[#6AE6DE]" />
                   {item}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="ts-reveal ts-delay min-w-0 relative flex items-center justify-center">
-            <NetworkPreview />
+          <div className="ts-reveal ts-delay relative flex min-w-0 items-center justify-center">
+            <EcosystemMap />
           </div>
         </div>
       </section>
 
-      {/* ======================== POSITIONNEMENT ======================== */}
-      <section className={`${SECTION_LIGHT} py-20 sm:py-24`}>
+      {/* ===================== COMMENT ÇA MARCHE ===================== */}
+      <section id="comment-ca-marche" className={`${SECTION_LIGHT} py-20 sm:py-24`}>
         <div className={CONTAINER}>
           <div className="grid gap-8 lg:grid-cols-[1.05fr_.95fr] lg:items-end">
             <SectionTitle
-              eyebrow="Une nouvelle façon de collaborer"
-              title="Les compétences sont plus fortes quand elles se rencontrent."
+              eyebrow="Comment fonctionne TalentShare"
+              title="De la première connexion à la collaboration."
+              description="Les informations essentielles restent lisibles à chaque étape pour que chacun sache quoi faire et où il en est."
             />
-            <p className={`max-w-xl text-[15px] leading-7 lg:justify-self-end ${MUTED}`}>
-              TalentShare facilite la rencontre entre un besoin, une expertise et
-              une disponibilité. Un même espace pour rechercher, proposer,
-              échanger et suivre les collaborations.
-            </p>
+            <div className="lg:justify-self-end">
+              <Link to="/explore" className={BTN_GHOST}>
+                Découvrir l'exploration
+                <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
           </div>
 
-          <div className="mt-12 grid overflow-hidden rounded-3xl border border-[color:var(--ts-border)] bg-[color:var(--ts-border)] sm:grid-cols-3 sm:gap-px">
-            {features.map(({ icon: Icon, title, body }) => (
-              <article
+          <ol className="relative mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            <span className="pointer-events-none absolute left-[12%] right-[12%] top-[34px] hidden h-px bg-gradient-to-r from-[#14B5C6]/60 via-[#6AE6DE]/40 to-[#14B5C6]/60 lg:block" />
+            {steps.map(({ icon: Icon, title, body }, index) => (
+              <li
                 key={title}
-                className="bg-[color:var(--ts-surface-alt)] p-7 transition-colors hover:bg-[color:var(--ts-surface)] sm:p-8"
+                className={`relative ${index % 2 === 1 ? "lg:mt-10" : ""}`}
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[color:var(--ts-accent-soft)] text-[color:var(--ts-accent)]">
-                  <Icon size={20} strokeWidth={1.8} />
+                <span
+                  className={`relative z-10 flex h-[68px] w-[68px] items-center justify-center rounded-[22px] ${MINT_GRADIENT} text-[#0A2A45] shadow-[0_16px_36px_-14px_rgba(20,181,198,.8)]`}
+                >
+                  <Icon size={26} strokeWidth={1.8} />
                 </span>
-                <h3 className={`mt-5 text-base font-bold tracking-tight ${INK}`}>{title}</h3>
+                <h3 className={`mt-5 text-base font-bold leading-snug tracking-tight ${INK}`}>{title}</h3>
                 <p className={`mt-2 text-sm leading-6 ${MUTED}`}>{body}</p>
-              </article>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
@@ -447,117 +444,182 @@ export default function Landing() {
             description="Que vous recherchiez une compétence, une mission ou une première expérience, TalentShare vous aide à développer les connexions adaptées à votre parcours."
           />
 
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {forWho.map(({ icon: Icon, tag, title, body, cta, href, tone }) => {
-              const deep = tone === "deep";
-              const mint = tone === "mint";
-              return (
-                <article
-                  key={tag}
-                  className={`relative flex min-h-[340px] flex-col overflow-hidden rounded-[26px] border p-7 transition-transform duration-300 hover:-translate-y-1 ${
-                    deep
-                      ? "border-white/10 bg-gradient-to-br from-[#0B1437] via-[#101B4B] to-[#16256A] text-white shadow-[0_24px_60px_-24px_rgba(10,18,48,0.8)]"
-                      : mint
-                        ? "border-[#5EDCC4]/40 bg-[#5EDCC4]/10 text-[color:var(--ts-ink)] dark:border-[#7BE9D3]/20 dark:bg-[#7BE9D3]/[0.07]"
-                        : `${SURFACE} ${INK}`
-                  }`}
+          <div className="mt-12 grid gap-5 lg:grid-cols-[1.15fr_1fr] lg:grid-rows-2">
+            {/* Entreprises : grande carte marine */}
+            <article className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0A2A45] to-[#14456A] p-8 text-white shadow-[0_24px_60px_-24px_rgba(10,42,69,.8)] lg:row-span-2 lg:p-10">
+              <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#27BFE6]/30 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#6AE6DE]/10 blur-3xl" />
+              <span className={`relative flex h-14 w-14 items-center justify-center rounded-2xl ${MINT_GRADIENT} text-[#0A2A45]`}>
+                <Building2 size={26} strokeWidth={1.9} />
+              </span>
+              <p className="relative mt-8 text-sm font-semibold text-[#6AE6DE]">Pour les entreprises</p>
+              <h3 style={HEADING_STYLE} className="relative mt-2 max-w-md text-2xl font-bold leading-[1.25] tracking-[-0.01em] lg:text-[28px]">
+                Mobilisez les bonnes compétences.
+              </h3>
+              <p className="relative mt-4 max-w-md flex-1 text-sm leading-7 text-[#B5C8D8]">
+                Identifiez des talents disponibles, publiez vos besoins et construisez des collaborations adaptées à votre activité.
+              </p>
+              <Link
+                to="/explore"
+                className={`relative mt-8 inline-flex w-fit items-center gap-2 rounded-full ${MINT_GRADIENT} px-5 py-3 text-sm font-bold text-[#0A2A45] transition hover:brightness-105`}
+              >
+                Explorer les talents
+                <ArrowRight size={15} />
+              </Link>
+            </article>
+
+            {/* Professionnels : menthe */}
+            <article className="relative flex flex-col overflow-hidden rounded-[28px] border border-[#14B5C6]/30 bg-[#D9F5F3] p-7 text-[#0A2A45] transition-transform duration-300 hover:-translate-y-1 dark:border-[#6AE6DE]/20 dark:bg-[#6AE6DE]/[0.08] dark:text-white">
+              <div className="flex items-start justify-between gap-4">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#0E93A0] shadow-sm dark:bg-white/10 dark:text-[#6AE6DE]">
+                  <Users size={21} strokeWidth={1.9} />
+                </span>
+                <Link
+                  to="/register?role=employee"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0A2A45] px-4 py-2.5 text-xs font-bold text-[#6AE6DE] transition hover:bg-[#14456A]"
                 >
-                  {deep && (
-                    <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#5EDCC4]/25 blur-3xl" />
-                  )}
-                  <span
-                    className={`relative flex h-12 w-12 items-center justify-center rounded-2xl ${
-                      deep
-                        ? `${MINT_GRADIENT} text-[#0A1230]`
-                        : "bg-[color:var(--ts-surface)] text-[color:var(--ts-accent)] shadow-sm dark:bg-white/10"
-                    }`}
-                  >
-                    <Icon size={21} strokeWidth={1.9} />
-                  </span>
+                  Créer mon profil
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+              <p className="mt-6 text-sm font-semibold text-[#0E93A0] dark:text-[#6AE6DE]">Pour les professionnels</p>
+              <h3 style={HEADING_STYLE} className="mt-2 text-lg font-bold leading-[1.3]">
+                Faites circuler votre expertise.
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[#2E4A5E] dark:text-[#A9BCCD]">
+                Valorisez votre savoir-faire, maîtrisez vos disponibilités et accédez à des missions qui correspondent à votre profil.
+              </p>
+            </article>
 
-                  <p className={`relative mt-7 text-sm font-semibold ${deep ? "text-[#7BE9D3]" : ACCENT}`}>
-                    {tag}
-                  </p>
-                  <h3
-                    style={HEADING_STYLE}
-                    className="relative mt-2 text-[18px] font-bold leading-[1.3] tracking-[-0.005em]"
-                  >
-                    {title}
-                  </h3>
-                  <p className={`relative mt-3 flex-1 text-sm leading-6 ${deep ? "text-[#B7C2E0]" : MUTED}`}>
-                    {body}
-                  </p>
-
-                  <Link
-                    to={href}
-                    className={`relative mt-7 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${
-                      deep
-                        ? "bg-white/10 text-[#7BE9D3] hover:bg-white/15"
-                        : "bg-[color:var(--ts-accent-soft)] text-[color:var(--ts-accent)] hover:brightness-110"
-                    }`}
-                  >
-                    {cta}
-                    <ArrowRight size={14} />
-                  </Link>
-                </article>
-              );
-            })}
+            {/* Jeunes talents : surface */}
+            <article className={`relative flex flex-col rounded-[28px] p-7 transition-transform duration-300 hover:-translate-y-1 ${SURFACE}`}>
+              <div className="flex items-start justify-between gap-4">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--ts-accent-soft)] text-[color:var(--ts-accent)]">
+                  <GraduationCap size={21} strokeWidth={1.9} />
+                </span>
+                <Link
+                  to="/register?role=student"
+                  className="inline-flex items-center gap-2 rounded-full bg-[color:var(--ts-accent-soft)] px-4 py-2.5 text-xs font-bold text-[color:var(--ts-accent)] transition hover:brightness-110"
+                >
+                  Démarrer mon parcours
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+              <p className={`mt-6 text-sm font-semibold ${ACCENT}`}>Pour les jeunes talents</p>
+              <h3 style={HEADING_STYLE} className={`mt-2 text-lg font-bold leading-[1.3] ${INK}`}>
+                Donnez une dimension concrète à votre potentiel.
+              </h3>
+              <p className={`mt-2 text-sm leading-6 ${MUTED}`}>
+                Présentez vos projets, vos compétences et votre parcours pour accéder à des stages, missions et premières opportunités.
+              </p>
+            </article>
           </div>
         </div>
       </section>
 
-      {/* ========================= COMMENT ÇA MARCHE ========================= */}
-      <section id="comment-ca-marche" className={`${SECTION_LIGHT} py-20 sm:py-24`}>
-        <div className={`${CONTAINER} grid gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20`}>
-          <div className="lg:sticky lg:top-28 lg:self-start">
+      {/* ========================= FONCTIONNALITÉS ========================= */}
+      <section id="fonctionnalites" className={`${SECTION_LIGHT} py-20 sm:py-24`}>
+        <div className={`${CONTAINER} grid items-center gap-12 lg:grid-cols-[.95fr_1.05fr] lg:gap-16`}>
+          <div>
             <SectionTitle
-              eyebrow="Un parcours plus clair"
-              title="De la première connexion à la collaboration."
-              description="Les informations essentielles restent lisibles à chaque étape pour que chacun sache quoi faire et où il en est."
+              eyebrow="Fonctionnalités principales"
+              title="Les compétences sont plus fortes quand elles se rencontrent."
+              description="TalentShare facilite la rencontre entre un besoin, une expertise et une disponibilité. Un même espace pour rechercher, proposer, échanger et suivre."
             />
-
-            <Link to="/explore" className={`${BTN_GHOST} mt-7 min-h-11 px-5`}>
-              Découvrir l'exploration
-              <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-
-            <div className="relative mt-10 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1437] to-[#16256A] p-5 text-white sm:p-6">
-              <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#5EDCC4]/25 blur-2xl" />
-              <div className="relative flex items-start gap-4">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${MINT_GRADIENT} text-[#0A1230]`}>
-                  <BriefcaseBusiness size={20} />
-                </div>
-                <div>
-                  <p className="text-sm font-bold">Une approche centrée sur l'humain</p>
-                  <p className="mt-2 text-xs leading-5 text-[#B7C2E0]">
-                    Les outils facilitent la mise en relation. Les personnes
-                    restent au cœur des décisions et des collaborations.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <ul className="mt-9 divide-y divide-[color:var(--ts-border)] border-y border-[color:var(--ts-border)]">
+              {features.map(({ icon: Icon, title, body }) => (
+                <li key={title} className="flex gap-4 py-5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:var(--ts-accent-soft)] text-[color:var(--ts-accent)]">
+                    <Icon size={20} strokeWidth={1.8} />
+                  </span>
+                  <div>
+                    <h3 className={`text-base font-bold tracking-tight ${INK}`}>{title}</h3>
+                    <p className={`mt-1 text-sm leading-6 ${MUTED}`}>{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <ol className="relative space-y-3">
-            <span className="pointer-events-none absolute bottom-6 left-[2.15rem] top-6 hidden w-px bg-gradient-to-b from-[#5EDCC4]/60 via-[#5EDCC4]/20 to-transparent sm:block" />
-            {howItWorks.map((step, index) => (
-              <li
-                key={step.title}
-                className={`relative flex gap-4 rounded-2xl p-5 sm:gap-5 sm:p-6 ${SURFACE}`}
-              >
-                <span
-                  style={HEADING_STYLE}
-                  className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${MINT_GRADIENT} text-sm font-bold text-[#0A1230]`}
-                >
-                  {index + 1}
+          {/* Aperçu illustratif d'un profil et de sa correspondance */}
+          <div className="relative">
+            <div className="pointer-events-none absolute -inset-6 rounded-[40px] bg-gradient-to-br from-[#D9F5F3] to-[#EAF5FC] dark:from-[#14B5C6]/10 dark:to-transparent" />
+            <div className={`relative rounded-[28px] p-6 shadow-[0_30px_70px_-30px_rgba(10,42,69,.35)] sm:p-7 ${SURFACE}`}>
+              <div className="flex items-center gap-4">
+                <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${MINT_GRADIENT} text-[#0A2A45]`}>
+                  <Users size={24} />
                 </span>
-                <div className="pt-0.5">
-                  <h3 className={`text-base font-bold tracking-tight ${INK}`}>{step.title}</h3>
-                  <p className={`mt-2 text-sm leading-6 ${MUTED}`}>{step.body}</p>
+                <div className="min-w-0 flex-1">
+                  <p className={`text-base font-bold ${INK}`}>Profil professionnel</p>
+                  <p className={`text-xs ${MUTED}`}>Compétences · expériences · projets</p>
                 </div>
-              </li>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[color:var(--ts-accent-soft)] px-3 py-1 text-[11px] font-bold text-[color:var(--ts-accent)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--ts-accent)]" />
+                  Disponible
+                </span>
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-2">
+                {["Gestion de projet", "Design", "Développement", "Analyse de données"].map((skill) => (
+                  <span key={skill} className="rounded-full border border-[color:var(--ts-border)] bg-[color:var(--ts-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ts-ink)]">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0A2A45] to-[#14456A] p-5 text-white">
+                <p className="flex items-center gap-2 text-xs font-bold text-[#6AE6DE]">
+                  <Target size={14} /> Pourquoi cette correspondance ?
+                </p>
+                <div className="mt-4 space-y-2.5">
+                  {["Compétences recherchées présentes", "Disponibilité compatible avec la mission", "Besoin exprimé par l'organisation"].map((line) => (
+                    <p key={line} className="flex items-center gap-2.5 text-sm text-[#D9F5F3]">
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${MINT_GRADIENT} text-[#0A2A45]`}>
+                        <Check size={12} strokeWidth={3} />
+                      </span>
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+              <p className={`mt-4 text-center text-[11px] ${MUTED}`}>Aperçu illustratif</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ========================== ÉCOSYSTÈME ========================== */}
+      <section id="ecosysteme" className="relative isolate overflow-hidden bg-gradient-to-br from-[#0A2A45] to-[#14456A] py-20 text-white sm:py-24">
+        <div className="ts-grid pointer-events-none absolute inset-0 -z-10 opacity-30" />
+        <div className="pointer-events-none absolute -left-24 top-10 -z-10 h-[320px] w-[320px] rounded-full bg-[#27BFE6]/20 blur-[100px]" />
+        <div className={CONTAINER}>
+          <SectionTitle
+            onDark
+            eyebrow="L'écosystème de collaboration"
+            title="Chaque relation ouvre une nouvelle voie."
+            description="Entreprises, talents et établissements se rejoignent dans un même réseau, avec des connexions pensées pour chaque situation."
+          />
+
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {relations.map(({ left: Left, right: Right, title, body }) => (
+              <div
+                key={title}
+                className="group rounded-3xl border border-white/10 bg-white/[.05] p-6 backdrop-blur transition hover:border-[#6AE6DE]/40 hover:bg-white/[.08]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6AE6DE]/10 text-[#6AE6DE]">
+                    <Left size={21} />
+                  </span>
+                  <ArrowLeftRight size={18} className="text-[#6AE6DE]/70 transition-transform group-hover:scale-110" />
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${MINT_GRADIENT} text-[#0A2A45]`}>
+                    <Right size={21} />
+                  </span>
+                </div>
+                <h3 className="mt-6 text-base font-bold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#B5C8D8]">{body}</p>
+              </div>
             ))}
-          </ol>
+          </div>
         </div>
       </section>
 
@@ -566,18 +628,16 @@ export default function Landing() {
         <div className={CONTAINER}>
           <div className="grid items-end gap-8 lg:grid-cols-[1fr_.85fr]">
             <SectionTitle
-              eyebrow="La confiance au quotidien"
+              eyebrow="Confiance et vérification"
               title="Des relations professionnelles fondées sur la clarté."
-              description="Un profil structuré, des informations utiles et un parcours compréhensible contribuent à des échanges plus efficaces."
+              description="Un profil structuré, des informations utiles et des organisations que l'équipe TalentShare peut vérifier contribuent à des échanges plus sereins."
             />
 
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {trustPoints.map((point) => (
                 <li key={point} className={`flex items-start gap-2.5 rounded-xl p-3.5 ${SURFACE}`}>
-                  <Check size={16} className={`mt-0.5 shrink-0 ${ACCENT}`} />
-                  <span className={`text-xs font-semibold leading-5 ${MUTED}`}>
-                    {point}
-                  </span>
+                  <BadgeCheck size={17} className={`mt-0.5 shrink-0 ${ACCENT}`} />
+                  <span className={`text-xs font-semibold leading-5 ${INK}`}>{point}</span>
                 </li>
               ))}
             </ul>
@@ -598,14 +658,14 @@ export default function Landing() {
             ].map(({ img, tag, title }) => (
               <div
                 key={tag}
-                className="group relative flex min-h-[290px] flex-col justify-end overflow-hidden rounded-[26px] bg-[#0B1437] bg-cover bg-center p-6 sm:p-8"
+                className="group relative flex min-h-[290px] flex-col justify-end overflow-hidden rounded-[28px] bg-[#0A2A45] bg-cover bg-center p-6 sm:p-8"
                 style={{
-                  backgroundImage: `linear-gradient(0deg, rgba(8,14,40,.95) 0%, rgba(8,14,40,.25) 100%), url(${img})`,
+                  backgroundImage: `linear-gradient(0deg, rgba(10,42,69,.95) 0%, rgba(10,42,69,.2) 100%), url(${img})`,
                 }}
               >
-                <div className="absolute inset-0 bg-indigo-900/10 transition duration-500 group-hover:bg-transparent" />
+                <div className="absolute inset-0 bg-[#14B5C6]/10 transition duration-500 group-hover:bg-transparent" />
                 <div className="relative">
-                  <p className="text-xs font-semibold text-[#7BE9D3]">{tag}</p>
+                  <p className="text-xs font-semibold text-[#6AE6DE]">{tag}</p>
                   <h3
                     style={HEADING_STYLE}
                     className="mt-3 max-w-md text-xl font-bold leading-snug tracking-[-0.005em] text-white sm:text-2xl"
@@ -616,30 +676,21 @@ export default function Landing() {
               </div>
             ))}
           </div>
-
-          <div className={`mt-5 grid overflow-hidden rounded-2xl md:grid-cols-3 md:divide-x md:divide-[color:var(--ts-border)] ${SURFACE}`}>
-            {relations.map((relation) => (
-              <div
-                key={relation.title}
-                className="border-b border-[color:var(--ts-border)] p-5 last:border-b-0 sm:p-6 md:border-b-0"
-              >
-                <div className={`flex items-center gap-2 ${ACCENT}`}>
-                  <Handshake size={17} />
-                  <span className="text-xs font-semibold">Connexion</span>
-                </div>
-                <h3 className={`mt-3 text-sm font-bold ${INK}`}>{relation.title}</h3>
-                <p className={`mt-2 text-xs leading-5 ${MUTED}`}>{relation.body}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
       {/* ============================== CTA ============================== */}
-      <section className={`${SECTION_LIGHT} px-5 pb-20 pt-4 sm:px-8 sm:pb-24`}>
-        <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] bg-gradient-to-br from-[#0B1437] via-[#101B4B] to-[#16256A] px-6 py-14 text-white shadow-[0_30px_80px_-30px_rgba(10,18,48,0.85)] sm:px-12 sm:py-16">
-          <div className="pointer-events-none absolute -right-24 -top-32 h-[380px] w-[380px] rounded-full bg-[#5EDCC4]/20 blur-[90px]" />
-          <div className="pointer-events-none absolute -left-20 bottom-[-160px] h-[300px] w-[300px] rounded-full bg-indigo-400/20 blur-[80px]" />
+      <section className={`${SECTION_LIGHT} px-5 py-20 sm:px-8 sm:py-24`}>
+        <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[36px] bg-gradient-to-br from-[#0A2A45] via-[#0D3556] to-[#14456A] px-6 py-14 text-white shadow-[0_30px_80px_-30px_rgba(10,42,69,0.85)] sm:px-12 sm:py-16">
+          <div className="pointer-events-none absolute -right-24 -top-32 h-[380px] w-[380px] rounded-full bg-[#27BFE6]/30 blur-[90px]" />
+          <div className="pointer-events-none absolute -left-20 bottom-[-160px] h-[300px] w-[300px] rounded-full bg-[#6AE6DE]/15 blur-[80px]" />
+          <svg className="pointer-events-none absolute right-6 top-6 hidden h-40 w-40 opacity-40 lg:block" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <circle cx="80" cy="80" r="30" stroke="#6AE6DE" strokeOpacity=".6" strokeDasharray="3 6" />
+            <circle cx="80" cy="80" r="62" stroke="#6AE6DE" strokeOpacity=".3" />
+            <circle cx="80" cy="18" r="4" fill="#6AE6DE" />
+            <circle cx="142" cy="80" r="4" fill="#14B5C6" />
+            <circle cx="30" cy="124" r="4" fill="#6AE6DE" />
+          </svg>
 
           <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
@@ -650,7 +701,7 @@ export default function Landing() {
               >
                 Les bonnes connexions changent les perspectives.
               </h2>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-[#B7C2E0] sm:text-base">
+              <p className="mt-4 max-w-xl text-sm leading-7 text-[#B5C8D8] sm:text-base">
                 Rejoignez un réseau où les compétences, les besoins et les
                 opportunités peuvent enfin se rencontrer.
               </p>
@@ -660,10 +711,7 @@ export default function Landing() {
               <Link to="/register" className={BTN_PRIMARY}>
                 Créer mon compte
               </Link>
-              <Link
-                to="/explore"
-                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/20 px-6 text-sm font-semibold text-white transition hover:border-[#7BE9D3]/50 hover:bg-white/10"
-              >
+              <Link to="/explore" className={BTN_ON_DARK}>
                 Explorer TalentShare
                 <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
               </Link>
@@ -673,17 +721,54 @@ export default function Landing() {
       </section>
 
       {/* ============================= FOOTER ============================= */}
-      <footer className={`border-t border-[color:var(--ts-border)] px-5 py-8 sm:px-8 ${SECTION_LIGHT}`}>
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <Logo size={40} onDark={theme === "dark"} />
+      <footer className="border-t border-[color:var(--ts-border)] bg-[color:var(--ts-tint)] px-5 pb-8 pt-14 sm:px-8">
+        <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div>
+            <Logo size={42} onDark={theme === "dark"} />
+            <p className={`mt-4 max-w-xs text-sm leading-6 ${MUTED}`}>
+              Le réseau professionnel nouvelle génération qui rapproche entreprises, talents et universités.
+            </p>
+            <p className={`mt-4 inline-flex items-center gap-2 text-xs font-medium ${MUTED}`}>
+              <Globe2 size={15} className={ACCENT} />
+              Les compétences rapprochent les opportunités.
+            </p>
+          </div>
 
-          <p className={`text-xs leading-5 ${MUTED}`}>
-            © {new Date().getFullYear()} TalentShare · Madagascar
-          </p>
+          <nav aria-label="Plateforme">
+            <p className={`text-sm font-bold ${INK}`}>Plateforme</p>
+            <ul className={`mt-4 space-y-2.5 text-sm ${MUTED}`}>
+              <li><Link to="/explore" className="transition hover:text-[color:var(--ts-accent)]">Explorer le réseau</Link></li>
+              <li><Link to="/register" className="transition hover:text-[color:var(--ts-accent)]">Rejoindre</Link></li>
+              <li><Link to="/login" className="transition hover:text-[color:var(--ts-accent)]">Connexion</Link></li>
+            </ul>
+          </nav>
 
-          <p className={`inline-flex items-center gap-2 text-xs font-medium ${MUTED}`}>
-            <Globe2 size={15} className={ACCENT} />
-            Les compétences rapprochent les opportunités.
+          <nav aria-label="Pour qui">
+            <p className={`text-sm font-bold ${INK}`}>Pour qui</p>
+            <ul className={`mt-4 space-y-2.5 text-sm ${MUTED}`}>
+              <li><Link to="/register?role=company" className="transition hover:text-[color:var(--ts-accent)]">Entreprises</Link></li>
+              <li><Link to="/register?role=employee" className="transition hover:text-[color:var(--ts-accent)]">Professionnels</Link></li>
+              <li><Link to="/register?role=student" className="transition hover:text-[color:var(--ts-accent)]">Étudiants et diplômés</Link></li>
+              <li><Link to="/register?role=university" className="transition hover:text-[color:var(--ts-accent)]">Universités</Link></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Découvrir">
+            <p className={`text-sm font-bold ${INK}`}>Découvrir</p>
+            <ul className={`mt-4 space-y-2.5 text-sm ${MUTED}`}>
+              <li><a href="#comment-ca-marche" className="transition hover:text-[color:var(--ts-accent)]">Comment ça marche</a></li>
+              <li><a href="#fonctionnalites" className="transition hover:text-[color:var(--ts-accent)]">Fonctionnalités</a></li>
+              <li><a href="#ecosysteme" className="transition hover:text-[color:var(--ts-accent)]">Écosystème</a></li>
+              <li><a href="#confiance" className="transition hover:text-[color:var(--ts-accent)]">Confiance</a></li>
+            </ul>
+          </nav>
+        </div>
+
+        <div className="mx-auto mt-12 flex max-w-[1200px] flex-col gap-3 border-t border-[color:var(--ts-border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className={`text-xs ${MUTED}`}>© {new Date().getFullYear()} TalentShare · Madagascar</p>
+          <p className={`inline-flex items-center gap-2 text-xs font-semibold ${ACCENT}`}>
+            <ShieldCheck size={14} />
+            Share · Connect · Grow
           </p>
         </div>
       </footer>

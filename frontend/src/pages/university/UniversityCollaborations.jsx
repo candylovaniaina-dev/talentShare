@@ -1,161 +1,433 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, ChevronDown, Inbox, LayoutGrid, List, Loader2, Plus, Search, Zap } from "lucide-react";
+import {
+  ChevronRight, LayoutGrid, List, Plus, RefreshCw, Search,
+  Handshake, FileSignature, Megaphone, Clock, AlertTriangle,
+} from "lucide-react";
 import api from "../../services/api";
-import { SuccessModal, useToast } from "./ui";
+import { SuccessModal } from "./ui";
 import { useUniConfirm } from "../../components/university/UniConfirm";
 import { cx } from "../../components/university/uniShared";
-import { Btn, DistBar, FilterPills, Segmented, Tag } from "../../components/university/uniKit";
-import UniversityPartners, { InviteModal, META as PARTNERS } from "./UniversityPartners";
-import UniversityConventions, { ConventionFormModal, META as CONVENTIONS } from "./UniversityConventions";
-import UniversityOpportunities, { DiffuseModal, META as OFFERS } from "./UniversityOpportunities";
+import { Btn, Modal } from "../../components/university/uniKit";
+import UniversityPartners, { META as PARTNERS } from "./UniversityPartners";
+import UniversityConventions, { META as CONVENTIONS } from "./UniversityConventions";
+import UniversityOpportunities, { META as OFFERS } from "./UniversityOpportunities";
+import { DiffuseModal } from "./DiffuseModal";
+import { InviteModal } from "./InviteModal";
+import { ConventionFormModal } from "./ConventionFormModal";
 
-/* Emplacement : src/pages/university/UniversityCollaborations.jsx (remplace l'ancien fichier)
- * Même structure que l'espace entreprise : bandeau prioritaire, barre d'outils, pastilles de statut,
- * barre de répartition, puis Pipeline ou Liste. */
+/* src/pages/university/UniversityCollaborations.jsx */
 
 const TABS = [
-  { id: "partners", label: "Partenaires", key: "part", meta: PARTNERS },
-  { id: "conventions", label: "Conventions", key: "conv", meta: CONVENTIONS },
-  { id: "offers", label: "Offres diffusées", key: "opp", meta: OFFERS },
+  { id: "partners", label: "Partenaires", key: "part", icon: Handshake, meta: PARTNERS, modal: "invite" },
+  { id: "conventions", label: "Conventions", key: "conv", icon: FileSignature, meta: CONVENTIONS, modal: "conv" },
+  { id: "offers", label: "Offres diffusées", key: "opp", icon: Megaphone, meta: OFFERS, modal: "diffuse" },
+];
+
+const GLASS =
+  "rounded-3xl border border-white bg-white/80 shadow-[0_18px_44px_-30px_rgba(11,52,69,0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05]";
+
+const TOOL =
+  "rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/5";
+
+const KPI = [
+  { key: "part", label: "Partenaires actifs", icon: Handshake, tint: "bg-[#D9F5F3] text-[#0F9691] dark:bg-teal-400/10 dark:text-teal-300" },
+  { key: "conv", label: "Conventions signées", icon: FileSignature, tint: "bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300" },
+  { key: "opp", label: "Offres diffusées", icon: Megaphone, tint: "bg-amber-50 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300" },
+  { key: "pending", label: "Invitations à traiter", icon: Clock, tint: "bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300" },
 ];
 
 export default function UniversityCollaborations() {
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
-  const [toast, notify] = useToast();
   const [confirmNode, ask] = useUniConfirm();
-
+  const searchRef = useRef(null);
   const [data, setData] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [canWrite, setCanWrite] = useState(false);
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [filter, setFilter] = useState("all");
-  const [view, setView] = useState("pipeline");
+  const [view, setView] = useState(() => localStorage.getItem("uni_collab_view") || "pipeline");
   const [modal, setModal] = useState(null);
   const [done, setDone] = useState(null);
+  const [notice, setNotice] = useState(null);
 
-  const tabId = TABS.some((t) => t.id === sp.get("tab")) ? sp.get("tab") : "partners";
-  const cur = TABS.find((t) => t.id === tabId);
+  const cur = TABS.find((t) => t.id === sp.get("tab")) || TABS[0];
   const { meta } = cur;
 
   const loadAll = useCallback(() => {
     setSyncing(true);
-    const get = (url, k) => api.get(url).then((r) => r.data[k] || []).catch(() => []);
-    return Promise.all([get("/university/partnerships", "partnerships"), get("/university/conventions", "conventions"), get("/university/opportunities", "opportunities")])
-      .then(([part, conv, opp]) => setData({ part, conv, opp }))
+    const get = (url, k) =>
+      api.get(url).then((r) => r.data[k] || []).catch(() => null);
+    return Promise.all([
+      get("/university/partnerships", "partnerships"),
+      get("/university/conventions", "conventions"),
+      get("/university/opportunities", "opportunities"),
+    ])
+      .then(([part, conv, opp]) =>
+        setData((d) => ({
+          part: part ?? d?.part ?? [],
+          conv: conv ?? d?.conv ?? [],
+          opp: opp ?? d?.opp ?? [],
+        }))
+      )
       .finally(() => setSyncing(false));
   }, []);
 
   useEffect(() => {
     loadAll();
-    api.get("/university/me").then((r) => setCanWrite(["owner", "admin", "internship_office"].includes(r.data?.role))).catch(() => {});
+    api
+      .get("/university/me")
+      .then((r) =>
+        setCanWrite(
+          ["owner", "admin", "internship_office"].includes(r.data?.role)
+        )
+      )
+      .catch(() => {});
+    window.addEventListener("focus", loadAll);
+    const onKey = (e) => {
+      if (
+        e.key === "/" &&
+        !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)
+      ) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("focus", loadAll);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [loadAll]);
 
-  const mutate = (key) => (id, patch) => setData((d) => ({ ...d, [key]: d[key].map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
-  const changeTab = (id, f = "all") => { setSp({ tab: id }); setFilter(f); setType(""); setQ(""); };
+  useEffect(() => localStorage.setItem("uni_collab_view", view), [view]);
 
-  /* --- Données filtrées (recherche + type), puis statut --- */
+  const mutate = (key) => (id, patch) =>
+    setData((d) => ({
+      ...d,
+      [key]: d[key].map((x) => (x.id === id ? { ...x, ...patch } : x)),
+    }));
+
+  const changeTab = (id, f = "all") => {
+    setSp({ tab: id });
+    setFilter(f);
+    setType("");
+    setQ("");
+  };
+
   const all = data?.[cur.key] || [];
   const ty = meta.types?.some(([v]) => v === type) ? type : "";
   const fl = meta.cols.some((c) => c.id === filter) ? filter : "all";
   const term = q.trim().toLowerCase();
-  const base = all.filter((i) => (!term || meta.text(i).toLowerCase().includes(term)) && (!ty || meta.type(i) === ty));
-  const counts = Object.fromEntries(meta.cols.map((c) => [c.id, base.filter((i) => meta.status(i) === c.id).length]));
-  const total = fl === "all" ? base.length : counts[fl];
+  const base = all.filter(
+    (i) =>
+      (!term || meta.text(i).toLowerCase().includes(term)) &&
+      (!ty || meta.type(i) === ty)
+  );
 
-  /* --- À traiter en priorité --- */
-  const urgent = data ? [
-    ...data.conv.filter((c) => c.status === "signed" && c.company_id && !c.started_at)
-      .map((c) => ({ k: `c${c.id}`, tag: "Prête à démarrer", text: c.title, go: () => nav(`/conventions/${c.id}`) })),
-    ...data.part.filter((p) => p.status === "pending" && p.initiated_by === "company")
-      .map((p) => ({ k: `p${p.id}`, tag: "Invitation reçue", text: p.company?.name, go: () => changeTab("partners", "pending") })),
-  ] : [];
+  const stages = [
+    { id: "all", label: "Toutes", dot: "bg-[#16B8B1]", count: base.length },
+    ...meta.cols.map((c) => ({
+      ...c,
+      count: base.filter((i) => meta.status(i) === c.id).length,
+    })),
+  ];
 
-  const open = () => setModal({ k: tabId === "partners" ? "invite" : tabId === "conventions" ? "conv" : "diffuse", initial: {} });
+  const urgent = data
+    ? [
+        ...data.conv
+          .filter((c) => c.status === "signed" && c.company_id && !c.started_at)
+          .map((c) => ({
+            k: `c${c.id}`,
+            tag: "Convention prête à démarrer",
+            text: c.student?.full_name || c.title,
+            go: () => nav(`/conventions/${c.id}`),
+          })),
+        ...data.part
+          .filter((p) => p.status === "pending" && p.initiated_by === "company")
+          .map((p) => ({
+            k: `p${p.id}`,
+            tag: "Invitation reçue",
+            text: p.company?.name,
+            go: () => changeTab("partners", "pending"),
+          })),
+      ]
+    : [];
+
+  const pendingInvites = data
+    ? data.part.filter(
+        (p) => p.status === "pending" && p.initiated_by === "company"
+      ).length
+    : 0;
+
+  const kpiValues = {
+    part: data?.part.filter((p) => p.status === "active").length ?? 0,
+    conv: data?.conv.filter((c) => c.status === "signed").length ?? 0,
+    opp: data?.opp.length ?? 0,
+    pending: pendingInvites,
+  };
+
+  const kpiHints = {
+    part: `${data?.part.length ?? 0} au total`,
+    conv: `${data?.conv.filter((c) => c.status === "draft").length ?? 0} brouillon(s)`,
+    opp: "Visibles par vos étudiants",
+    pending: pendingInvites ? "Réponse attendue" : "Tout est à jour",
+  };
+
+  const create = () => setModal({ k: cur.modal, initial: {} });
   const close = () => setModal(null);
-  const saved = (msg) => { close(); loadAll(); if (msg) setDone(msg); };
-
+  const saved = (msg) => {
+    close();
+    loadAll();
+    setDone(msg);
+  };
+  const notify = (msg) => setNotice(msg);
   const common = { items: base, filter: fl, view, canWrite, reload: loadAll, notify, ask };
 
   return (
-    <div className="mx-auto w-full space-y-5 font-['Plus_Jakarta_Sans',sans-serif]">
-      {/* Bandeau prioritaire */}
-      {urgent.length > 0 && (
-        <section className="rounded-[22px] border border-amber-200/70 border-l-4 border-l-amber-400 bg-gradient-to-r from-amber-50 to-white p-5 dark:border-amber-400/20 dark:border-l-amber-400 dark:from-amber-400/10 dark:to-transparent">
-          <h2 className="flex items-center gap-2 text-[14px] font-bold text-[#0B3445] dark:text-white">
-            <Zap size={16} className="text-amber-500" />À traiter en priorité
-            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-[#0B3445]">{urgent.length}</span>
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            {urgent.slice(0, 6).map((u) => (
-              <button key={u.k} type="button" onClick={u.go} className="flex max-w-xs items-center gap-2.5 rounded-2xl border-0 bg-white/80 ring-1 ring-[#0B3445]/10 px-3 py-2 text-left transition hover:shadow-md dark:border-white/10 dark:bg-white/[0.06]">
-                <Tag tone="blue">{u.tag}</Tag>
-                <span className="truncate text-[13px] font-semibold text-[#0B3445] dark:text-white">{u.text}</span>
-                <ArrowRight size={14} className="shrink-0 text-slate-300" />
-              </button>
-            ))}
+    <div className="w-full space-y-5 font-['Plus_Jakarta_Sans',sans-serif] text-[#0B2235] antialiased dark:text-white">
+      {/* Masquer la scrollbar des onglets */}
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
+
+      {/* ===== Résumé : une seule barre, quatre repères ===== */}
+      <div className={cx(GLASS, "grid grid-cols-2 divide-[#DCEAF2] overflow-hidden max-lg:divide-y lg:grid-cols-4 lg:divide-x dark:divide-white/10")}>
+        {KPI.map(({ key, label, icon: Icon, tint }) => (
+          <div key={key} className="flex items-center gap-3.5 px-5 py-4">
+            <span className={cx("relative grid h-10 w-10 shrink-0 place-items-center rounded-full", tint)}>
+              <Icon size={18} strokeWidth={2} />
+              {key === "pending" && pendingInvites > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#0E2A3D]" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="flex items-baseline gap-2">
+                <span className="text-[22px] font-extrabold leading-none" tabular-nums>{kpiValues[key]}</span>
+                <span className="truncate text-[13px] font-semibold">{label}</span>
+              </p>
+              <p className="mt-1 truncate text-[12px] text-slate-400">{kpiHints[key]}</p>
+            </div>
           </div>
-        </section>
-      )}
+        ))}
+      </div>
 
-      {/* Barre d'outils */}
-      <div className="flex flex-wrap items-center gap-3 rounded-[24px] border border-[#0B3445]/10/80 bg-white/75 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-        <Segmented value={tabId} onChange={(id) => changeTab(id)}
-          options={TABS.map((t) => ({ id: t.id, label: t.label, count: (data?.[t.key] || []).length }))} />
+      {/* ===== Carte principale ===== */}
+      <section className={cx(GLASS, "overflow-hidden")}>
+        <div className="flex flex-wrap items-center gap-3 px-5 pt-3">
+          <nav className="no-scrollbar flex gap-7 overflow-x-auto">
+            {TABS.map((t) => {
+              const active = t.id === cur.id;
+              const n = data?.[t.key].length ?? 0;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => changeTab(t.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    "relative flex items-center gap-2 whitespace-nowrap pb-3 pt-2 text-[14px] font-extrabold transition",
+                    active ? "text-[#0F7F7A] dark:text-[#65E2CB]" : "text-slate-400 hover:text-[#0F9691]"
+                  )}
+                >
+                  {t.label}
+                  <span className={cx("grid h-5 min-w-[22px] tabular-nums place-items-center rounded-full px-1.5 text-[12px] font-semibold", active ? "bg-[#16B8B1] text-white" : "bg-[#D9F5F3] text-[#0F9691] dark:bg-white/10 dark:text-slate-300")}>
+                    {n}
+                  </span>
+                  {active && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#16B8B1]" />}
+                </button>
+              );
+            })}
+          </nav>
 
-        <div className="relative min-w-[200px] flex-1">
-          <Search size={15} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={meta.searchHint}
-            className="w-full rounded-2xl border border-[#0B3445]/10 bg-white/75 py-3 pl-10 pr-4 text-[13px] outline-none transition focus:border-[#16B8B1] focus:ring-4 focus:ring-[#16B8B1]/15 dark:border-white/10 dark:bg-white/5 dark:text-white" />
+          {canWrite && (
+            <button
+              type="button"
+              onClick={create}
+              className="ml-auto mb-2 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#1CC7C0] to-[#0F9691] px-4 py-2 text-[13px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(15,150,145,0.9)] transition hover:brightness-105 active:scale-[0.98]"
+            >
+              <Plus size={15} strokeWidth={2.4} />
+              {meta.action}
+            </button>
+          )}
         </div>
 
-        {meta.types && (
-          <div className="relative">
-            <select value={ty} onChange={(e) => setType(e.target.value)}
-              className="appearance-none rounded-2xl border border-[#0B3445]/10 bg-white/75 py-3 pl-4 pr-10 text-[13px] font-medium text-slate-600 outline-none focus:border-[#16B8B1] dark:border-white/10 dark:bg-[#0E1738] dark:text-slate-200">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#DCEAF2] px-5 py-3 dark:border-white/10">
+          <label className={cx(TOOL, "flex min-w-[220px] flex-1 items-center gap-2 px-3 py-2 focus-within:ring-2 focus-within:ring-[#16B8B1] sm:max-w-xs")}>
+            <Search size={15} className="text-slate-400" />
+            <input
+              ref={searchRef}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={meta.searchHint}
+              className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400"
+            />
+            <kbd className="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">/</kbd>
+          </label>
+
+          {meta.types && (
+            <select value={ty} onChange={(e) => setType(e.target.value)} className={cx(TOOL, "px-3 py-2 text-[13px] outline-none dark:bg-[#0B2234]")}>
               <option value="">Tous les types</option>
-              {meta.types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {meta.types.map(([v, l]) => (
+                <option key={v} value={v}>{l}</option>
+              ))}
             </select>
-            <ChevronDown size={15} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            <div className={cx(TOOL, "flex p-1")}>
+              {[
+                ["pipeline", LayoutGrid, "Pipeline"],
+                ["list", List, "Liste"],
+              ].map(([id, Icon, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={view === id}
+                  onClick={() => setView(id)}
+                  className={cx("rounded-lg p-1.5 transition", view === id ? "bg-[#16B8B1] text-white shadow" : "text-slate-400 hover:text-[#0F9691]")}
+                >
+                  <Icon size={15} strokeWidth={2.2} />
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={loadAll}
+              aria-label="Actualiser"
+              title="Actualiser"
+              className={cx(TOOL, "grid h-9 w-9 place-items-center text-slate-500 transition hover:text-[#0F9691]")}
+            >
+              <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />
+            </button>
           </div>
-        )}
+        </div>
 
-        <Segmented value={view} onChange={setView} options={[{ id: "pipeline", label: "Pipeline", icon: LayoutGrid }, { id: "list", label: "Liste", icon: List }]} />
+        {/* Filtres par statut : pastilles */}
+        <div className="no-scrollbar flex gap-2 overflow-x-auto border-t border-[#DCEAF2] bg-[#F1F8FC]/60 px-5 py-3 dark:border-white/10 dark:bg-white/[0.02]">
+          {stages.map((s) => {
+            const on = fl === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setFilter(s.id)}
+                aria-pressed={on}
+                className={cx(
+                  "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-bold ring-1 transition",
+                  on
+                    ? "bg-[#D9F5F3] text-[#0F7F7A] ring-[#16B8B1]/40 dark:bg-[#16B8B1]/20 dark:text-[#5EE0DA]"
+                    : "bg-white text-slate-500 ring-[#DCEAF2] hover:text-[#0F9691] dark:bg-white/5 dark:text-slate-300 dark:ring-white/10"
+                )}
+              >
+                <i className={cx("h-2 w-2 rounded-full", s.dot)} />
+                {s.label}
+                <span className={cx("rounded-full px-1.5 text-[12px]", on ? "bg-white/70 dark:bg-white/10" : "bg-[#F1F8FC] text-slate-400 dark:bg-white/10")}>{s.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-        {canWrite && <Btn onClick={open} className="rounded-2xl px-5 py-3"><Plus size={16} />{meta.action}</Btn>}
-      </div>
+      {/* ===== Alertes urgentes ===== */}
+      {urgent.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-amber-300/70 bg-gradient-to-r from-amber-50 to-amber-50/60 p-2.5 shadow-sm dark:border-amber-400/30 dark:from-amber-400/10 dark:to-amber-400/5">
+          <span className="flex shrink-0 items-center gap-1.5 px-2 text-[13px] font-bold text-amber-800 dark:text-amber-300">
+            <AlertTriangle size={15} />
+            À traiter ({urgent.length})
+          </span>
+          {urgent.map((u) => (
+            <button
+              key={u.k}
+              type="button"
+              onClick={u.go}
+              className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[12.5px] font-semibold shadow-sm ring-1 ring-amber-200/70 transition hover:bg-amber-100 dark:bg-white/10 dark:ring-amber-400/20"
+            >
+              <span className="text-slate-500 dark:text-slate-400">{u.tag}</span>
+              <span className="max-w-[200px] truncate font-bold text-[#0B2235] dark:text-white">
+                {u.text}
+              </span>
+              <ChevronRight size={14} className="text-amber-600" />
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Pastilles de statut + répartition */}
-      <FilterPills value={fl} onChange={setFilter}
-        options={[{ id: "all", label: "Toutes", count: base.length }, ...meta.cols.map((c) => ({ id: c.id, label: c.label, count: counts[c.id], dot: c.dot }))]} />
-      <DistBar segments={meta.cols.map((c) => ({ id: c.id, dot: c.dot, count: counts[c.id] }))} />
-
-      <div className="flex items-center justify-between gap-3 text-[13px]">
-        <p className="flex items-center gap-2 text-slate-400"><Inbox size={14} /><b className="text-[#0B3445] dark:text-white">{total} résultat{total > 1 ? "s" : ""}</b>{meta.desc}</p>
-        {syncing && <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-400"><Loader2 size={13} className="animate-spin text-[#16B8B1]" />Actualisation…</span>}
-      </div>
-
-      {/* Contenu */}
+      {/* ===== Contenu de l'onglet actif ===== */}
       {data === null ? (
-        <p className="py-16 text-center text-sm text-slate-400">Chargement…</p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-56 animate-pulse rounded-3xl bg-white/70 dark:bg-white/5"
+            />
+          ))}
+        </div>
       ) : (
         <>
-          {tabId === "partners" && <UniversityPartners {...common} onDone={setDone} />}
-          {tabId === "conventions" && <UniversityConventions {...common} mutate={mutate("conv")} onEdit={(c) => setModal({ k: "conv", initial: c })} />}
-          {tabId === "offers" && <UniversityOpportunities {...common} mutate={mutate("opp")} />}
+          {cur.id === "partners" && (
+            <UniversityPartners {...common} onDone={setDone} onCreate={create} />
+          )}
+          {cur.id === "conventions" && (
+            <UniversityConventions
+              {...common}
+              mutate={mutate("conv")}
+              onEdit={(c) => setModal({ k: "conv", initial: c })}
+            />
+          )}
+          {cur.id === "offers" && (
+            <UniversityOpportunities {...common} mutate={mutate("opp")} />
+          )}
         </>
       )}
 
-      {/* Modales */}
-      {modal?.k === "invite" && <InviteModal onClose={close} onDone={() => saved("Invitation envoyée")} />}
-      {modal?.k === "conv" && <ConventionFormModal initial={modal.initial} notify={notify} onClose={close} onSaved={() => saved()} />}
-      {modal?.k === "diffuse" && <DiffuseModal notify={notify} onClose={close} onDone={() => saved("Offre diffusée")} />}
-      <SuccessModal open={!!done} title={done}
-        text={done === "Offre diffusée" ? "Vos étudiants concernés ont été notifiés." : done === "Invitation envoyée" ? "L'entreprise en sera notifiée." : "C'est fait."}
-        onClose={() => setDone(null)} />
-      {confirmNode}{toast}
+      {/* ===== Modales ===== */}
+      {modal?.k === "invite" && (
+        <InviteModal onClose={close} onDone={() => saved("Invitation envoyée")} />
+      )}
+      {modal?.k === "conv" && (
+        <ConventionFormModal
+          initial={modal.initial}
+          notify={notify}
+          onClose={close}
+          onSaved={() => saved("Convention enregistrée")}
+        />
+      )}
+      {modal?.k === "diffuse" && (
+        <DiffuseModal
+          notify={notify}
+          onClose={close}
+          onDone={() => saved("Offre diffusée")}
+        />
+      )}
+      {notice && (
+        <Modal
+          open
+          onClose={() => setNotice(null)}
+          title="Information"
+          footer={<Btn onClick={() => setNotice(null)}>Compris</Btn>}
+        >
+          <p className="text-[13px] font-bold">{notice}</p>
+        </Modal>
+      )}
+      <SuccessModal
+        open={!!done}
+        title={done}
+        onClose={() => setDone(null)}
+        text={
+          done === "Offre diffusée"
+            ? "Vos étudiants concernés ont été notifiés."
+            : done === "Invitation envoyée"
+            ? "L'entreprise en sera notifiée."
+            : "C'est fait."
+        }
+      />
+      {confirmNode}
     </div>
   );
 }

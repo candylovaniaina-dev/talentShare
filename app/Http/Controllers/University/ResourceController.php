@@ -15,6 +15,8 @@ use App\Models\UniversityStudent;
 use App\Services\StudentSnapshot;
 use App\Services\UniversityNotifier;
 use Illuminate\Http\Request;
+use App\Models\UniversityInterestStudent as Selection;
+use App\Services\PlacementService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
@@ -76,6 +78,7 @@ class ResourceController extends BaseUniversityController
             'deadline'            => ['nullable', 'date'],
             'target_company_id'   => ['nullable', 'exists:companies,id'],
             'resource_request_id' => ['nullable', 'integer'],
+            'as_draft'            => ['sometimes', 'boolean'],
             'student_ids'         => ['required', 'array', 'min:1', 'max:100'],
             'student_ids.*'       => ['integer', Rule::exists('university_students', 'id')
                 ->where('university_id', $uni->id)->where('verification_status', 'verified')],
@@ -102,10 +105,14 @@ class ResourceController extends BaseUniversityController
             'deadline'            => $data['deadline'] ?? null,
             'target_company_id'   => $data['target_company_id'] ?? null,
             'resource_request_id' => $data['resource_request_id'] ?? null,
-            'status'              => 'published',
+            'status'              => ($data['as_draft'] ?? false) ? 'draft' : 'published',
             'created_by'          => $r->user()->id,
         ]);
         $offer->students()->sync($data['student_ids']);
+
+        if ($offer->status === 'draft') {
+            return response()->json(['offer_id' => $offer->id, 'notified_companies' => 0], 201);
+        }
 
         $count = count($data['student_ids']);
         $companyIds = $offer->target_company_id
@@ -136,6 +143,8 @@ class ResourceController extends BaseUniversityController
             'duration_months' => ['nullable', 'integer', 'between:1,60'],
             'deadline'        => ['nullable', 'date'],
         ]);
+        // Compatibilité : l'ancien changement de statut reste limité à publié / clôturé.
+        abort_if(isset($data['status']) && ! in_array($offer->status, ['published', 'closed', 'filled'], true), 422, 'Utilisez les actions de cycle de vie.');
         $offer->update($data);
         return ['ok' => true];
     }
@@ -205,7 +214,11 @@ class ResourceController extends BaseUniversityController
     }
 
     /**
-     * Acceptation / refus d'une demande (processus automatique à l'acceptation).
+     * Traitement d'une demande par l'université.
+     *
+     * ⚠️ L'acceptation globale n'est plus possible : le nouveau workflow est
+     * « l'entreprise retient l'étudiant → l'étudiant confirme → la convention est créée ».
+     * Seul le refus reste disponible ici.
      */
     public function respond(Request $r, int $id)
     {
@@ -213,93 +226,34 @@ class ResourceController extends BaseUniversityController
         $uni = $this->uni($r);
         $data = $r->validate(['action' => ['required', Rule::in(['accept', 'decline'])]]);
 
+        // ⛔ Acceptation globale désormais interdite (workflow par étudiant).
+        abort_if(
+            $data['action'] === 'accept',
+            422,
+            "L'acceptation est désormais automatique : l'entreprise retient l'étudiant, l'étudiant confirme, la convention est créée."
+        );
+
         $interest = UniversityResourceInterest::with(['offer.students', 'company'])
-            ->whereHas('offer', fn ($q) => $q->where('university_id', $uni->id))->findOrFail($id);
+            ->whereHas('offer', fn ($q) => $q->where('university_id', $uni->id))
+            ->findOrFail($id);
+
         abort_unless($interest->status === 'pending', 422, 'Cette demande a déjà été traitée.');
 
+        // Refus uniquement
         $company = $interest->company;
-        $companyName = $company?->getAttribute('name') ?? 'l\'entreprise';
         $companyUserId = $this->companyOwnerId($company);
 
-        if ($data['action'] === 'decline') {
-            $interest->update(['status' => 'declined', 'responded_at' => now()]);
-            UniversityNotifier::send($companyUserId, 'university_resource_declined', 'Demande non retenue',
-                "{$uni->name} n'a pas pu donner suite à votre demande pour « {$interest->offer->title} ».", ['offer_id' => $interest->offer_id]);
-            return ['ok' => true, 'status' => 'declined'];
-        }
+        $interest->update(['status' => 'declined', 'responded_at' => now()]);
 
-        $summary = DB::transaction(function () use ($interest, $uni, $companyName, $r) {
-            $offer = $interest->offer;
-            $start = $interest->start_date ?: $offer->available_from;
+        UniversityNotifier::send(
+            $companyUserId,
+            'university_resource_declined',
+            'Demande non retenue',
+            "{$uni->name} n'a pas pu donner suite à votre demande pour « {$interest->offer->title} ».",
+            ['offer_id' => $interest->offer_id]
+        );
 
-            $interest->update(['status' => 'accepted', 'responded_at' => now()]);
-
-            $partnership = UniversityPartnership::firstOrNew(['university_id' => $uni->id, 'company_id' => $interest->company_id]);
-            $newPartner = $partnership->status !== 'active';
-            if ($newPartner) {
-                $partnership->fill(['status' => 'active', 'initiated_by' => $partnership->initiated_by ?: 'company', 'started_at' => now(), 'ended_at' => null])->save();
-            }
-
-            $placement = $offer->type === 'premier_emploi' ? 'employed' : 'internship';
-            $conventionType = ['stage' => 'internship', 'alternance' => 'alternance'][$offer->type] ?? 'other';
-            $conventionIds = [];
-            $students = $offer->students()->where('verification_status', 'verified')->get();
-
-            foreach ($students as $s) {
-                $s->update([
-                    'placement_status'       => $placement,
-                    'placement_company_id'   => $interest->company_id,
-                    'placement_company_name' => $companyName,
-                    'placement_title'        => $offer->title,
-                    'placement_start'        => $start,
-                ]);
-
-                $existing = UniversityConvention::where('university_id', $uni->id)->where('student_id', $s->id)
-                    ->where('company_id', $interest->company_id)->where('title', $offer->title)->first();
-
-                if ($existing) {
-                    $conventionIds[] = $existing->id;
-                } else {
-                    $conv = UniversityConvention::create([
-                        'university_id' => $uni->id,
-                        'student_id'    => $s->id,
-                        'company_id'    => $interest->company_id,
-                        'title'         => $offer->title,
-                        'type'          => $conventionType,
-                        'status'        => 'draft',
-                        'start_date'    => $start,
-                        'end_date'      => ($start && $offer->duration_months) ? \Carbon\Carbon::parse($start)->addMonths($offer->duration_months)->format('Y-m-d') : null,
-                        'notes'         => 'Générée automatiquement depuis la ressource « ' . $offer->title . ' ».',
-                        'created_by'    => $r->user()->id,
-                    ]);
-                    $conventionIds[] = $conv->id;
-                }
-
-                UniversityNotifier::send($s->user_id, 'university_student_placed', 'Une entreprise vous accueille',
-                    "{$companyName} a retenu votre profil pour « {$offer->title} ».", ['offer_id' => $offer->id]);
-            }
-
-            $offer->update(['status' => 'filled']);
-            $others = UniversityResourceInterest::with('company')->where('offer_id', $offer->id)
-                ->where('id', '!=', $interest->id)->where('status', 'pending')->get();
-            foreach ($others as $o) {
-                $o->update(['status' => 'declined', 'responded_at' => now()]);
-                UniversityNotifier::send($this->companyOwnerId($o->company), 'university_resource_declined', 'Ressource déjà attribuée',
-                    "« {$offer->title} » a été attribuée à une autre entreprise.", ['offer_id' => $offer->id]);
-            }
-
-            return [
-                'students' => $students->count(), 'conventions' => count($conventionIds),
-                'convention_ids' => $conventionIds,
-                'partnership_created' => $newPartner, 'declined_others' => $others->count(),
-            ];
-        });
-
-        UniversityNotifier::send($companyUserId, 'university_resource_accepted', 'Demande acceptée',
-            "{$uni->name} a accepté votre demande pour « {$interest->offer->title} » : {$summary['students']} étudiant(s) vous sont attribués.",
-            ['offer_id' => $interest->offer_id, 'convention_id' => $summary['convention_ids'][0] ?? null]);
-
-        return ['ok' => true, 'status' => 'accepted', 'summary' => $summary];
+        return ['ok' => true, 'status' => 'declined'];
     }
 
     public function needs(Request $r)
@@ -371,11 +325,14 @@ class ResourceController extends BaseUniversityController
         $conventions = UniversityConvention::where('company_id', $c->id)->whereIn('title', $offers->pluck('title'))
             ->orderBy('id')->pluck('id', 'title');
 
-        return ['offers' => $offers->map(function ($o) use ($mine, $conventions) {
+        $mineIds = UniversityResourceInterest::where('company_id', $c->id)->whereIn('offer_id', $offers->pluck('id'))->pluck('id', 'offer_id');
+
+        return ['offers' => $offers->map(function ($o) use ($mine, $mineIds, $conventions) {
             $card = $this->offerCard($o, false);
             $card['university'] = ($o->university ? $o->university->only(['id', 'name', 'city']) : null)
                 + ['logo_url' => $this->publicUrl($o->university?->getAttribute('logo_path'))];
             $card['my_interest'] = $mine[$o->id] ?? null;
+            $card['my_interest_id'] = $mineIds[$o->id] ?? null;
             $card['my_convention_id'] = ($mine[$o->id] ?? null) === 'accepted' ? ($conventions[$o->title] ?? null) : null;
             return $card;
         })];
@@ -405,13 +362,50 @@ class ResourceController extends BaseUniversityController
         return response()->json(['interest_id' => $interest->id], 201);
     }
 
-    public function companyWithdraw(Request $r, int $id)
-    {
-        $c = $this->myCompany($r);
-        $i = UniversityResourceInterest::where('company_id', $c->id)->where('offer_id', $id)->where('status', 'pending')->firstOrFail();
+   public function companyWithdraw(Request $r, int $id)
+{
+    $c = $this->myCompany($r);
+    $i = UniversityResourceInterest::with(['offer.university', 'company'])
+        ->where('company_id', $c->id)->where('offer_id', $id)->where('status', 'pending')->firstOrFail();
+
+    $sels = Selection::where('interest_id', $i->id)->get();
+
+    abort_if(
+        $sels->whereIn('status', ['retained', 'confirmed'])->isNotEmpty(),
+        422,
+        "Impossible de retirer la demande : un étudiant est déjà retenu. Contactez l'établissement."
+    );
+
+    $interviewing = $sels->where('status', 'interview_requested');
+
+    DB::transaction(function () use ($i, $sels, $r) {
+        DB::table('university_interview_slots')
+            ->whereIn('selection_id', $sels->pluck('id'))
+            ->whereIn('status', ['proposed', 'booked'])
+            ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+        foreach ($sels as $s) {
+            PlacementService::log($i->id, $s->student_id, $r->user()->id, 'status', $s->status,
+                'Demande retirée par l\'entreprise', null, 'withdrawn');
+        }
+
+        Selection::where('interest_id', $i->id)->delete();
         $i->update(['status' => 'withdrawn', 'responded_at' => now()]);
-        return ['ok' => true];
+    });
+
+    $meta = ['interest_id' => $i->id, 'offer_id' => $i->offer_id];
+    $co = $i->company?->name ?? 'Une entreprise';
+
+    PlacementService::notifyUniversity($i->offer, 'university_resource_withdrawn', 'Demande retirée',
+        "{$co} a retiré sa demande pour « {$i->offer->title} ».", $meta);
+
+    foreach ($interviewing as $s) {
+        PlacementService::notifyStudent($s->student_id, 'university_selection_updated', 'Entretien annulé',
+            "{$co} a retiré sa demande pour « {$i->offer->title} ». Vos créneaux sont annulés.", $meta);
     }
+
+    return ['ok' => true];
+}
 
     /* ------------------------------------------------------------------ */
 

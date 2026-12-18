@@ -101,7 +101,7 @@ export default function ReviewModal({ mission, isTalent, onClose, onSuccess }) {
   const [scores, setScores] = useState(INITIAL_SCORES);
   const [showMissing, setShowMissing] = useState(false);
 
-  const criteria = isTalent ? CRITERIA_TALENT : CRITERIA_COMPANY;
+ const criteria = isTalent ? CRITERIA_COMPANY : CRITERIA_TALENT;
   const ratedCount = criteria.filter((c) => scores[c.key] > 0).length;
 
   useEffect(() => {

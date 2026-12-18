@@ -3,6 +3,7 @@ import api from "../../services/api";
 import { errMsg, useDebounced, useToast, LABELS, verifTone } from "../../pages/university/ui";
 import { Avatar, Badge, Btn, Card, Field, Input, Modal, Select } from "./uniKit";
 import { cx, useJakartaFont, JAKARTA, INK, SUB, MUTED } from "./uniShared";
+import StudentUniversitySelections from "./StudentUniversitySelections";
 
 /** Carte étudiant : demander le rattachement à son université et suivre le statut.
  *  À placer dans Profile.jsx ou le Dashboard étudiant.
@@ -65,115 +66,119 @@ export default function StudentUniversityLink() {
     cx("rounded-full px-3 py-1 text-[11px] font-bold", on ? "bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#5EE0DA]" : "bg-[#0B3445]/5 text-[#0B3445]/50 dark:bg-white/10 dark:text-slate-400");
 
   return (
-    <Card className={cx("p-5", JAKARTA)}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className={cx("text-[15px] font-extrabold tracking-tight", INK)}>Mon établissement</h3>
-          <p className={cx("mt-0.5 text-[12px] font-medium leading-5", SUB)}>Faites certifier votre statut d'étudiant pour rassurer les recruteurs.</p>
-        </div>
-        <Btn size="sm" onClick={() => setOpen(true)}>{links.length ? "Ajouter" : "Me rattacher"}</Btn>
-      </div>
-
-      {links.length > 0 && (
-        <ul className="mt-4 space-y-2">
-          {links.map((l) => (
-            <li
-              key={l.id}
-              className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/60 px-3.5 py-3 ring-1 ring-white/90 transition hover:bg-white/90 hover:ring-[#16B8B1]/40 dark:bg-white/[0.04] dark:ring-white/10"
-            >
-              <Avatar name={l.university?.name} src={l.university?.logo_path} />
-              <div className="min-w-0 flex-1">
-                <p className={cx("truncate text-[13px] font-extrabold", INK)}>{l.university?.name}</p>
-                <p className={cx("truncate text-[11.5px] font-medium", MUTED)}>{[l.program?.name, l.level].filter(Boolean).join(" · ") || "Filière non précisée"}</p>
-              </div>
-              <Badge tone={verifTone[l.verification_status]}>{LABELS.verification[l.verification_status]}</Badge>
-              {l.verification_status === "pending" && <Btn size="sm" variant="ghost" onClick={() => cancel(l.id)}>Annuler</Btn>}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Modal open={open} onClose={() => setOpen(false)} wide title="Me rattacher à mon établissement" subtitle="Le service des stages vérifiera votre demande."
-        footer={<><Btn variant="ghost" onClick={() => setOpen(false)}>Annuler</Btn><Btn onClick={send} loading={busy} disabled={!uni}>Envoyer la demande</Btn></>}>
-        <div>
-          {/* Indicateur d'étape */}
-          <div className="mb-4 flex items-center gap-2">
-            <span className={step(!uni)}>1 · Établissement</span>
-            <span className="h-px w-5 bg-[#16B8B1]/30" />
-            <span className={step(!!uni)}>2 · Votre parcours</span>
+    <>
+      <Card className={cx("p-5", JAKARTA)}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className={cx("text-[15px] font-extrabold tracking-tight", INK)}>Mon établissement</h3>
+            <p className={cx("mt-0.5 text-[12px] font-medium leading-5", SUB)}>Faites certifier votre statut d'étudiant pour rassurer les recruteurs.</p>
           </div>
+          <Btn size="sm" onClick={() => setOpen(true)}>{links.length ? "Ajouter" : "Me rattacher"}</Btn>
+        </div>
 
-          {!uni ? (
-            <>
-              <Input autoFocus placeholder="Rechercher votre établissement" value={q} onChange={(e) => setQ(e.target.value)} />
-              <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1">
-                {unis.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => setUni(u)}
-                    className="flex items-center gap-3 rounded-2xl bg-white/60 px-3 py-2.5 text-left ring-1 ring-white/90 transition hover:bg-white hover:ring-[#16B8B1]/50 dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10"
-                  >
-                    <Avatar name={u.name} src={u.logo_path} />
-                    <span className="min-w-0 flex-1">
-                      <span className={cx("block truncate text-[13px] font-extrabold", INK)}>{u.name}</span>
-                      <span className={cx("block text-[11.5px] font-medium", MUTED)}>{u.city}</span>
-                    </span>
-                  </button>
-                ))}
-                {unis.length === 0 && <p className={cx("py-6 text-center text-[12.5px] font-medium", MUTED)}>Aucun établissement trouvé.</p>}
-              </div>
-            </>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#16B8B1]/10 px-3.5 py-3 ring-1 ring-[#16B8B1]/20 sm:col-span-2">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={uni.name} src={uni.logo_path} />
-                  <div className="min-w-0">
-                    <p className={cx("truncate text-[14px] font-extrabold", INK)}>{uni.name}</p>
-                    {uni.city && <p className={cx("text-[11.5px] font-medium", MUTED)}>{uni.city}</p>}
+        {links.length > 0 && (
+          <ul className="mt-4 space-y-2">
+            {links.map((l) => (
+              <li
+                key={l.id}
+                className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/60 px-3.5 py-3 ring-1 ring-white/90 transition hover:bg-white/90 hover:ring-[#16B8B1]/40 dark:bg-white/[0.04] dark:ring-white/10"
+              >
+                <Avatar name={l.university?.name} src={l.university?.logo_path} />
+                <div className="min-w-0 flex-1">
+                  <p className={cx("truncate text-[13px] font-extrabold", INK)}>{l.university?.name}</p>
+                  <p className={cx("truncate text-[11.5px] font-medium", MUTED)}>{[l.program?.name, l.level].filter(Boolean).join(" · ") || "Filière non précisée"}</p>
+                </div>
+                <Badge tone={verifTone[l.verification_status]}>{LABELS.verification[l.verification_status]}</Badge>
+                {l.verification_status === "pending" && <Btn size="sm" variant="ghost" onClick={() => cancel(l.id)}>Annuler</Btn>}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <Modal open={open} onClose={() => setOpen(false)} wide title="Me rattacher à mon établissement" subtitle="Le service des stages vérifiera votre demande."
+          footer={<><Btn variant="ghost" onClick={() => setOpen(false)}>Annuler</Btn><Btn onClick={send} loading={busy} disabled={!uni}>Envoyer la demande</Btn></>}>
+          <div>
+            {/* Indicateur d'étape */}
+            <div className="mb-4 flex items-center gap-2">
+              <span className={step(!uni)}>1 · Établissement</span>
+              <span className="h-px w-5 bg-[#16B8B1]/30" />
+              <span className={step(!!uni)}>2 · Votre parcours</span>
+            </div>
+
+            {!uni ? (
+              <>
+                <Input autoFocus placeholder="Rechercher votre établissement" value={q} onChange={(e) => setQ(e.target.value)} />
+                <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto pr-1">
+                  {unis.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => setUni(u)}
+                      className="flex items-center gap-3 rounded-2xl bg-white/60 px-3 py-2.5 text-left ring-1 ring-white/90 transition hover:bg-white hover:ring-[#16B8B1]/50 dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10"
+                    >
+                      <Avatar name={u.name} src={u.logo_path} />
+                      <span className="min-w-0 flex-1">
+                        <span className={cx("block truncate text-[13px] font-extrabold", INK)}>{u.name}</span>
+                        <span className={cx("block text-[11.5px] font-medium", MUTED)}>{u.city}</span>
+                      </span>
+                    </button>
+                  ))}
+                  {unis.length === 0 && <p className={cx("py-6 text-center text-[12.5px] font-medium", MUTED)}>Aucun établissement trouvé.</p>}
+                </div>
+              </>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#16B8B1]/10 px-3.5 py-3 ring-1 ring-[#16B8B1]/20 sm:col-span-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={uni.name} src={uni.logo_path} />
+                    <div className="min-w-0">
+                      <p className={cx("truncate text-[14px] font-extrabold", INK)}>{uni.name}</p>
+                      {uni.city && <p className={cx("text-[11.5px] font-medium", MUTED)}>{uni.city}</p>}
+                    </div>
+                  </div>
+                  <Btn size="sm" variant="ghost" onClick={() => { setUni(null); setDetail(null); }}>Changer</Btn>
+                </div>
+
+                <Field label="Filière">
+                  <Select value={f.program_id} onChange={(e) => setF({ ...f, program_id: e.target.value })}>
+                    <option value="">—</option>
+                    {(detail?.programs || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </Select>
+                </Field>
+
+                <Field label="Matricule">
+                  <Input value={f.student_number} onChange={(e) => setF({ ...f, student_number: e.target.value })} />
+                </Field>
+
+                <div>
+                  <Field label="Niveau">
+                    <Input value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} placeholder="L3, M1…" />
+                  </Field>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {LEVELS.map((l) => <Pill key={l} active={f.level === l} onClick={() => setF({ ...f, level: l })}>{l}</Pill>)}
                   </div>
                 </div>
-                <Btn size="sm" variant="ghost" onClick={() => { setUni(null); setDetail(null); }}>Changer</Btn>
-              </div>
 
-              <Field label="Filière">
-                <Select value={f.program_id} onChange={(e) => setF({ ...f, program_id: e.target.value })}>
-                  <option value="">—</option>
-                  {(detail?.programs || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </Select>
-              </Field>
-
-              <Field label="Matricule">
-                <Input value={f.student_number} onChange={(e) => setF({ ...f, student_number: e.target.value })} />
-              </Field>
-
-              <div>
-                <Field label="Niveau">
-                  <Input value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} placeholder="L3, M1…" />
-                </Field>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {LEVELS.map((l) => <Pill key={l} active={f.level === l} onClick={() => setF({ ...f, level: l })}>{l}</Pill>)}
+                <div>
+                  <Field label="Année universitaire">
+                    <Input value={f.academic_year} onChange={(e) => setF({ ...f, academic_year: e.target.value })} placeholder="2026-2027" />
+                  </Field>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {years.map((y) => <Pill key={y} active={f.academic_year === y} onClick={() => setF({ ...f, academic_year: y })}>{y}</Pill>)}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <Field label="Année universitaire">
-                  <Input value={f.academic_year} onChange={(e) => setF({ ...f, academic_year: e.target.value })} placeholder="2026-2027" />
-                </Field>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {years.map((y) => <Pill key={y} active={f.academic_year === y} onClick={() => setF({ ...f, academic_year: y })}>{y}</Pill>)}
-                </div>
+                <p className={cx("text-[11.5px] font-medium sm:col-span-2", MUTED)}>
+                  {filledCount === 0 ? "Ces informations aident l'établissement à vérifier votre statut plus vite." : `${filledCount} information${filledCount > 1 ? "s" : ""} renseignée${filledCount > 1 ? "s" : ""} sur 4.`}
+                </p>
               </div>
+            )}
+          </div>
+        </Modal>
+        {toast}
+      </Card>
 
-              <p className={cx("text-[11.5px] font-medium sm:col-span-2", MUTED)}>
-                {filledCount === 0 ? "Ces informations aident l'établissement à vérifier votre statut plus vite." : `${filledCount} information${filledCount > 1 ? "s" : ""} renseignée${filledCount > 1 ? "s" : ""} sur 4.`}
-              </p>
-            </div>
-          )}
-        </div>
-      </Modal>
-      {toast}
-    </Card>
+      <StudentUniversitySelections />
+    </>
   );
 }

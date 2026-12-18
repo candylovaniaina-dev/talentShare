@@ -60,8 +60,8 @@ export const STATE = {
   },
   reserved: {
     label: "Réservé",
-    dot: "bg-sky-500",
-    chip: "bg-sky-400/15 text-sky-800 ring-1 ring-sky-300/40 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20",
+    dot: "bg-violet-500",
+    chip: "bg-violet-400/15 text-violet-800 ring-1 ring-violet-300/40 dark:bg-violet-400/10 dark:text-violet-300 dark:ring-violet-400/20",
   },
 };
 
@@ -431,17 +431,10 @@ export function Avatar({ name, src, size = 44, square = false }) {
     .map((w) => w[0]?.toUpperCase())
     .join("");
 
-  // Construction de l'URL de la photo
   const getAvatarUrl = (path) => {
     if (!path) return null;
-
-    // URL déjà complète
     if (/^https?:\/\//i.test(path)) return path;
-
-    // Chemin relatif : utilisation du serveur Laravel
-    const backendUrl =
-      import.meta.env.VITE_BACKEND_URL || window.location.origin;
-
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || window.location.origin;
     return `${backendUrl.replace(/\/$/, "")}/storage/${path.replace(/^\/+/, "")}`;
   };
 
@@ -450,7 +443,8 @@ export function Avatar({ name, src, size = 44, square = false }) {
   return (
     <span
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#C9F3F5] to-[#A8EDE8] font-extrabold text-[#0B6F6B] ring-2 ring-white dark:from-[#16B8B1]/25 dark:to-[#0F9691]/25 dark:text-[#7CF0EA] dark:ring-[#0F2338] ${
+      // 👇 Modification ici : dégradé pastel (aqua vers bleu clair) et texte marine
+      className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#A8EDE8] to-[#BBDFFF] font-extrabold text-[#0B1F33] ring-2 ring-white dark:ring-[#0F2338] ${
         square ? "rounded-2xl" : "rounded-full"
       }`}
     >
@@ -467,7 +461,6 @@ export function Avatar({ name, src, size = 44, square = false }) {
     </span>
   );
 }
-
 export function StateBadge({
   state,
   availableFrom,
@@ -679,7 +672,9 @@ export function WaiterRow({ w, index }) {
 
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-violet-200/60 bg-violet-400/[0.07] p-3.5 dark:border-violet-400/15 dark:bg-violet-400/[0.05]">
-      <Avatar name={name} src={logo} size={40} square />
+      <Avatar className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[#7CF0E8] via-[#2BD0C9] to-[#16B8B1] font-extrabold text-[#06303A] ring-2 ring-white dark:ring-[#0F2338] ${
+  square ? "rounded-2xl" : "rounded-full"
+}`} src={logo} size={40} square />
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">

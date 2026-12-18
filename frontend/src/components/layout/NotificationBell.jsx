@@ -23,12 +23,12 @@ const t = (icon, tone) => ({ icon, tone });
 
 const ICONS = {
   new_message: t(MessageSquare, "sky"),
- resource_offer_published: t(Handshake, "teal"), 
+  resource_offer_published: t(Handshake, "teal"),
   offer_viewed: t(Eye, "slate"),
   offer_contacted: t(Handshake, "teal"),
   proposal_accepted: t(CheckCircle, "teal"),
   proposal_declined: t(XCircle, "slate"),
- talent_available: t(Handshake, "teal"),
+  talent_available: t(Handshake, "teal"),
   mission_pending_approval: t(Target, "lavender"),
   mission_created_pending: t(Target, "lavender"),
   mission_accepted: t(CheckCircle, "teal"),
@@ -69,7 +69,25 @@ const ICONS = {
   university_candidate_forwarded: t(UserCheck, "mint"),
   university_opportunity: t(GraduationCap, "teal"),
 
- default: t(Handshake, "teal"),
+  // ✅ NOUVELLES ICÔNES — WORKFLOW UNIVERSITÉ / SÉLECTIONS / ENTRETIENS / CONVENTIONS
+  university_resource_interest: t(Handshake, "teal"),
+  university_selection_response: t(UserCheck, "lavender"),
+  university_selection_updated: t(UserCheck, "lavender"),
+  university_student_retained: t(CheckCircle, "teal"),
+  university_student_placed: t(CheckCircle, "teal"),
+  university_student_response: t(UserCheck, "mint"),
+  university_interview_slots: t(Video, "sky"),
+  university_interview_booked: t(Video, "teal"),
+  university_convention_to_sign: t(FileText, "lavender"),
+  university_convention_signature: t(FileText, "sky"),
+  university_convention_signed: t(CheckCircle, "teal"),
+  university_collaboration_started: t(Handshake, "teal"),
+  university_resource_published: t(GraduationCap, "teal"),
+  university_resource_status: t(GraduationCap, "slate"),
+  university_resource_declined: t(XCircle, "slate"),
+  university_resource_accepted: t(CheckCircle, "teal"),
+
+  default: t(Handshake, "teal"),
 };
 
 const API_BASE = "http://localhost:8001";
@@ -166,7 +184,7 @@ function resolveImage(actor) {
     actor.logo_path ||
     actor.professional_profile?.avatar_path ||
     actor.professionalProfile?.avatar_path ||
-    actor.company?.logo_path || // Au cas où c'est une entreprise
+    actor.company?.logo_path ||
     actor.company?.logo_url;
 
   if (!path) return null;
@@ -182,7 +200,6 @@ function NotifAvatar({ actor, config }) {
     ? actor.name.trim().split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()
     : null;
 
-  // Pas d'acteur : on affiche l'icône du type
   if (!actor) {
     return (
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-[0_8px_16px_-8px_rgba(11,52,69,.45)] ${TONES[config.tone]}`}>
@@ -205,7 +222,6 @@ function NotifAvatar({ actor, config }) {
           {initials || <Icon size={16} />}
         </span>
       )}
-      {/* Petit badge de type d'action */}
       <span className={`absolute -bottom-1 -right-1 flex h-[20px] w-[20px] items-center justify-center rounded-full ring-2 ring-white ${TONES[config.tone]}`}>
         <Icon size={10} strokeWidth={2.6} />
       </span>
@@ -343,6 +359,26 @@ export default function NotificationBell() {
       }
     }
 
+    // ✅ Redirection dédiée à tout le workflow université
+    if (type.startsWith("university_")) {
+      if (d.convention_id) {
+        navigate(`/conventions/${d.convention_id}`);
+        return true;
+      }
+      if (role === "student") {
+        navigate("/my-selections");
+        return true;
+      }
+      if (role === "university" && d.interest_id) {
+        navigate(`/university/resources/requests/${d.interest_id}`);
+        return true;
+      }
+      if (isCompany && d.offer_id) {
+        navigate(`/resource-offers/browse?tab=universities&uoffer=${d.offer_id}`);
+        return true;
+      }
+    }
+
     if (notification.action_url) {
       navigate(notification.action_url);
       return true;
@@ -375,7 +411,8 @@ export default function NotificationBell() {
       (type.startsWith("proposal_") && Boolean(n.subject_id)) ||
       (type.startsWith("mission_") && Boolean(n.subject_id)) ||
       type === "new_message" ||
-      type.startsWith("talent_")
+      type.startsWith("talent_") ||
+      type.startsWith("university_") // ✅ toutes les notifs université sont cliquables
     );
   };
 
@@ -539,7 +576,6 @@ export default function NotificationBell() {
                       const unread = !n.read_at;
                       const clickable = isClickable(n);
 
-                      // On affiche toujours l'acteur s'il y en a un dans la notification
                       const actor = n.actor;
                       const isRequestPublished = n.type === "resource_request_published";
 

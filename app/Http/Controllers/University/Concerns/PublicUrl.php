@@ -33,7 +33,7 @@ trait PublicUrl
     protected function engagedStudentIds(int $universityId): array
     {
         return UniversityResourceOffer::where('university_id', $universityId)
-            ->whereIn('status', ['published', 'filled'])
+            ->whereIn('status', ['published', 'filled', 'suspended'])
             ->with('students:id')
             ->get()
             ->flatMap(fn ($o) => $o->students->pluck('id'))

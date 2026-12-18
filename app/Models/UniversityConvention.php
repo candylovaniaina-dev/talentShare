@@ -10,9 +10,12 @@ class UniversityConvention extends Model
     protected $guarded = [];
 
     protected $casts = [
-        'start_date' => 'date:Y-m-d',
-        'end_date'   => 'date:Y-m-d',
-        'started_at' => 'datetime',
+        'start_date'      => 'date:Y-m-d',
+        'end_date'        => 'date:Y-m-d',
+        'started_at'      => 'datetime',
+        'submitted_at'    => 'datetime',
+        'fully_signed_at' => 'datetime',
+        'terms'           => 'array',   // clauses de la convention tripartite
     ];
 
     public function university(): BelongsTo

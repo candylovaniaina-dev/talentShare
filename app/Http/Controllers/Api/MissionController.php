@@ -288,6 +288,9 @@ class MissionController extends Controller
 
         $mission->update(['status' => 'cancelled']);
 
+        // ✅ AJOUT : Synchronisation du profil après annulation
+        app(\App\Services\TalentMarketService::class)->syncProfile($mission->professional_profile_id);
+
         if ($mission->supplyingCompany?->owner) {
             $notifications->notify(
                 $mission->supplyingCompany->owner,
@@ -311,7 +314,6 @@ class MissionController extends Controller
         $isRequesting = in_array($mission->requesting_company_id, $companyIds);
         $isEmployee   = $user->professionalProfile && $user->professionalProfile->id === $mission->professional_profile_id;
 
-        // MODIFICATION 1 : Ajout du contrôle d'accès
         abort_unless($isSupplying || $isRequesting || $isEmployee, 403, 'Accès refusé à cette mission.');
 
         $isDirectHire = empty($mission->supplying_company_id);
@@ -337,7 +339,6 @@ class MissionController extends Controller
             $this->makeEmployee($mission);
         }
 
-        // MODIFICATION 2 : Remplacement de la condition closeEmployee
         if (($request->status === 'completed' && $oldStatus !== 'completed')
             || ($request->status === 'cancelled' && $mission->supplying_company_id)) {
             $this->closeEmployee($mission);
@@ -396,36 +397,6 @@ class MissionController extends Controller
                     );
                 } catch (\Exception $e) { \Log::warning('Notif failed: ' . $e->getMessage()); }
             }
-
-            // ✅ NOUVELLE LOGIQUE : Notifier les entreprises en attente
-            $offer = ResourceOffer::where('professional_profile_id', $mission->professional_profile_id)
-                ->where('company_id', $mission->supplying_company_id)
-                ->first();
-
-            if ($offer) {
-                $waitlist = ResourceOfferWaitlist::where('resource_offer_id', $offer->id)
-                    ->where('status', 'waiting')
-                    ->with('company.owner', 'user')
-                    ->get();
-
-                foreach ($waitlist as $entry) {
-                    $entry->update(['status' => 'notified', 'notified_at' => now()]);
-
-                    $owner = $entry->company->owner ?? null;
-                    if ($owner) {
-                        try {
-                            $notifications->notify(
-                                $owner,
-                                'talent_available',
-                                '🎉 Le talent est disponible !',
-                                "{$entry->company->name}, le talent " . ($mission->profile?->user?->name ?? 'que vous attendiez') . " est maintenant libre. Vous pouvez lui proposer une mission.",
-                                $offer,
-                              ['url' => '/resource-offers/browse?tab=market&offer=' . $offer->id]
-                            );
-                        } catch (\Exception $e) { \Log::warning('Notif waitlist failed: ' . $e->getMessage()); }
-                    }
-                }
-            }
         }
 
         if ($request->status === 'active' && $oldStatus !== 'active') {
@@ -441,6 +412,11 @@ class MissionController extends Controller
             } catch (\Exception $e) {
                 \Log::warning('Notification failed: ' . $e->getMessage());
             }
+        }
+
+        // ✅ AJOUT : Synchronisation du profil pour libérer le talent (ou le remettre en mission)
+        if (in_array($request->status, ['completed', 'cancelled'])) {
+            app(\App\Services\TalentMarketService::class)->syncProfile($mission->professional_profile_id);
         }
 
         return response()->json([
@@ -579,7 +555,6 @@ class MissionController extends Controller
         );
     }
 
-    // MODIFICATION 3 : Remplacement de la méthode closeEmployee
     private function closeEmployee(Mission $mission): void
     {
         if (!$mission->requesting_company_id || !$mission->profile?->user_id) return;

@@ -11,9 +11,9 @@ import {
 import AppShell from "../components/layout/AppShell";
 import Toast from "../components/ui/Toast";
 import { useToast } from "../hooks/useToast";
+import useLiveRefresh from "../hooks/useLiveRefresh"; // ✅ NEW
 import ProposalFormModal from "../components/resource-sharing/ProposalFormModal";
 import PoolTab from "../components/talent-market/PoolTab";
-// 1. Import modifié
 import TalentCard, { ViewToggle } from "../components/talent-market/TalentCard";
 import api from "../services/api";
 import {
@@ -25,6 +25,7 @@ import {
 import CompanyUniversityResources from "../components/university/CompanyUniversityResources";
 import { useAuth } from "../context/AuthContext";
 import DrawerHeader from "../components/talent-market/DrawerHeader";
+import WaitlistPanel from "../components/talent-market/WaitlistPanel";
 
 /* ========================================================================== */
 /*  DESIGN SYSTEM                                                             */
@@ -39,14 +40,12 @@ const formatPrice = (amount, currency) => {
     ? `${new Intl.NumberFormat("fr-FR").format(amount)} Ar`
     : `${new Intl.NumberFormat("fr-FR").format(amount)} €`;
 };
-
 const TABS = [
-  { id: "market", label: "Marché des talents", icon: Store },
-  { id: "pool", label: "Mon vivier", icon: Layers },
-  { id: "waiting", label: "Mes attentes", icon: Hourglass },
-  { id: "universities", label: "Universités", icon: GraduationCap },
+  { id: "market", label: "Marché des talents" },
+  { id: "pool", label: "Mon vivier" },
+  { id: "waiting", label: "Mes attentes" },
+  { id: "universities", label: "Universités" },
 ];
-
 const INIT = {
   state: "",
   mission_type: "",
@@ -129,9 +128,7 @@ function FiltersPanel({
             <SlidersHorizontal size={16} />
           </span>
           <div>
-            <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">
-              Filtres
-            </p>
+            <p className="text-sm font-extrabold text-[#0B1F33] dark:text-white">Filtres</p>
             <p className="text-[10px] text-[#0B3445]/50">Affinez votre recherche</p>
           </div>
           {activeCount > 0 && (
@@ -416,7 +413,7 @@ function CompareModal({ list, onClose, onOpen, onRemove }) {
 /*  MARCHÉ                                                                     */
 /* ========================================================================== */
 
-function MarketTab({ onOpen, refreshKey }) {
+function MarketTab({ onOpen, refreshKey, companies }) {
   const { user } = useAuth();
   const currentCompanyId = user?.company?.id || user?.company_id || null;
 
@@ -436,8 +433,7 @@ function MarketTab({ onOpen, refreshKey }) {
   const [rateMax, setRateMax] = useState(null);
   const [compare, setCompare] = useState([]);
   const [showCompare, setShowCompare] = useState(false);
-  
-  // 2. Ajout du state view
+
   const [view, setView] = usePersisted("talentshare_market_view", "list");
 
   useEffect(() => {
@@ -484,13 +480,11 @@ function MarketTab({ onOpen, refreshKey }) {
     load(1);
   }, [load, refreshKey]);
 
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (page === 1 && !document.hidden) load(1, true);
-    }, 60000);
-
-    return () => clearInterval(t);
-  }, [load, page]);
+  // ✅ Synchro live : toutes les 20 s, uniquement sur la première page
+  useLiveRefresh(
+    useCallback(() => { if (page === 1) load(1, true); }, [load, page]),
+    20000
+  );
 
   useEffect(() => {
     const k = (e) => {
@@ -561,7 +555,6 @@ function MarketTab({ onOpen, refreshKey }) {
     ? Math.max(0, Math.round((Date.now() - updatedAt) / 60000))
     : null;
 
-  // 3. Ajout de view={view} dans TalentCard
   const renderCard = (o) => (
     <TalentCard
       key={o.id}
@@ -574,6 +567,7 @@ function MarketTab({ onOpen, refreshKey }) {
       onCompare={() => toggleCompare(o.id)}
       compareLocked={compare.length >= 3}
       currentCompanyId={currentCompanyId}
+      isWaiting={o.waiting_company_ids?.some((id) => companies.some((c) => Number(c.id) === Number(id)))}
     />
   );
 
@@ -616,7 +610,6 @@ function MarketTab({ onOpen, refreshKey }) {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            {/* 6. Modification de la largeur du select */}
             <div className="relative min-w-0 sm:w-56">
               <ArrowUpDown
                 size={14}
@@ -638,12 +631,10 @@ function MarketTab({ onOpen, refreshKey }) {
               value={group ? "co" : "list"}
               onChange={(v) => setGroup(v === "co")}
               tabs={[
-                // 4. Renommage des libellés
                 { id: "list", label: "Tous" },
                 { id: "co", label: "Par entreprise" },
               ]}
             />
-            {/* 5. Ajout du ViewToggle */}
             <ViewToggle value={view} onChange={setView} />
           </div>
         </div>
@@ -735,7 +726,6 @@ function MarketTab({ onOpen, refreshKey }) {
                     {list.length} profil(s)
                   </span>
                 </div>
-                {/* 5. Grille conditionnelle selon view */}
                 <div className={view === "grid" ? "ts-stagger grid gap-3 md:grid-cols-2 2xl:grid-cols-3" : "ts-stagger grid gap-3"}>
                   {list.map(renderCard)}
                 </div>
@@ -743,7 +733,6 @@ function MarketTab({ onOpen, refreshKey }) {
             ))}
           </div>
         ) : (
-          /* 5. Grille conditionnelle selon view */
           <div className={view === "grid" ? "ts-stagger grid gap-3 md:grid-cols-2 2xl:grid-cols-3" : "ts-stagger grid gap-3"}>
             {visible.map(renderCard)}
           </div>
@@ -921,6 +910,9 @@ function OfferDrawer({ id, companies, onClose, onChanged, show, celebrate }) {
 
   useEffect(() => { setLoading(true); setAlts([]); load().finally(() => setLoading(false)); }, [load]);
 
+  // ✅ Synchro live du drawer toutes les 10 s
+  useLiveRefresh(load, 10000);
+
   const o = data?.offer;
 
   const myCompanyIds = companies.map((c) => Number(c.id));
@@ -1002,7 +994,7 @@ function OfferDrawer({ id, companies, onClose, onChanged, show, celebrate }) {
         className="flex h-full w-full max-w-[600px] flex-col overflow-hidden border-l border-white/40 bg-[#F1F9FC] shadow-2xl dark:border-white/10 dark:bg-[#0C2133]"
         style={{ animation: "slideIn .3s cubic-bezier(.2,.75,.25,1)" }}>
 
-      <DrawerHeader o={o} onClose={onClose} />
+        <DrawerHeader o={o} onClose={onClose} />
 
         {/* CONTENU */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-[#EAF8FF] to-[#E6F1F8] px-4 py-5 dark:from-[#0C2133] dark:to-[#0B1F33] sm:px-6 sm:py-6">
@@ -1082,7 +1074,7 @@ function OfferDrawer({ id, companies, onClose, onChanged, show, celebrate }) {
                 </div>
               </section>
 
-              {!data.is_owner && <CostEstimator o={o} />}
+              {!data.is_owner && !(o.available_from && String(o.available_from).slice(0, 10) > String(o.end_at).slice(0, 10)) && <CostEstimator o={o} />}
 
               {o.skills.length > 0 && (
                 <section className={`${panel} p-4`}>
@@ -1159,17 +1151,16 @@ function OfferDrawer({ id, companies, onClose, onChanged, show, celebrate }) {
                         </div>
                       )}
 
-                      {data.my_waiting.map((w) => {
-                        const co = companies.find((c) => Number(c.id) === w.company_id);
-                        return (
-                          <div key={w.company_id} className="flex items-center justify-between gap-3 rounded-xl border border-violet-300/40 bg-violet-400/10 px-3.5 py-3 text-[11px] dark:border-violet-500/20 dark:bg-violet-500/[0.08]">
-                            <span className="text-violet-800 dark:text-violet-200">
-                              <strong>{co?.name || "Votre entreprise"}</strong>, n°{w.position} sur la liste
-                            </span>
-                            <button disabled={busy} onClick={() => leave(w.company_id)} className="shrink-0 text-[10px] font-bold text-violet-700 hover:underline dark:text-violet-300">Quitter</button>
-                          </div>
-                        );
-                      })}
+                      {data.my_waiting.length > 0 && (
+                        <WaitlistPanel
+                          waiters={waiters}
+                          myWaiting={data.my_waiting}
+                          companies={companies}
+                          total={data.my_waiting.length + othersWaiting}
+                          busy={busy}
+                          onLeave={leave}
+                        />
+                      )}
 
                       {waitable.length > 0 && (
                         <div className="space-y-3 border-t border-[#0B3445]/[0.07] pt-4 dark:border-white/[0.07]">
@@ -1259,9 +1250,13 @@ function WaitingTab({ onOpen, refreshKey, show, celebrate, onChanged }) {
       .catch(() => setRows([]));
   }, []);
 
+  // ✅ Synchro live toutes les 15 s + au montage
+  useLiveRefresh(load, 15000);
+
+  // Rechargement explicite quand refreshKey change
   useEffect(() => {
     load();
-  }, [load, refreshKey]);
+  }, [refreshKey]); // eslint-disable-line
 
   const leave = async (e) => {
     try {
@@ -1474,7 +1469,6 @@ export default function TalentMarket() {
   return (
     <AppShell>
       <main className={`w-full space-y-4 px-1 py-2 pb-20 ${FONT} sm:px-2`}>
-        {/* Navigation des espaces : barre compacte + indicateur animé */}
         <nav
           aria-label="Talent Market"
           className={`${panel} flex items-center gap-3 rounded-2xl px-3`}
@@ -1492,15 +1486,11 @@ export default function TalentMarket() {
         </nav>
 
         {tab === "market" && (
-          <MarketTab onOpen={openOffer} refreshKey={refreshKey} />
+          <MarketTab onOpen={openOffer} refreshKey={refreshKey} companies={companies} />
         )}
 
         {tab === "pool" && (
-          <PoolTab
-            companies={companies}
-            show={show}
-            celebrate={celebrate}
-          />
+          <PoolTab companies={companies} show={show} celebrate={celebrate} />
         )}
 
         {tab === "waiting" && (
@@ -1528,21 +1518,12 @@ export default function TalentMarket() {
         />
       )}
 
-      {done && (
-        <SuccessScreen
-          {...done}
-          onClose={() => setDone(null)}
-        />
-      )}
+      {done && <SuccessScreen {...done} onClose={() => setDone(null)} />}
 
       {toast &&
         createPortal(
           <div className="relative z-[10060]">
-            <Toast
-              message={toast.message}
-              type={toast.type}
-              onClose={close}
-            />
+            <Toast message={toast.message} type={toast.type} onClose={close} />
           </div>,
           document.body
         )}

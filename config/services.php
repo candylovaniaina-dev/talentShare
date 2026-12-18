@@ -49,6 +49,6 @@ return [
         'rpm'   => env('GEMINI_RPM', 8),
         'rpd'   => env('GEMINI_RPD', 0),
     ],
-
+'jitsi' => ['domain' => env('JITSI_DOMAIN', 'meet.jit.si')],
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 ];

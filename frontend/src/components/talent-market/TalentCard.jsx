@@ -1,6 +1,6 @@
 /* Emplacement : src/components/talent-market/TalentCard.jsx */
 import React from "react";
-import { CheckCircle2, ChevronRight, Heart, MapPin, Scale, Building2, LayoutGrid, List } from "lucide-react";
+import { CheckCircle2, ChevronRight, Heart, MapPin, Scale, LayoutGrid, List } from "lucide-react";
 import {
   Avatar, StateBadge, SkillChips, MISSION_TYPES, LOCATIONS,
   fmtDate, workloadLabel, daysUntil, relDays,
@@ -21,7 +21,7 @@ const progress = (start, end) => {
 };
 
 export default function TalentCard({
-  o, onOpen, followed, onFollow, compared, onCompare, compareLocked, view = "list",
+  o, onOpen, followed, onFollow, compared, onCompare, compareLocked, view = "list", isWaiting,
 }) {
   const grid = view === "grid";
   const split = grid ? "" : "xl:border-l xl:border-t-0";
@@ -75,7 +75,8 @@ export default function TalentCard({
               <p className="mt-0.5 line-clamp-1 text-[12px] font-semibold text-[#0F9691]">{o.talent.headline}</p>
             )}
             <p className="mt-2 flex items-center gap-1.5 text-[12px] font-medium text-[#16324F]/70 dark:text-slate-300">
-              <Building2 size={13} className="shrink-0 text-[#0F9691]" />
+              {/* Logo de l'entreprise à la place de l'icône Building2 */}
+              <Avatar name={o.company.name} src={o.company.logo_url} size={20} square />
               <span className="truncate">{o.company.name}</span>
               {o.company.is_verified && <CheckCircle2 size={13} className="shrink-0 text-[#16B8B1]" aria-label="Entreprise vérifiée" />}
             </p>
@@ -144,9 +145,21 @@ export default function TalentCard({
           {o.waitlist_count > 0 && (
             <span className="text-[11px] font-bold text-[#16324F]/70 dark:text-slate-300">{o.waitlist_count} en attente</span>
           )}
-          <span className="inline-flex h-8 items-center gap-1 rounded-xl bg-[#16B8B1] px-4 text-[12px] font-extrabold text-[#0B2235] transition group-hover:bg-[#0F9691] group-hover:text-white">
-            {free ? "Emprunter" : "Attendre"}<ChevronRight size={14} />
-          </span>
+          
+          {/* CONDITIONNEL : Bouton "En attente" ou "Emprunter/Attendre" */}
+          {isWaiting ? (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onOpen(o.id); }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-100 px-4 text-[12px] font-bold text-violet-700 transition hover:bg-violet-200"
+            >
+              ✓ En attente
+            </button>
+          ) : (
+            <span className="inline-flex h-8 items-center gap-1 rounded-xl bg-[#16B8B1] px-4 text-[12px] font-extrabold text-[#0B2235] transition group-hover:bg-[#0F9691] group-hover:text-white">
+              {free ? "Emprunter" : "Attendre"}<ChevronRight size={14} />
+            </span>
+          )}
         </span>
       </div>
     </article>

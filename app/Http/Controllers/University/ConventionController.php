@@ -5,6 +5,7 @@ namespace App\Http\Controllers\University;
 use App\Http\Controllers\University\Concerns\PublicUrl;
 use App\Models\UniversityConvention;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -34,15 +35,25 @@ class ConventionController extends BaseUniversityController
     public function index(Request $r)
     {
         $uid = $this->uni($r)->id;
+
         $rows = UniversityConvention::with([
                 'student:id,full_name,program_id,user_id,level',
                 'student.program:id,name',
                 'student.user:id,avatar_path',
                 'student.user.professionalProfile:id,user_id,avatar_path',
                 'company',
-            ])->where('university_id', $uid)
+            ])
+            // ✅ Compteur de signatures par convention
+            ->addSelect([
+                'university_conventions.*',
+                'signed_count' => DB::table('university_convention_signatures')
+                    ->selectRaw('count(*)')
+                    ->whereColumn('convention_id', 'university_conventions.id'),
+            ])
+            ->where('university_id', $uid)
             ->when($r->filled('status'), fn ($q) => $q->where('status', $r->query('status')))
-            ->orderByDesc('updated_at')->get();
+            ->orderByDesc('updated_at')
+            ->get();
 
         return ['conventions' => $rows->map(fn ($c) => [
             'id' => $c->id, 'title' => $c->title, 'type' => $c->type, 'status' => $c->status,
@@ -50,6 +61,8 @@ class ConventionController extends BaseUniversityController
             'started_at' => $c->started_at,
             'academic_tutor' => $c->academic_tutor, 'company_tutor' => $c->company_tutor, 'notes' => $c->notes,
             'document_path' => $c->document_path,
+            // ✅ Exposer le compteur
+            'signed_count' => (int) ($c->signed_count ?? 0),
             'student' => $c->student ? [
                 'id' => $c->student->id, 'full_name' => $c->student->full_name, 'level' => $c->student->level,
                 'program' => $c->student->program?->name, 'avatar_url' => $this->studentAvatar($c->student),
@@ -64,7 +77,14 @@ class ConventionController extends BaseUniversityController
         $this->requireWrite($r);
         $uni = $this->uni($r);
         $data = $r->validate($this->rules($uni->id));
-        $c = UniversityConvention::create($data + ['university_id' => $uni->id, 'status' => $data['status'] ?? 'draft', 'created_by' => $r->user()->id]);
+
+        // ✅ Forcer le brouillon à la création (le statut n'est jamais fixé par le client)
+        $c = UniversityConvention::create(
+            ['status' => 'draft']
+            + collect($data)->except('status')->all()
+            + ['university_id' => $uni->id, 'created_by' => $r->user()->id]
+        );
+
         return response()->json(['convention_id' => $c->id], 201);
     }
 
@@ -73,7 +93,14 @@ class ConventionController extends BaseUniversityController
         $this->requireWrite($r);
         $uni = $this->uni($r);
         $c = UniversityConvention::where('university_id', $uni->id)->findOrFail($id);
-        $c->update($r->validate($this->rules($uni->id)));
+
+        // ✅ Modifiable uniquement en brouillon, et jamais de changement de statut ici
+        abort_unless($c->status === 'draft', 422, 'Convention verrouillée : elle a été soumise à signature.');
+
+        $c->update(
+            collect($r->validate($this->rules($uni->id)))->except('status')->all()
+        );
+
         return ['ok' => true];
     }
 
@@ -81,7 +108,12 @@ class ConventionController extends BaseUniversityController
     {
         $this->requireWrite($r);
         $c = UniversityConvention::where('university_id', $this->uni($r)->id)->findOrFail($id);
-        $c->update($r->validate(['status' => ['required', Rule::in(['draft', 'to_sign', 'signed', 'archived'])]]));
+
+        // ✅ Seul l'archivage manuel est autorisé (sur convention signée)
+        $r->validate(['status' => ['required', Rule::in(['archived'])]]);
+        abort_unless($c->status === 'signed', 422, 'Seule une convention signée peut être archivée.');
+
+        $c->update(['status' => 'archived']);
         return ['ok' => true];
     }
 
@@ -101,6 +133,10 @@ class ConventionController extends BaseUniversityController
     {
         $this->requireWrite($r);
         $c = UniversityConvention::where('university_id', $this->uni($r)->id)->findOrFail($id);
+
+        // ✅ Suppression autorisée uniquement sur un brouillon
+        abort_unless($c->status === 'draft', 422, 'Seul un brouillon peut être supprimé.');
+
         if ($c->document_path) {
             Storage::disk('public')->delete($c->document_path);
         }

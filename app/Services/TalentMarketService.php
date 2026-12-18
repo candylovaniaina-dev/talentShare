@@ -124,22 +124,23 @@ class TalentMarketService
         $talentName = $offer->profile?->user?->name ?? 'Le talent';
         $lender     = $offer->company?->name ?? 'son entreprise';
 
-        // 1) Le talent est libre → on prévient ceux qui attendaient
-        if ($info['state'] === 'available' && !$expired && $offer->status === 'published') {
-            foreach ($entries->where('status', 'waiting') as $entry) {
-                $entry->update(['status' => 'notified', 'notified_at' => now()]);
+       if ($info['state'] === 'available' && !$expired && $offer->status === 'published') {
+    $first = $entries->sortBy('created_at')->first();
 
-                $this->notifyEntry(
-                    $entry, 'talent_available',
-                    "🎉 {$talentName} est de nouveau disponible",
-                    "Le talent que vous attendiez chez {$lender} vient de se libérer. Soyez le premier à le proposer.",
-                    $offer,
-                    ['url' => '/resource-offers/browse?offer=' . $offer->id]
-                );
-            }
+    if ($first->status === 'waiting') {
+        $first->update(['status' => 'notified', 'notified_at' => now()]);
 
-            return;
-        }
+        $this->notifyEntry(
+            $first, 'talent_available',
+            "🎉 {$talentName} est de nouveau disponible",
+            "Le talent que vous attendiez chez {$lender} vient de se libérer. Vous êtes prioritaire.",
+            $offer,
+            ['url' => '/resource-offers/browse?offer=' . $offer->id]
+        );
+    }
+
+    return;
+}
 
         // 2) Le talent vient d'être pris → on prévient ceux qui avaient été notifiés
         foreach ($entries->where('status', 'notified') as $entry) {

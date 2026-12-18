@@ -120,7 +120,8 @@ class ResourceRequestController extends Controller
     // ============================================
     public function show(Request $request, ResourceRequest $resourceRequest)
     {
-        $this->authorize('view', $resourceRequest);
+      \Illuminate\Support\Facades\Gate::forUser(auth('sanctum')->user())
+    ->authorize('view', $resourceRequest);
 
         $user = auth('sanctum')->user();
         $isOwner = $user && (

@@ -23,7 +23,7 @@ export default function DrawerHeader({ o, onClose }) {
                 {o.talent.headline || o.title}
               </p>
               <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-white bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-[#16324F] backdrop-blur dark:border-white/10 dark:bg-white/10 dark:text-slate-200">
-                <Building2 size={12} className="text-[#0F9691]" /> {o.company.name}
+                <Avatar name={o?.company?.name} src={o?.company?.logo_url} size={22} square /> {o.company.name}
               </span>
             </div>
           </div>

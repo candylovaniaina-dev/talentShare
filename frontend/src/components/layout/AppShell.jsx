@@ -2,55 +2,57 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   LayoutDashboard, UserRound, BriefcaseBusiness, MessageSquareText,
-  Settings, ChevronDown, LogOut, X, Menu,
+  Settings, ChevronDown, ChevronRight, LogOut, X, Menu,
   Home, Compass, Contact, Users, ShieldCheck, LifeBuoy,
-  Target, ClipboardList,
+  Target, ClipboardList, Package, CalendarClock,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import NotificationBell from "./NotificationBell";
 import api from "../../services/api";
 import ActivityHistory from "./ActivityHistory";
-import { LogoMark, Slogan } from "./Logo";
+import { LogoMark, Slogan, BRAND_FONT } from "./Logo";
 
 // Hook de branding université
 import useUniversityBranding from "../university/useUniversityBranding";
 
 const COLLAB_MATCH = ["/collaborations", "/missions", "/proposals", "/resource-proposals"];
 
+/* Chaque entrée peut porter un `group` (sinon « Activités »). Routes inchangées. */
 const navByRole = {
   company: [
-    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
+    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard, group: "Espace" },
     { to: "/my-publications", label: "Espace recrutement", icon: BriefcaseBusiness, badge: "newProposals" },
     { to: "/resource-offers/browse", label: "Ressources disponibles", icon: Users },
     { to: "/collaborations", label: "Collaborations", icon: ClipboardList, badge: "newProposals", match: COLLAB_MATCH },
   ],
 
   employee: [
-    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-    { to: "/profile", label: "Mon Portfolio", icon: Contact },
+    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard, group: "Espace" },
+    { to: "/profile", label: "Mon Portfolio", icon: Contact, group: "Espace" },
     { to: "/explorer", label: "Explorer", icon: Compass, badge: "newExplorer" },
   ],
 
   student: [
-    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-    { to: "/profile", label: "Mon Portfolio", icon: Contact },
+    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard, group: "Espace" },
+    { to: "/profile", label: "Mon Portfolio", icon: Contact, group: "Espace" },
     { to: "/explorer", label: "Explorer", icon: Compass, badge: "newExplorer" },
+    { to: "/my-selections", label: "Mes entretiens", icon: CalendarClock, group: "Espace" },
   ],
 
   university: [
-    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-    { to: "/university/resources", label: "Besoins en ressources", icon: Target },
-    { to: "/university/collaborations", label: "Collaborations", icon: ClipboardList },
+    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard, group: "Pilotage" },
+    { to: "/university/resources", label: "Ressources", icon: Package, group: "Talents", badge: "uniRequests" },
+    { to: "/university/collaborations", label: "Collaborations", icon: ClipboardList, group: "Partenariats" },
   ],
 
   admin: [
-    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-    { to: "/admin/users", label: "Utilisateurs", icon: Users },
-    { to: "/admin/organizations", label: "Organisations", icon: Contact },
-    { to: "/admin/verifications", label: "Vérifications", icon: ShieldCheck, badge: "adminPending" },
-    { to: "/admin/moderation", label: "Modération", icon: ClipboardList },
-    { to: "/admin/skills", label: "Compétences", icon: Target },
-    { to: "/admin/audit", label: "Journal d'audit", icon: LifeBuoy },
+    { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard, group: "Espace" },
+    { to: "/admin/users", label: "Utilisateurs", icon: Users, group: "Administration" },
+    { to: "/admin/organizations", label: "Organisations", icon: Contact, group: "Administration" },
+    { to: "/admin/verifications", label: "Vérifications", icon: ShieldCheck, badge: "adminPending", group: "Administration" },
+    { to: "/admin/moderation", label: "Modération", icon: ClipboardList, group: "Administration" },
+    { to: "/admin/skills", label: "Compétences", icon: Target, group: "Administration" },
+    { to: "/admin/audit", label: "Journal d'audit", icon: LifeBuoy, group: "Administration" },
   ],
 };
 
@@ -59,6 +61,12 @@ const SETTINGS_ITEM = { to: "/account-settings", label: "Paramètres", icon: Set
 
 /* Nombre max d'entrées dans la barre mobile (au-delà : bouton « Plus ») */
 const MOBILE_MAX = 4;
+
+/* Largeurs de la sidebar (px) et décalage du contenu */
+const SIDE_COLLAPSED = 76;
+const SIDE_EXPANDED = 268;
+const SIDE_GAP = 12;
+const PIN_KEY = "talentshare_sidebar_pinned";
 
 const getTabs = (role) => {
   if (role === "admin") return [];
@@ -88,6 +96,7 @@ const EXTRA_LABELS = [
   ["/missions", "Missions"],
   ["/proposals", "Propositions"],
   ["/university", "Espace Université"],
+  ["/my-selections", "Mes entretiens"],
   ["/admin/users", "Utilisateurs"],
   ["/admin/organizations", "Organisations"],
   ["/admin/verifications", "Vérifications"],
@@ -165,7 +174,7 @@ function UserAvatar({ user, size = 40 }) {
   return (
     <span
       style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#5EE0DA] to-[#16B8B1] text-xs font-extrabold text-[#0B3445]"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#65E2CB] to-[#16B8B1] text-xs font-extrabold text-[#0B2235]"
     >
       {src && !err ? (
         <img
@@ -185,58 +194,70 @@ function UserAvatar({ user, size = 40 }) {
 function CountBadge({ count }) {
   if (!count || count <= 0) return null;
   return (
-    <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-white dark:ring-[#0B3445]">
+    <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-white dark:ring-[#0B2235]">
       {count > 99 ? "99+" : count}
     </span>
   );
 }
 
 const TILE_ACTIVE =
-  "bg-gradient-to-br from-[#7CF0E8] via-[#20C9C2] to-[#16B8B1] text-[#06303A] " +
+  "bg-gradient-to-br from-[#65E2CB] via-[#20C9C2] to-[#16B8B1] text-[#06303A] " +
   "shadow-[0_12px_26px_-6px_rgba(22,184,177,.75),inset_0_1px_0_rgba(255,255,255,.7)] scale-105";
 
-const TILE_IDLE =
-  "bg-white/60 text-[#0B3445] ring-1 ring-white/90 shadow-[0_6px_16px_-10px_rgba(11,52,69,.35)] " +
-  "group-hover:-translate-y-0.5 group-hover:bg-white group-hover:text-[#0F9691] " +
-  "dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 dark:shadow-none " +
-  "dark:group-hover:bg-[#16B8B1]/20 dark:group-hover:text-[#5EE0DA]";
-
-/* Entrée du rail latéral (tablette : icône seule ; desktop : icône + libellé) */
-function RailItem({ item, active, count, iconNode }) {
+/* Entrée de la sidebar flottante : icône à gauche, libellé à droite */
+function NavItem({ item, active, count, expanded, onTip, iconNode }) {
   const Icon = item.icon;
   return (
     <Link
       to={item.to}
-      title={item.label}
       aria-label={item.label}
       aria-current={active ? "page" : undefined}
-      className="group relative flex w-full flex-col items-center gap-1.5 rounded-2xl py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+      onMouseEnter={(e) => onTip && onTip(item.label, e.currentTarget)}
+      onMouseLeave={() => onTip && onTip(null)}
+      onFocus={(e) => onTip && onTip(item.label, e.currentTarget)}
+      onBlur={() => onTip && onTip(null)}
+      className={`group relative flex h-12 w-full items-center gap-3 rounded-2xl px-1.5 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+        active
+          ? "bg-[#16B8B1]/[.13] ring-1 ring-[#16B8B1]/30 dark:bg-[#16B8B1]/[.18]"
+          : "hover:bg-white/70 dark:hover:bg-white/[.07]"
+      }`}
     >
+      {/* Indicateur latéral lumineux */}
       <span
         aria-hidden="true"
-        className={`absolute -left-[9px] top-[24px] h-7 w-1 -translate-y-1/2 rounded-full bg-[#16B8B1] shadow-[0_0_12px_rgba(22,184,177,.9)] transition-all duration-300 ${
+        className={`absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[#16B8B1] shadow-[0_0_14px_rgba(22,184,177,.95)] transition-all duration-300 ${
           active ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
         }`}
       />
 
       <span
-        className={`relative flex h-11 w-11 items-center justify-center rounded-[16px] transition-all duration-300 lg:h-12 lg:w-12 lg:rounded-[19px] ${
-          active ? TILE_ACTIVE : TILE_IDLE
+        className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] transition-all duration-300 ${
+          active
+            ? TILE_ACTIVE
+            : "text-[#0B3445] group-hover:-translate-y-px group-hover:text-[#0F9691] dark:text-slate-200 dark:group-hover:text-[#65E2CB]"
         }`}
       >
-        {iconNode || (Icon && <Icon size={21} strokeWidth={active ? 2.3 : 1.8} />)}
-        <CountBadge count={count} />
+        {iconNode || (Icon && <Icon size={20} strokeWidth={active ? 2.3 : 1.8} />)}
+        {!expanded && <CountBadge count={count} />}
       </span>
 
       <span
-        className={`hidden w-full break-words text-center text-[10px] leading-[1.15] lg:block ${
+        className={`min-w-0 flex-1 truncate text-[13px] transition-all duration-300 ${
+          expanded ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-2 opacity-0"
+        } ${
           active
-            ? "font-bold text-[#0B6F6B] dark:text-[#5EE0DA]"
-            : "font-semibold text-[#0B3445]/70 dark:text-slate-400"
+            ? "font-bold text-[#0B6F6B] dark:text-[#65E2CB]"
+            : "font-semibold text-[#0B3445]/80 group-hover:text-[#0B3445] dark:text-slate-300 dark:group-hover:text-white"
         }`}
       >
         {item.label}
       </span>
+
+      {expanded && count > 0 && (
+        <span className="mr-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-extrabold leading-none text-white">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
     </Link>
   );
 }
@@ -262,7 +283,7 @@ function BarItem({ item, active, count }) {
       <span
         className={`w-full truncate px-0.5 text-center text-[10px] leading-none ${
           active
-            ? "font-bold text-[#0B6F6B] dark:text-[#5EE0DA]"
+            ? "font-bold text-[#0B6F6B] dark:text-[#65E2CB]"
             : "font-semibold text-[#0B3445]/70 dark:text-slate-400"
         }`}
       >
@@ -295,10 +316,54 @@ export default function AppShell({ children }) {
   const [newProposalsCount, setNewProposalsCount] = useState(0);
   const [newRadarCount, setNewRadarCount] = useState(0);
   const [adminPendingCount, setAdminPendingCount] = useState(0);
+  const [uniRequests, setUniRequests] = useState(0);
+
+  useEffect(() => {
+    if (user?.role !== "university") return;
+    api.get("/university/resources/requests", { params: { status: "pending" } })
+      .then((r) => setUniRequests(r.data?.requests?.length || 0))
+      .catch(() => {});
+  }, [user?.id, user?.role, location.pathname]);
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileRef = useRef(null);
+
+  /* Sidebar : épinglée (cliquée) ou dépliée au survol (sans pousser le contenu) */
+  const [pinned, setPinned] = useState(() => {
+    try {
+      return localStorage.getItem(PIN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [peek, setPeek] = useState(false);
+  const [tip, setTip] = useState(null);
+  const peekTimer = useRef(null);
+  const expanded = pinned || peek;
+
+  useEffect(() => () => clearTimeout(peekTimer.current), []);
+
+  const togglePinned = () => {
+    clearTimeout(peekTimer.current);
+    setTip(null);
+    setPinned((value) => {
+      const next = !value;
+      try {
+        localStorage.setItem(PIN_KEY, next ? "1" : "0");
+      } catch {
+        // stockage indisponible : on ignore
+      }
+      return next;
+    });
+    setPeek(false);
+  };
+
+  const handleTip = (label, el) => {
+    if (!label || !el) return setTip(null);
+    const rect = el.getBoundingClientRect();
+    setTip({ label, top: rect.top + rect.height / 2, left: rect.right + 14 });
+  };
 
   const isOnMessagesPage = location.pathname.startsWith("/messages");
 
@@ -322,6 +387,7 @@ export default function AppShell({ children }) {
   useEffect(() => {
     setMoreOpen(false);
     setProfileMenuOpen(false);
+    setTip(null);
   }, [location.pathname]);
 
   /* Menu profil : clic extérieur + Échap */
@@ -606,11 +672,13 @@ export default function AppShell({ children }) {
   }, [user?.id, user?.role, location.pathname]);
 
   const countFor = (badge) =>
+    badge === "uniRequests" ? uniRequests :
     badge === "newRadar" ? newRadarCount :
     badge === "newExplorer" ? newOffersCount + newRequestsCount :
     badge === "newOffers" ? newOffersCount :
     badge === "newRequests" ? newRequestsCount :
     badge === "newProposals" ? newProposalsCount :
+    badge === "unreadMessages" ? unreadMessages :
     badge === "adminPending" ? adminPendingCount : 0;
 
   /* ------------------------------------------------------------------ */
@@ -629,6 +697,25 @@ export default function AppShell({ children }) {
 
   const sheetItems = [...nav, HELP_ITEM, SETTINGS_ITEM];
 
+  /* Groupes de la sidebar desktop */
+  const sideGroups = useMemo(() => {
+    const groups = [];
+    nav.forEach((item) => {
+      const label = item.group || "Activités";
+      let entry = groups.find((g) => g.label === label);
+      if (!entry) {
+        entry = { label, items: [] };
+        groups.push(entry);
+      }
+      entry.items.push(item);
+    });
+   
+    groups.push({ label: "Assistance", items: [HELP_ITEM] });
+    return groups;
+  }, [nav]);
+
+  const settingsActive = isRouteActive(location.pathname, "/account-settings");
+
   /* ------------------------------------------------------------------ */
   /*  Styles                                                             */
   /* ------------------------------------------------------------------ */
@@ -636,14 +723,45 @@ export default function AppShell({ children }) {
   const headerBtn =
     "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-white/60 text-[#0B3445] ring-1 ring-white/90 transition " +
     "hover:bg-white hover:text-[#0F9691] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] " +
-    "dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 dark:hover:bg-[#16B8B1]/20 dark:hover:text-[#5EE0DA]";
+    "dark:bg-white/10 dark:text-slate-200 dark:ring-white/10 dark:hover:bg-[#16B8B1]/20 dark:hover:text-[#65E2CB]";
 
   const menuLink =
     "flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#0B3445] transition hover:bg-[#16B8B1]/10 hover:text-[#0B6F6B] " +
     "dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white";
 
+  const sideOffset = (pinned ? SIDE_EXPANDED : SIDE_COLLAPSED) + SIDE_GAP * 2;
+
   return (
     <div className="app-shell ts-app relative min-h-screen font-['Plus_Jakarta_Sans',sans-serif] text-[#0B3445] antialiased dark:text-slate-100">
+      <style>{`
+        .ts-side {
+          background: linear-gradient(180deg, rgba(255,255,255,.80), rgba(255,255,255,.55));
+          -webkit-backdrop-filter: blur(22px) saturate(1.5);
+          backdrop-filter: blur(22px) saturate(1.5);
+          border: 1px solid rgba(255,255,255,.9);
+          box-shadow: 0 28px 70px -24px rgba(11,52,69,.38), 0 2px 8px rgba(11,52,69,.05), inset 0 1px 0 rgba(255,255,255,.95);
+          transition: width .34s cubic-bezier(.4,0,.2,1), box-shadow .34s ease;
+        }
+        .ts-side[data-peek="true"] {
+          box-shadow: 0 40px 90px -20px rgba(11,52,69,.5), 0 2px 8px rgba(11,52,69,.06), inset 0 1px 0 rgba(255,255,255,.95);
+        }
+        .dark .ts-side {
+          background: linear-gradient(180deg, rgba(15,35,56,.86), rgba(11,34,53,.72));
+          border-color: rgba(255,255,255,.08);
+          box-shadow: 0 28px 70px -24px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+        }
+        .ts-side-main { transition: padding-left .34s cubic-bezier(.4,0,.2,1); }
+        @media (min-width: 768px) {
+          .ts-side-main { padding-left: var(--ts-side-offset); }
+        }
+        .ts-side-nav { scrollbar-width: none; }
+        .ts-side-nav::-webkit-scrollbar { display: none; }
+        @keyframes ts-tip-in { from { opacity: 0; transform: translate(-6px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+        @media (prefers-reduced-motion: reduce) {
+          .ts-side, .ts-side-main { transition-duration: .01ms !important; }
+        }
+      `}</style>
+
       {/* ===== Fond d'écran Aqua ===== */}
       <div className="ts-backdrop" aria-hidden="true">
         <span className="ts-halo ts-halo-a" />
@@ -653,59 +771,173 @@ export default function AppShell({ children }) {
         <span className="ts-grain" />
       </div>
 
-      {/* ===== Rail de navigation flottant (tablette + desktop) ===== */}
+      {/* ===== Sidebar flottante extensible (tablette + desktop) ===== */}
       <aside
         aria-label="Navigation latérale"
-        className="ts-rail fixed bottom-3 left-3 top-3 z-40 hidden w-[72px] flex-col rounded-[30px] py-3 md:flex lg:w-[92px]"
+        data-peek={!pinned && peek ? "true" : "false"}
+        style={{
+          width: expanded ? SIDE_EXPANDED : SIDE_COLLAPSED,
+          left: SIDE_GAP,
+          top: SIDE_GAP,
+          bottom: SIDE_GAP,
+        }}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "mouse" || pinned) return;
+          clearTimeout(peekTimer.current);
+          peekTimer.current = setTimeout(() => setPeek(true), 450);
+        }}
+        onPointerLeave={() => {
+          clearTimeout(peekTimer.current);
+          setPeek(false);
+          setTip(null);
+        }}
+        className="ts-side fixed z-40 hidden flex-col rounded-[30px] px-3 py-3 md:flex"
       >
-        <div className="flex justify-center">
-          <Link
-            to="/dashboard"
-            aria-label="TalentShare, tableau de bord"
-            className="rounded-2xl transition hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+        {/* Bouton d'extension */}
+        <button
+          type="button"
+          onClick={togglePinned}
+          aria-pressed={pinned}
+          aria-label={pinned ? "Réduire le menu" : "Épingler le menu ouvert"}
+          className="absolute -right-3 top-[30px] z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#0B3445] text-white shadow-[0_6px_16px_-4px_rgba(11,52,69,.6)] ring-2 ring-white transition hover:bg-[#16B8B1] focus:outline-none focus-visible:ring-[#16B8B1] dark:ring-[#0B2235]"
+        >
+          <ChevronRight
+            size={14}
+            strokeWidth={2.6}
+            className={`transition-transform duration-300 ${pinned ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        {/* Zone logo */}
+        <Link
+          to="/dashboard"
+          aria-label="TalentShare, tableau de bord"
+          className="flex h-14 items-center gap-3 overflow-hidden rounded-2xl px-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1]"
+        >
+          <LogoMark size={44} />
+          <span
+            className={`min-w-0 leading-tight transition-all duration-300 ${
+              expanded ? "translate-x-0 opacity-100" : "-translate-x-2 opacity-0"
+            }`}
           >
-            <LogoMark size={44} />
-          </Link>
-        </div>
+            <span
+              style={{ fontFamily: BRAND_FONT }}
+              className="block whitespace-nowrap text-[17px] font-bold tracking-[0.01em] text-[#0B3445] dark:text-white"
+            >
+              <span className="text-[#16B8B1]">T</span>alent<span className="text-[#16B8B1]">S</span>hare
+            </span>
+            <span className="block whitespace-nowrap text-[10px] font-semibold text-[#0F9691] dark:text-[#65E2CB]">
+              Share · Connect · Grow
+            </span>
+          </span>
+        </Link>
 
-        <span aria-hidden="true" className="mx-auto my-3 h-px w-8 bg-[#0B3445]/10 dark:bg-white/10" />
+        <span aria-hidden="true" className="mx-1 my-2 h-px bg-gradient-to-r from-transparent via-[#0B3445]/15 to-transparent dark:via-white/15" />
 
+        {/* Navigation par groupes */}
         <nav
           aria-label="Navigation principale"
-          className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-2 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="ts-side-nav flex min-h-0 w-full flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain"
         >
-          {nav.map((item) => {
-            const active = isItemActive(location.pathname, item);
-            return (
-              <RailItem
-                key={item.to}
-                item={item}
-                active={active}
-                count={active ? 0 : countFor(item.badge)}
-              />
-            );
-          })}
+          {sideGroups.map((group, index) => (
+            <div key={group.label} className="flex flex-col gap-0.5">
+              {expanded ? (
+                <p className={`px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B3445]/45 dark:text-slate-500 ${index === 0 ? "pt-1" : "pt-4"}`}>
+                  {group.label}
+                </p>
+              ) : (
+                index > 0 && (
+                  <span aria-hidden="true" className="mx-3 my-2 h-px bg-[#0B3445]/10 dark:bg-white/10" />
+                )
+              )}
+              {group.items.map((item) => {
+                const active = isItemActive(location.pathname, item);
+                return (
+                  <NavItem
+                    key={item.to}
+                    item={item}
+                    active={active}
+                    count={active ? 0 : countFor(item.badge)}
+                    expanded={expanded}
+                    onTip={handleTip}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <span aria-hidden="true" className="mx-auto my-3 h-px w-8 bg-[#0B3445]/10 dark:bg-white/10" />
+        <span aria-hidden="true" className="mx-1 my-2 h-px bg-gradient-to-r from-transparent via-[#0B3445]/15 to-transparent dark:via-white/15" />
 
-        <div className="flex flex-col gap-1 px-2">
-          <RailItem
-            item={HELP_ITEM}
-            active={isRouteActive(location.pathname, HELP_ITEM.to)}
-          />
-          <RailItem
-            item={{ to: "/account-settings", label: "Compte" }}
-            active={isRouteActive(location.pathname, "/account-settings")}
-            iconNode={<UserAvatar user={shellUser} size={30} />}
-          />
+        {/* Zone profil */}
+        <div className="flex items-center gap-1">
+          <Link
+            to="/account-settings"
+            aria-label="Paramètres du compte"
+            aria-current={settingsActive ? "page" : undefined}
+            onMouseEnter={(e) => handleTip(displayName, e.currentTarget)}
+            onMouseLeave={() => handleTip(null)}
+            className={`flex h-14 min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-2xl px-1.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
+              settingsActive
+                ? "bg-[#16B8B1]/[.13] ring-1 ring-[#16B8B1]/30"
+                : "hover:bg-white/70 dark:hover:bg-white/[.07]"
+            }`}
+          >
+            <span className="relative shrink-0">
+              <UserAvatar user={shellUser} size={40} />
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-[#0B2235]" />
+            </span>
+            <span
+              className={`min-w-0 leading-tight transition-all duration-300 ${
+                expanded ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-2 opacity-0"
+              }`}
+            >
+              <span className="block truncate text-[13px] font-bold text-[#0B3445] dark:text-white">
+                {displayName}
+              </span>
+              <span className="block truncate text-[11px] font-semibold text-[#0F9691] dark:text-[#65E2CB]">
+                {roleLabel(user?.role)}
+              </span>
+            </span>
+          </Link>
+
+          {expanded && (
+            <button
+              type="button"
+              onClick={() => logout && logout()}
+              aria-label="Se déconnecter"
+              title="Se déconnecter"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#0B3445]/60 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 dark:text-slate-400 dark:hover:bg-rose-500/10"
+            >
+              <LogOut size={18} strokeWidth={1.9} />
+            </button>
+          )}
         </div>
       </aside>
 
+      {/* Info-bulle du mode compact */}
+      {tip && !expanded && (
+        <span
+          role="tooltip"
+          style={{
+            position: "fixed",
+            top: tip.top,
+            left: tip.left,
+            animation: "ts-tip-in .16s ease-out both",
+          }}
+          className="pointer-events-none z-50 hidden whitespace-nowrap rounded-xl bg-[#0B2235] px-3 py-1.5 text-xs font-semibold text-white shadow-[0_12px_30px_-8px_rgba(11,34,53,.6)] md:block"
+        >
+          {tip.label}
+        </span>
+      )}
+
       {/* ===== Zone principale : plein écran ===== */}
-      <div className="min-h-screen md:pl-[92px] lg:pl-[112px]">
+      <div
+        className="ts-side-main min-h-screen"
+        style={{ "--ts-side-offset": `${sideOffset}px` }}
+      >
         {/* Header : titre posé sur le fond + capsule d'actions en verre */}
-        <header className="ts-header-wrap sticky top-0 z-40 px-3 pb-2 pt-3 sm:px-5 md:pr-5">
+        <header className="ts-header-wrap sticky top-0 z-30 px-3 pb-2 pt-3 sm:px-5 md:pr-5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 items-center gap-3">
               <Link
@@ -748,7 +980,7 @@ export default function AppShell({ children }) {
                           aria-current={isActive ? "page" : undefined}
                           className={`flex h-9 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[12px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] ${
                             isActive
-                              ? "bg-gradient-to-br from-[#7CF0E8] to-[#16B8B1] text-[#06303A] shadow-[0_8px_18px_-8px_rgba(22,184,177,.8)]"
+                              ? "bg-gradient-to-br from-[#65E2CB] to-[#16B8B1] text-[#06303A] shadow-[0_8px_18px_-8px_rgba(22,184,177,.8)]"
                               : "text-[#0B3445]/75 hover:bg-white/70 hover:text-[#0B3445] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
                           }`}
                         >
@@ -810,7 +1042,7 @@ export default function AppShell({ children }) {
                       <span className="block max-w-[140px] truncate text-[12px] font-bold text-[#0B3445] dark:text-white">
                         {displayName}
                       </span>
-                      <span className="block text-[10px] font-semibold text-[#0F9691] dark:text-[#5EE0DA]">
+                      <span className="block text-[10px] font-semibold text-[#0F9691] dark:text-[#65E2CB]">
                         {roleLabel(user?.role)}
                       </span>
                     </span>
@@ -840,8 +1072,6 @@ export default function AppShell({ children }) {
                           </p>
                         </div>
                       </div>
-
-                     
 
                       <Link
                         role="menuitem"

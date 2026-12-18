@@ -16,7 +16,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Page « Convention » partagée : l'université la pilote (démarrage, documents),
- * l'entreprise la consulte et ajoute ses propres documents.
+ * l'entreprise la consulte et ajoute ses propres documents,
+ * l'étudiant peut consulter et signer.
  * Emplacement : app/Http/Controllers/University/ConventionAccessController.php
  */
 class ConventionAccessController extends BaseUniversityController
@@ -27,7 +28,7 @@ class ConventionAccessController extends BaseUniversityController
     private const WRITE_ROLES = ['owner', 'admin', 'internship_office'];
 
     /** IDs des entreprises de l'utilisateur (propriétaire ou membre). */
-    private function companyIds($user)
+    protected function companyIds($user)
     {
         return Company::where('owner_user_id', $user->id)->pluck('id')
             ->merge($user->memberCompanies()->get()->pluck('id'))
@@ -37,7 +38,7 @@ class ConventionAccessController extends BaseUniversityController
     }
 
     /** @return array{0: UniversityConvention, 1: string, 2: ?University} */
-    private function resolve(Request $r, int $id): array
+    protected function resolve(Request $r, int $id): array
     {
         $user = $r->user();
         abort_unless($user, 401, 'Authentification requise.');
@@ -68,6 +69,17 @@ class ConventionAccessController extends BaseUniversityController
             return [$c, 'university', $uni];
         }
 
+        // ---- Cas Étudiant ----
+        if ($user->role === 'student') {
+            abort_unless(
+                $c->student && (int) $c->student->user_id === (int) $user->id,
+                403,
+                'Accès refusé à cette convention.'
+            );
+
+            return [$c, 'student', null];
+        }
+
         // ---- Cas Entreprise ----
         abort_unless(
             $c->company_id && $this->companyIds($user)->contains((int) $c->company_id),
@@ -79,20 +91,20 @@ class ConventionAccessController extends BaseUniversityController
     }
 
     /** L'utilisateur (côté université) a-t-il le droit d'écrire ? */
-    private function canWrite(Request $r): bool
+    protected function canWrite(Request $r): bool
     {
         $ctx = UniversityContext::resolve($r->user());
 
         return $ctx && in_array($ctx['role'] ?? null, self::WRITE_ROLES, true);
     }
 
-    private function ensureCanWrite(Request $r): void
+    protected function ensureCanWrite(Request $r): void
     {
         abort_unless($this->canWrite($r), 403, "Vous n'avez pas les droits pour effectuer cette action.");
     }
 
     /**
-     * NOUVEAU — Côté entreprise : liste des conventions conclues avec les universités.
+     * Côté entreprise : liste des conventions conclues avec les universités.
      * GET /api/company/university-conventions
      */
     public function companyIndex(Request $r)
@@ -150,7 +162,7 @@ class ConventionAccessController extends BaseUniversityController
     {
         [$c, $party, $uni] = $this->resolve($r, $id);
 
-        // Côté entreprise : on recharge l'université par son id
+        // Côté entreprise/étudiant : on recharge l'université par son id
         $uni = $uni ?? University::find($c->university_id);
 
         $write = $party === 'university' ? $this->canWrite($r) : false;
@@ -166,7 +178,9 @@ class ConventionAccessController extends BaseUniversityController
 
         return [
             'party'      => $party,
-            'can_start'  => $party === 'university' && $write && ! $c->started_at && $c->company_id,
+            // ✅ Le démarrage n'est autorisé qu'après signature complète de la convention
+            'can_start'  => $party === 'university' && $write && ! $c->started_at
+                            && $c->company_id && $c->status === 'signed',
             'can_upload' => $party === 'company' || $write,
             'convention' => [
                 'id'             => $c->id,
@@ -210,7 +224,7 @@ class ConventionAccessController extends BaseUniversityController
         ];
     }
 
-    /** L'université démarre la collaboration (l'entreprise ne le peut pas). */
+    /** L'université démarre la collaboration (uniquement après signature complète). */
     public function start(Request $r, int $id)
     {
         [$c, $party] = $this->resolve($r, $id);
@@ -220,6 +234,13 @@ class ConventionAccessController extends BaseUniversityController
 
         abort_if($c->started_at, 422, 'La collaboration est déjà démarrée.');
         abort_unless($c->company_id, 422, 'Aucune entreprise n\'est associée à cette convention.');
+
+        // ✅ Vérification : la convention doit être signée par toutes les parties
+        abort_unless(
+            $c->status === 'signed',
+            422,
+            'La convention doit être signée par toutes les parties avant de démarrer la collaboration.'
+        );
 
         $c->forceFill(['started_at' => now()])->save();
 

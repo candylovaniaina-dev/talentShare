@@ -198,44 +198,27 @@ class ResourceSharingController extends Controller
     // SALARIÉS PARTAGEABLES DE MON ENTREPRISE
     // ============================================
     public function employees(Request $request)
-    {
-        $company = $this->ownedCompany($request, $request->query('company_id'));
+{
+    $company = $this->ownedCompany($request, $request->query('company_id'));
 
-        $rows = $company->employees()
-            ->where('status', 'active')
-            ->with('user.professionalProfile.skills')
-            ->get()
-            ->map(function ($e) {
-                $profile = $e->user?->professionalProfile;
-                $name = trim(($e->first_name ?? '') . ' ' . ($e->last_name ?? ''));
+    // Profils de MON entreprise déjà prêtés (mission fournie, en cours ou à venir)
+    $lentProfileIds = Mission::where('supplying_company_id', $company->id)
+        ->whereIn('status', [...self::MISSION_STATUSES, 'trial'])
+        ->where(fn ($q) => $q->whereNull('end_at')->orWhere('end_at', '>=', today()->toDateString()))
+        ->pluck('professional_profile_id')->all();
 
-                // ✅ CORRIGÉ : On ignore un "poste" qui est en fait le nom
-                $clean = fn ($v) => ($v = trim((string) $v)) !== ''
-                    && strcasecmp($v, $name) !== 0
-                    && strcasecmp($v, (string) $e->user?->name) !== 0
-                    && $v !== 'Professionnel' ? $v : null;
+    $rows = $company->employees()
+        ->where('status', 'active')
+        ->with('user.professionalProfile.skills')
+        ->get()
+        ->reject(fn ($e) => $e->user?->professionalProfile
+            && in_array($e->user->professionalProfile->id, $lentProfileIds, true))
+        ->map(function ($e) {
+            // ... ton code inchangé
+        })->values();
 
-                $position = $clean($e->position) ?? $clean($profile?->headline);
-
-                return [
-                    'id'                      => $e->id,
-                    'name'                    => $name ?: ($e->user?->name ?? 'Salarié'),
-                    'position'                => $position,
-                    'professional_profile_id' => $profile?->id,
-                    'avatar_path'             => $profile?->avatar_path,
-                    'headline'                => $position,
-                    'shareable'               => (bool) $profile,
-                    'skills'                  => $profile
-                        ? $profile->skills->map(fn ($s) => [
-                            'id' => $s->id, 'name' => $s->name, 'level' => $s->pivot->level ?? null,
-                        ])->values()
-                        : [],
-                ];
-            })->values();
-
-        return response()->json($rows);
-    }
-
+    return response()->json($rows);
+}
     // ============================================
     // STORE / UPDATE / STATUS / DESTROY
     // ============================================
@@ -251,7 +234,17 @@ class ResourceSharingController extends Controller
 
         if (!$company->employees()->where('user_id', $profile->user_id)->exists()) {
             return response()->json(['message' => "Ce profil n'est pas un salarié de cette entreprise."], 422);
+            $alreadyLent = Mission::where('supplying_company_id', $company->id)
+    ->where('professional_profile_id', $profile->id)
+    ->whereIn('status', [...self::MISSION_STATUSES, 'trial'])
+    ->where(fn ($q) => $q->whereNull('end_at')->orWhere('end_at', '>=', today()->toDateString()))
+    ->exists();
+
+if ($alreadyLent) {
+    return response()->json(['message' => 'Ce salarié est déjà prêté à une autre entreprise.'], 422);
+}
         }
+        
         if ($err = $this->workloadError($data)) {
             return response()->json(['message' => $err, 'errors' => ['workload_value' => [$err]]], 422);
         }

@@ -147,7 +147,9 @@ class TalentMarketController extends Controller
         'eligible_company_ids' => $eligible,
         'can_propose'          => !$isOwner && $isAvailable && !empty($eligible),
         'my_waiting'           => $myWaiting,
-        'waiting_companies'    => $isOwner ? $this->waitingCompanies($offer) : [],
+      'waiting_companies'    => ($isOwner || $myBest)
+    ? $this->waitingCompanies($offer, $isOwner)
+    : [],
         // Priorité de la file d'attente
         'my_priority'          => $iAmFirst ? 'first' : ($myBest ? 'queued' : null),
         'my_position'          => $myPosition,
@@ -380,7 +382,7 @@ if ($info['state'] === 'available' && !$hasQueue) {
                 'contract_type'  => $e->contract_type,
                 'skills'         => $profile ? $profile->skills->take(6)->pluck('name')->values() : [],
                 'lendable'       => $lendable,
-                'publishable'    => (bool) $profile && !$inactive && $lendable,
+            'publishable' => (bool) $profile && !$inactive && $lendable && $kind !== 'loan',
                 'inactive'       => $inactive,
                 'state'          => $info['state'],
                 'available_from' => $info['available_from'],
@@ -749,20 +751,22 @@ if ($info['state'] === 'available' && !$hasQueue) {
             ->where('created_at', '<=', $e->created_at)->count();
     }
 
-    private function waitingCompanies(ResourceOffer $offer): array
-    {
-        return ResourceOfferWaitlist::where('resource_offer_id', $offer->id)
-            ->whereIn('status', ResourceOfferWaitlist::ACTIVE)
-            ->with('company:id,name,logo_path')->oldest()->get()->values()
-            ->map(fn ($e, $i) => [
-                'company_id'       => (int) $e->company_id,
-                'company'          => ['id' => $e->company_id, 'name' => $e->company?->name, 'logo_url' => $e->company?->logo_url],
-                'position'         => $i + 1,
-                'status'           => $e->status,
-                'message'          => $e->message,
-                'desired_start_at' => $e->desired_start_at?->toDateString(),
-            ])->all();
-    }
+   private function waitingCompanies(ResourceOffer $offer, bool $withPrivate = false): array
+{
+    return ResourceOfferWaitlist::where('resource_offer_id', $offer->id)
+        ->whereIn('status', ResourceOfferWaitlist::ACTIVE)
+        ->with('company:id,name,logo_path')->oldest()->get()->values()
+        ->map(fn ($e, $i) => [
+            'company_id' => (int) $e->company_id,
+            'company'    => ['id' => $e->company_id, 'name' => $e->company?->name, 'logo_url' => $e->company?->logo_url],
+            'position'   => $i + 1,
+            'status'     => $e->status,
+        ] + ($withPrivate ? [
+            'message'          => $e->message,
+            'desired_start_at' => $e->desired_start_at?->toDateString(),
+        ] : []))
+        ->all();
+}
 
     private function context($offers, array $myIds): array
     {

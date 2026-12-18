@@ -15,7 +15,7 @@ import {
   PubStyle, Btn, Chip, StatusPill, SearchBox, FilterPills, SortSelect,
   Skeleton, Empty, useCountUp,
 } from "../components/publications/PublicationsKit";
-
+import RequestInsights from "../components/requests/RequestInsights";
 /* ============================================================
    CONFIG
 ============================================================ */
@@ -655,13 +655,16 @@ export default function ResourceRequestCandidates() {
         <Btn to={`/resource-requests/${id}`} variant="secondary" size="md" icon={ExternalLink}>Voir la demande</Btn>
       </header>
 
-      {/* ---------- Indicateurs compacts ---------- */}
-      <div className={`grid grid-cols-2 divide-x divide-y divide-[#102D43]/[.07] overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-y-0 ${GLASS}`}>
-        <Stat icon={Inbox} label="Propositions reçues" value={stats.total} tone="teal" />
-        <Stat icon={Clock3} label="À traiter" value={stats.toTreat} tone="amber" attention={stats.toTreat > 0} />
-        <Stat icon={CheckCircle2} label="Acceptées" value={stats.accepted} tone="blue" />
-        <Stat icon={Users} label="Postes restants" value={stats.remaining} suffix={`/ ${stats.positions}`} tone="violet" />
-      </div>
+    <RequestInsights
+  request={request}
+  proposals={proposals}
+  onFindTalent={() => setTab("matching")}
+  onOpenProposal={(p) => {
+    setTab("proposals");
+    resetFilters();
+    selectProposal(p);
+  }}
+/>
 
       {/* ---------- Barre de contrôle : onglets, recherche, filtres, tri ---------- */}
       <div className={`rounded-2xl p-2.5 ${GLASS}`}>

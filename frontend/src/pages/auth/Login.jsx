@@ -12,6 +12,7 @@ import {
   LockKeyhole,
   Mail,
   ShieldCheck,
+  Network,
   Users,
   Star,
   X,
@@ -29,9 +30,8 @@ import Logo, {
 
 const API_URL = import.meta.env.VITE_API_URL || "/api";
 
-const MINT_GRADIENT = "bg-gradient-to-br from-[#8DF0DC] to-[#5EDCC4]";
+const MINT_GRADIENT = "bg-gradient-to-br from-[#14B5C6] to-[#6AE6DE]";
 
-/* Police de marque pour les titres (vider l'objet pour revenir à Plus Jakarta Sans) */
 const HEADING_STYLE = { fontFamily: BRAND_FONT };
 
 const FIELD_BASE =
@@ -42,7 +42,7 @@ const FIELD_IDLE =
   "border-[color:var(--a-border)] hover:border-[color:var(--a-accent-border)]";
 
 const SOCIAL_BTN =
-  "flex items-center justify-center gap-1.5 rounded-xl border border-[color:var(--a-border)] bg-[color:var(--a-field)] px-2 py-2.5 text-xs font-semibold text-[color:var(--a-muted)] transition hover:border-[color:var(--a-accent-border)] hover:bg-[color:var(--a-field-alt)]";
+  "flex items-center justify-center gap-1.5 rounded-xl border border-[color:var(--a-border)] bg-[color:var(--a-field)] px-2 py-2.5 text-xs font-semibold text-[color:var(--a-muted)] transition hover:-translate-y-0.5 hover:border-[color:var(--a-accent-border)] hover:bg-[color:var(--a-field-alt)]";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -179,7 +179,7 @@ export default function Login() {
     <button
       type="submit"
       disabled={loading || transition}
-      className={`group relative mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl ${MINT_GRADIENT} px-5 py-3 text-sm font-bold text-[#0A1230] shadow-[0_8px_24px_-8px_rgba(94,220,196,0.55)] transition duration-300 hover:-translate-y-0.5 hover:brightness-105 disabled:opacity-60`}
+      className={`group relative mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl ${MINT_GRADIENT} px-5 py-3 text-sm font-bold text-[#0A2A45] shadow-[0_10px_26px_-8px_rgba(20,181,198,0.65)] transition duration-300 hover:-translate-y-0.5 hover:brightness-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6AE6DE]/40 disabled:opacity-60`}
     >
       {loading ? (
         <>
@@ -230,33 +230,33 @@ export default function Login() {
 
         /* ---------- Palette claire ---------- */
         .ts-auth {
-          --a-page: #F3F6FC;
+          --a-page: #EAF5FC;
           --a-panel: #FFFFFF;
           --a-field: #FFFFFF;
-          --a-field-alt: #F5F8FD;
-          --a-border: #DDE3F1;
-          --a-ink: #0B1437;
-          --a-muted: #5B6785;
-          --a-faint: #8A94B0;
-          --a-accent: #0E9F8E;
-          --a-accent-strong: #0B7F72;
-          --a-accent-soft: rgba(20,184,166,.12);
-          --a-accent-border: rgba(14,159,142,.40);
+          --a-field-alt: #F2F9FD;
+          --a-border: #D3E5EE;
+          --a-ink: #0A2A45;
+          --a-muted: #50677D;
+          --a-faint: #7890A8;
+          --a-accent: #0E93A0;
+          --a-accent-strong: #0B7A8A;
+          --a-accent-soft: rgba(20,181,198,.12);
+          --a-accent-border: rgba(14,147,160,.40);
         }
-        /* ---------- Palette sombre (maquette) ---------- */
+        /* ---------- Palette sombre ---------- */
         .dark .ts-auth {
-          --a-page: #0A1230;
-          --a-panel: #0E1738;
-          --a-field: #131E47;
-          --a-field-alt: #172355;
+          --a-page: #0A2A45;
+          --a-panel: #0C3150;
+          --a-field: #14456A;
+          --a-field-alt: #1A5078;
           --a-border: rgba(255,255,255,.10);
           --a-ink: #FFFFFF;
-          --a-muted: #A6B2D1;
-          --a-faint: #7C89AD;
-          --a-accent: #7BE9D3;
-          --a-accent-strong: #A5F3E3;
-          --a-accent-soft: rgba(123,233,211,.14);
-          --a-accent-border: rgba(123,233,211,.45);
+          --a-muted: #A9BCCD;
+          --a-faint: #7890A8;
+          --a-accent: #6AE6DE;
+          --a-accent-strong: #A8F1EE;
+          --a-accent-soft: rgba(106,230,222,.14);
+          --a-accent-border: rgba(106,230,222,.45);
         }
 
         .ts-auth input:-webkit-autofill,
@@ -267,95 +267,124 @@ export default function Login() {
           -webkit-text-fill-color: var(--a-ink) !important;
           transition: background-color 5000s ease-in-out 0s;
         }
+
+        .ts-auth .ts-dash { animation: tsDash 1.6s linear infinite; }
+        .ts-auth .ts-float { animation: tsFloat 4.5s ease-in-out infinite; }
+        .ts-auth .ts-float-2 { animation: tsFloat 5.2s ease-in-out infinite .6s; }
+        .ts-auth .ts-float-3 { animation: tsFloat 4.8s ease-in-out infinite 1.1s; }
+        @keyframes tsDash { to { stroke-dashoffset: -22; } }
+        @keyframes tsFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+        @media (prefers-reduced-motion: reduce) {
+          .ts-auth *, .ts-auth *::before, .ts-auth *::after {
+            animation-duration: .01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important;
+          }
+        }
       `}</style>
 
       {/* PANNEAU GAUCHE */}
       <section className="relative hidden min-h-screen overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
         <div className="pointer-events-none absolute inset-0">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0A1230] via-[#0D1740] to-[#111A4E]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0A2A45] via-[#0D3556] to-[#14456A]" />
           <div
-            className="absolute inset-0 opacity-[0.12]"
+            className="absolute inset-0 opacity-[0.14]"
             style={{
               backgroundImage:
-                "linear-gradient(rgba(123,233,211,.17) 1px, transparent 1px), linear-gradient(90deg, rgba(123,233,211,.17) 1px, transparent 1px)",
+                "linear-gradient(rgba(106,230,222,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(106,230,222,.2) 1px, transparent 1px)",
               backgroundSize: "46px 46px",
               maskImage: "linear-gradient(to bottom, black, transparent 90%)",
+              WebkitMaskImage: "linear-gradient(to bottom, black, transparent 90%)",
             }}
           />
-          <div className="absolute -left-40 -top-32 h-[470px] w-[470px] rounded-full bg-[#5EDCC4]/10 blur-[110px]" />
-          <div className="absolute -bottom-36 -right-20 h-[480px] w-[480px] rounded-full bg-indigo-500/20 blur-[110px]" />
+          <div className="absolute -left-40 -top-32 h-[470px] w-[470px] rounded-full bg-[#27BFE6]/20 blur-[110px]" />
+          <div className="absolute -bottom-36 -right-20 h-[480px] w-[480px] rounded-full bg-[#6AE6DE]/10 blur-[110px]" />
         </div>
 
         <Link
           to="/"
           aria-label="TalentShare, accueil"
-          className="relative z-10 inline-flex w-fit rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7BE9D3]"
+          className="relative z-10 inline-flex w-fit rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6AE6DE]"
         >
           <Logo size={48} onDark />
         </Link>
 
         <div className="relative z-10 my-8 max-w-xl">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#7BE9D3]/25 bg-[#7BE9D3]/[0.07] px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-[#7BE9D3] backdrop-blur">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#6AE6DE]/25 bg-[#6AE6DE]/[0.07] px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-[#6AE6DE] backdrop-blur">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5EDCC4] opacity-50" />
-              <span className="relative h-1.5 w-1.5 rounded-full bg-[#5EDCC4]" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#6AE6DE] opacity-50" />
+              <span className="relative h-1.5 w-1.5 rounded-full bg-[#6AE6DE]" />
             </span>
             Le réseau professionnel nouvelle génération
           </div>
           <h1
             style={HEADING_STYLE}
-            className="text-3xl font-bold leading-[1.18] tracking-[-0.01em] xl:text-[38px]"
+            className="text-3xl font-bold leading-[1.18] tracking-[-0.01em] xl:text-[40px]"
           >
             Le talent existe.
             <br />
-            <span className="bg-gradient-to-r from-[#7BE9D3] via-[#5EDCC4] to-[#9AF2E2] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#14B5C6] to-[#6AE6DE] bg-clip-text text-transparent">
               Connectons-le aux bonnes opportunités.
             </span>
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-7 text-[#AEBAD8]">
+          <p className="mt-4 max-w-md text-sm leading-7 text-[#B5C8D8]">
             Retrouvez les entreprises, les professionnels et les jeunes talents qui font des compétences le point de départ de nouvelles collaborations.
           </p>
 
-          <div className="relative mt-8 max-w-[480px]">
-            <div className="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#5EDCC4]/15 blur-[65px]" />
-            <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 510 190" fill="none" aria-hidden="true">
-              <path d="M85 70 L255 95 L425 70 M255 95 L255 160" stroke="#7BE9D3" strokeOpacity=".35" strokeWidth="1.5" strokeDasharray="5 6" />
-              <circle cx="85" cy="70" r="3.5" fill="#7BE9D3" />
-              <circle cx="425" cy="70" r="3.5" fill="#F5A25D" />
-              <circle cx="255" cy="160" r="3.5" fill="#7BE9D3" />
+          {/* Mini écosystème */}
+          <div className="relative mt-8 h-[250px] max-w-[500px]">
+            <div className="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#27BFE6]/25 blur-[65px]" />
+            <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 500 250" fill="none" aria-hidden="true">
+              <circle cx="250" cy="125" r="70" stroke="#6AE6DE" strokeOpacity=".25" strokeDasharray="3 7" />
+              {["M250 125 L95 50", "M250 125 L405 50", "M250 125 L250 215"].map((d) => (
+                <g key={d}>
+                  <path d={d} stroke="#6AE6DE" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="5 6" className="ts-dash" />
+                  <circle r="3.5" fill="#6AE6DE">
+                    <animateMotion dur="3.4s" repeatCount="indefinite" path={d} />
+                  </circle>
+                </g>
+              ))}
             </svg>
-            <div className="relative grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-white/10 bg-[#131E47]/90 p-3 backdrop-blur-md">
-                <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-[#7BE9D3]/10 text-[#7BE9D3]"><Building2 size={17} /></span>
-                <p className="text-xs font-bold text-white">Entreprises</p>
-                <p className="mt-0.5 text-[10px] leading-4 text-[#9DAACB]">Trouvez les compétences</p>
-              </div>
-              <div className="rounded-xl border border-[#7BE9D3]/30 bg-[#7BE9D3]/[0.09] p-3 backdrop-blur-md">
-                <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-[#7BE9D3]/15 text-[#A5F3E3]"><Users size={17} /></span>
-                <p className="text-xs font-bold text-white">Professionnels</p>
-                <p className="mt-0.5 text-[10px] leading-4 text-[#9DAACB]">Partagez vos talents</p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-[#131E47]/90 p-3 backdrop-blur-md">
-                <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-[#7BE9D3]/10 text-[#7BE9D3]"><GraduationCap size={17} /></span>
-                <p className="text-xs font-bold text-white">Jeunes talents</p>
-                <p className="mt-0.5 text-[10px] leading-4 text-[#9DAACB]">Lancez votre carrière</p>
-              </div>
+
+            <div className={`absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl ${MINT_GRADIENT} text-[#0A2A45] shadow-[0_16px_40px_-10px_rgba(20,181,198,.7)]`}>
+              <Network size={26} strokeWidth={1.8} />
+            </div>
+
+            <div className="ts-float absolute left-0 top-2 w-[38%] rounded-xl border border-white/10 bg-[#14456A]/85 p-3 backdrop-blur-md">
+              <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#6AE6DE]/10 text-[#6AE6DE]"><Building2 size={17} /></span>
+              <p className="text-xs font-bold text-white">Entreprises</p>
+              <p className="mt-0.5 text-[10px] leading-4 text-[#8FA9BF]">Trouvez les compétences</p>
+            </div>
+            <div className="ts-float-2 absolute right-0 top-2 w-[38%] rounded-xl border border-[#6AE6DE]/30 bg-[#6AE6DE]/[0.09] p-3 backdrop-blur-md">
+              <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#6AE6DE]/15 text-[#A8F1EE]"><Users size={17} /></span>
+              <p className="text-xs font-bold text-white">Professionnels</p>
+              <p className="mt-0.5 text-[10px] leading-4 text-[#8FA9BF]">Partagez vos talents</p>
+            </div>
+            <div className="ts-float-3 absolute bottom-0 left-1/2 w-[38%] -translate-x-1/2 rounded-xl border border-white/10 bg-[#14456A]/85 p-3 backdrop-blur-md">
+              <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-[#6AE6DE]/10 text-[#6AE6DE]"><GraduationCap size={17} /></span>
+              <p className="text-xs font-bold text-white">Jeunes talents</p>
+              <p className="mt-0.5 text-[10px] leading-4 text-[#8FA9BF]">Lancez votre carrière</p>
             </div>
           </div>
-          <div className="mt-6 flex items-center gap-2.5 text-xs text-[#9DAACB]">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#7BE9D3]/20 bg-[#7BE9D3]/10 text-[#7BE9D3]"><ShieldCheck size={15} /></span>
+
+          <div className="mt-6 flex items-center gap-2.5 text-xs text-[#8FA9BF]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#6AE6DE]/20 bg-[#6AE6DE]/10 text-[#6AE6DE]"><ShieldCheck size={15} /></span>
             <span>Une communauté fondée sur la confiance et la collaboration.</span>
           </div>
         </div>
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[10px] text-[#7C89AD]">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[10px] text-[#7890A8]">
           <span>© {new Date().getFullYear()} TalentShare · Madagascar</span>
           <Slogan onDark className="text-[10px]" />
         </div>
       </section>
 
       {/* PANNEAU DROIT (Formulaire) */}
-      <section className="relative flex min-h-screen flex-col bg-[color:var(--a-panel)] px-5 py-4 sm:px-10 lg:px-12 xl:px-16">
-        <header className="flex items-center justify-between">
+      <section className="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-[#EAF5FC] via-[#F4FAFE] to-[#D9F5F3] px-5 py-4 sm:px-10 lg:px-12 xl:px-16 dark:from-[#0C3150] dark:via-[#0C3150] dark:to-[#0A2A45]">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#27BFE6]/15 blur-[90px]" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#6AE6DE]/20 blur-[90px]" />
+
+        <header className="relative flex items-center justify-between">
           <Link
             to="/"
             aria-label="TalentShare, accueil"
@@ -364,15 +393,15 @@ export default function Login() {
             <Logo size={38} onDark={isDark} />
           </Link>
           <div className="hidden lg:block" />
-          <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-medium text-[color:var(--a-muted)] transition hover:text-[color:var(--a-accent)]">
+          <Link to="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[color:var(--a-muted)] transition hover:bg-[color:var(--a-accent-soft)] hover:text-[color:var(--a-accent)]">
             <span className="hidden sm:inline">Retour à l'accueil</span>
             <span className="sm:hidden">Accueil</span>
             <ArrowUpRight size={14} />
           </Link>
         </header>
 
-        <div className="flex flex-1 items-center justify-center py-4">
-          <div className="w-full max-w-[420px]">
+        <div className="relative flex flex-1 items-center justify-center py-4">
+          <div className="w-full max-w-[440px] rounded-[28px] border border-white/80 bg-white/80 p-6 shadow-[0_30px_70px_-30px_rgba(10,42,69,0.35)] backdrop-blur-xl sm:p-8 dark:border-white/10 dark:bg-[#0C3150]/80 dark:shadow-none">
             <div className="mb-6">
               <div className="mb-3 hidden h-11 w-11 items-center justify-center rounded-xl border border-[color:var(--a-accent-border)] bg-[color:var(--a-accent-soft)] text-[color:var(--a-accent)] shadow-sm lg:flex">
                 <Fingerprint size={22} strokeWidth={1.7} />
@@ -414,7 +443,7 @@ export default function Login() {
                     }
 
                     return (
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${MINT_GRADIENT} text-sm font-extrabold text-[#0A1230]`}>
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${MINT_GRADIENT} text-sm font-extrabold text-[#0A2A45]`}>
                         {(lastUser.name || lastUser.email || "U").charAt(0).toUpperCase()}
                       </div>
                     );
@@ -517,7 +546,7 @@ export default function Login() {
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-[color:var(--a-border)] py-3 text-[10px] text-[color:var(--a-faint)]">
+        <footer className="relative flex flex-wrap items-center justify-center gap-x-4 gap-y-1 py-3 text-[10px] text-[color:var(--a-faint)]">
           <span className="flex items-center gap-1"><ShieldCheck size={12} className="text-[color:var(--a-accent)]" /> Connexion sécurisée</span>
           <span>© {new Date().getFullYear()} TalentShare</span>
         </footer>
@@ -527,43 +556,44 @@ export default function Login() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center overflow-hidden bg-[#0A1230] px-6 text-white"
+          className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center overflow-hidden bg-[#0A2A45] px-6 text-white"
         >
           <div
-            className="absolute inset-0 z-[-1] opacity-[0.12]"
+            className="absolute inset-0 z-[-1] opacity-[0.14]"
             style={{
               backgroundImage:
-                "linear-gradient(rgba(123,233,211,.15) 1px, transparent 1px), linear-gradient(90deg, rgba(123,233,211,.15) 1px, transparent 1px)",
+                "linear-gradient(rgba(106,230,222,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(106,230,222,.18) 1px, transparent 1px)",
               backgroundSize: "48px 48px",
               maskImage: "radial-gradient(ellipse at center, black 5%, transparent 75%)",
+              WebkitMaskImage: "radial-gradient(ellipse at center, black 5%, transparent 75%)",
             }}
           />
-          <div className="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#5EDCC4]/[0.08] blur-[90px] sm:h-[500px] sm:w-[500px]" />
+          <div className="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#27BFE6]/[0.18] blur-[90px] sm:h-[500px] sm:w-[500px]" />
           <div className="relative z-10 mx-auto flex w-full max-w-md flex-col items-center text-center">
             <div className="relative flex h-36 w-36 items-center justify-center">
-              <div className="absolute inset-0 rounded-[34px] border border-[#7BE9D3]/30" />
-              <div className="absolute -inset-2 rounded-[38px] border border-[#7BE9D3]/15" />
-              <LogoMark size={88} className="drop-shadow-[0_0_30px_rgba(94,220,196,.35)]" />
-              <div className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#131E47] text-[#7BE9D3]"><Star size={15} /></div>
-              <div className="absolute -bottom-2 -left-2 flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#131E47] text-[#7BE9D3]"><Check size={15} /></div>
+              <div className="absolute inset-0 rounded-[34px] border border-[#6AE6DE]/30" />
+              <div className="absolute -inset-2 rounded-[38px] border border-[#6AE6DE]/15" />
+              <LogoMark size={88} className="drop-shadow-[0_0_30px_rgba(20,181,198,.45)]" />
+              <div className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#14456A] text-[#6AE6DE]"><Star size={15} /></div>
+              <div className="absolute -bottom-2 -left-2 flex h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-[#14456A] text-[#6AE6DE]"><Check size={15} /></div>
             </div>
             <div
               className="mt-6 text-base font-bold tracking-[0.02em]"
               style={{ fontFamily: BRAND_FONT }}
             >
-              <span className="text-[#16B8B1]">T</span>alent
-              <span className="text-[#16B8B1]">S</span>hare
+              <span className="text-[#14B5C6]">T</span>alent
+              <span className="text-[#14B5C6]">S</span>hare
             </div>
             <Slogan onDark className="mt-1.5 text-[9px]" />
-            <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#7BE9D3]/15 bg-[#7BE9D3]/[0.07] px-3.5 py-1.5 text-[10px] font-semibold tracking-wide text-[#7BE9D3]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7BE9D3]" /> Accès sécurisé
+            <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#6AE6DE]/15 bg-[#6AE6DE]/[0.07] px-3.5 py-1.5 text-[10px] font-semibold tracking-wide text-[#6AE6DE]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6AE6DE]" /> Accès sécurisé
             </div>
             <h2
               style={HEADING_STYLE}
               className="mt-4 text-xl font-bold tracking-[-0.01em] sm:text-2xl"
             >
               {welcome ? "Bienvenue dans votre" : "Votre réseau."}
-              <span className="mt-1 block bg-gradient-to-r from-[#7BE9D3] via-[#5EDCC4] to-white bg-clip-text text-transparent">
+              <span className="mt-1 block bg-gradient-to-r from-[#14B5C6] via-[#6AE6DE] to-white bg-clip-text text-transparent">
                 {welcome ? "nouvel espace." : "Vos opportunités."}
               </span>
             </h2>
@@ -573,10 +603,10 @@ export default function Login() {
                 : "Nous préparons votre espace professionnel. Encore un instant..."}
             </p>
             <div className="mt-6 h-1 w-full max-w-[200px] overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-full origin-left scale-x-0 animate-[tsProgress_2.6s_cubic-bezier(.35,0,.2,1)_forwards] rounded-full bg-gradient-to-r from-[#7BE9D3] to-[#B5F5EA]" />
+              <div className="h-full w-full origin-left scale-x-0 animate-[tsProgress_2.6s_cubic-bezier(.35,0,.2,1)_forwards] rounded-full bg-gradient-to-r from-[#14B5C6] to-[#B8F3F0]" />
             </div>
             <div className="mt-8 flex items-center gap-1.5 text-[10px] text-white/40">
-              <ShieldCheck size={12} className="text-[#7BE9D3]/70" /> Connecter les talents. Créer de la valeur.
+              <ShieldCheck size={12} className="text-[#6AE6DE]/70" /> Connecter les talents. Créer de la valeur.
             </div>
           </div>
           <style>{`@keyframes tsProgress { 0% { transform: scaleX(0); } 20% { transform: scaleX(.18); } 65% { transform: scaleX(.76); } 100% { transform: scaleX(1); } }`}</style>

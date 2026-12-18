@@ -51,10 +51,12 @@ const budgetRange = (min, max) => {
 const URGENT = { from: "#FB7185", to: "#E11D48" };
 const REQUEST_ACCENT = { from: "#36CFC9", to: "#0E7180" };
 
+// MODIFICATION 1 : Retour au chemin classique
 const candidatesPath = (id) => `/resource-requests/${id}/candidates`;
 
 export default function RequestsSection({ onStats }) {
   const { user } = useAuth();
+  
   const [company, setCompany] = useState(null);
   const [companyChecked, setCompanyChecked] = useState(false);
   const [requests, setRequests] = useState([]);
@@ -213,6 +215,7 @@ export default function RequestsSection({ onStats }) {
         />
       )}
 
+      {/* MODIFICATION 4 : Retour à la condition d'origine */}
       {selectedRequest && (
         <RequestDetailModal
           request={selectedRequest}

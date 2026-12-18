@@ -79,10 +79,10 @@ const PHONE_REGEX = /^(?:\+261|0)\s?(?:3[23478]|20)\s?\d{2}\s?\d{3}\s?\d{2}$/;
 function Section({ icon: Icon, title, hint, children }) {
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex items-center gap-3.5 border-b border-[#0B3445]/10 bg-gradient-to-r from-[#16B8B1]/[0.07] to-transparent px-5 py-4 sm:px-6 dark:border-white/10">
+      <div className="flex items-center gap-3.5 border-b border-[#0B2235]/10 bg-gradient-to-r from-[#16B8B1]/[0.07] to-transparent px-5 py-4 sm:px-6 dark:border-white/10">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#16B8B1]/15 text-[#0F9691] dark:text-[#5EE0DA]"><Icon size={18} /></span>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B3445] dark:text-white">{title}</h3>
+          <h3 className="text-[15px] font-extrabold tracking-tight text-[#0B2235] dark:text-white">{title}</h3>
           {hint && <p className="text-[12px] leading-snug text-slate-400">{hint}</p>}
         </div>
       </div>
@@ -196,7 +196,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
               </button>
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickLogo} />
               <div>
-                <p className="text-[14px] font-bold tracking-tight text-[#0B3445] dark:text-white">Logo</p>
+                <p className="text-[14px] font-bold tracking-tight text-[#0B2235] dark:text-white">Logo</p>
                 <p className="text-[12px] text-slate-400">PNG, JPG ou SVG — 3 Mo maximum.</p>
                 <Btn type="button" variant="soft" size="sm" className="mt-2.5" onClick={() => fileRef.current?.click()}>{logoSrc ? "Changer le logo" : "Ajouter un logo"}</Btn>
               </div>
@@ -262,7 +262,7 @@ export default function UniversityForm({ initial, onSubmit, submitting, submitLa
           </Section>
 
           {!compact && (
-            <Card className="relative flex items-center gap-4 overflow-hidden bg-gradient-to-br from-[#0B3445] to-[#0F3B4A] p-5 text-white ring-0">
+            <Card className="relative flex items-center gap-4 overflow-hidden bg-gradient-to-br from-[#0B2235] to-[#0F3B4A] p-5 text-white ring-0">
               <span className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#16B8B1]/20 blur-2xl" />
               <Avatar name={f.name || "?"} src={logoPreview ? undefined : initial?.logo_path} size={56} round="rounded-2xl" />
               <div className="relative min-w-0">

@@ -44,10 +44,7 @@ export default function UniversityBroadcast({ programs = [] }) {
 
   return (
     <div className="font-['Plus_Jakarta_Sans',sans-serif]">
-      <Btn variant="dark" onClick={() => setOpen(true)}>
-        <Megaphone size={15} className="mr-2" />
-        Diffuser une offre
-      </Btn>
+     
 
       <Modal
         open={open}
@@ -86,7 +83,7 @@ export default function UniversityBroadcast({ programs = [] }) {
                       "rounded-2xl border px-4 py-2.5 text-[13px] font-semibold transition",
                       active
                         ? "border-[#16B8B1] bg-[#16B8B1]/10 text-[#0F9691] ring-4 ring-[#16B8B1]/10 dark:text-[#5EE0DA]"
-                        : "border-[#0B3445]/10 bg-white/75 text-slate-600 hover:border-[#0B3445]/15 dark:border-white/10 dark:bg-transparent dark:text-slate-300"
+                        : "border-[#0B2235]/10 bg-white/75 text-slate-600 hover:border-[#0B2235]/15 dark:border-white/10 dark:bg-transparent dark:text-slate-300"
                     )}
                   >
                     {label}

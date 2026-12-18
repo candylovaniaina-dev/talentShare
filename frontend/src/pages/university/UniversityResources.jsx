@@ -1,500 +1,711 @@
-import React, { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertCircle, CalendarClock, CalendarDays, Check, ChevronRight, Clock,
-  GraduationCap, Inbox, Layers, LayoutGrid, List, Rocket, Search,
-  Target, Users,
+  ArrowRight, Briefcase, Building2, CalendarClock, ChevronRight, Check, Clock, FileText, GraduationCap, Inbox,
+  Laptop, Layers, LayoutGrid, Lightbulb, List as ListIcon, MapPin, Minus, Repeat, Search, Send, TrendingUp, Users,
 } from "lucide-react";
 import api from "../../services/api";
-import {
-  Avatar, Btn, Card, Empty, Input, LABELS, Spinner, SuccessModal, Tabs,
-  cx, errMsg, fmtDate, useFetch, useToast,
-} from "./ui";
-import PublishResourceModal from "./PublishResourceModal";
-import { useUniConfirm, UniDone } from "../../components/university/UniConfirm";
+import { Avatar, LABELS, Spinner, cx, errMsg, fmtDate, useFetch, useToast } from "./ui";
+import { useUniConfirm } from "../../components/university/UniConfirm";
 import OfferDrawer from "../../components/university/OfferDrawer";
-import RequestsTab from "../../components/university/RequestsTab";
+import { INK, MUTED, MatchModal, Ring, Track } from "./ResourceFlow";
+import PlacementHeader from "./PlacementHeader";
+import { BTN, CARD, CARD_LINK, CHIP, FIELD, LINK, PILL, SUBTLE, TINTS } from "./resourceTokens";
 
-/* ------------------------------------------------------------------ */
-/*  Constantes & utilitaires                                           */
-/* ------------------------------------------------------------------ */
-const TYPE_STYLE = {
-  stage: { icon: GraduationCap, band: "from-[#0B3445] via-[#12364D] to-[#16B8B1]", chip: "bg-[#16B8B1]/12 text-[#0F9691]" },
-  alternance: { icon: CalendarClock, band: "from-[#1B2A6B] via-[#243B94] to-[#3478E8]", chip: "bg-[#3478E8]/10 text-[#3478E8]" },
-  premier_emploi: { icon: Rocket, band: "from-[#7A3E00] via-[#B45F06] to-[#E8913A]", chip: "bg-amber-400/15 text-amber-600" },
-  mission: { icon: Target, band: "from-[#3B1D6E] via-[#5B34B0] to-[#7C5CFC]", chip: "bg-violet-500/10 text-violet-600" },
-  autre: { icon: Layers, band: "from-slate-700 via-slate-600 to-slate-500", chip: "bg-slate-200/70 text-slate-600" },
+/* ───────────── Helpers ───────────── */
+const daysLeft = (d) => (d ? Math.ceil((new Date(`${String(d).slice(0, 10)}T23:59:59`) - Date.now()) / 86400000) : null);
+const plural = (n, word) => `${n} ${word}${n > 1 ? "s" : ""}`;
+const statusOf = (o) => LABELS.resStatus[o.status] || o.status;
+const ago = (d) => {
+  const h = Math.max(0, Math.floor((Date.now() - new Date(d)) / 3600000));
+  return h < 1 ? "à l'instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} j`;
 };
 
-const STATUS_DOT = { published: "bg-emerald-400", filled: "bg-sky-400", closed: "bg-slate-400", draft: "bg-amber-400" };
-
-const norm = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-const first = (name) => String(name || "").trim().split(/\s+/)[0];
-
-/** Photo d'un étudiant : tolère plusieurs formes de données renvoyées par l'API. */
-const avatarOf = (s) =>
-  s?.avatar_url || s?.avatar_path || s?.photo_url || s?.photo || s?.avatar ||
-  s?.user?.professional_profile?.avatar_path || s?.user?.professionalProfile?.avatar_path || s?.user?.avatar_path || null;
-
-const daysLeft = (d) => {
-  if (!d) return null;
-  const t = new Date(`${String(d).slice(0, 10)}T00:00:00`);
-  const n = new Date(); n.setHours(0, 0, 0, 0);
-  return Math.round((t - n) / 86400000);
+/* Type de proposition */
+const KINDS = {
+  stage: { label: "Stage", icon: GraduationCap, tint: TINTS.blue },
+  alternance: { label: "Alternance", icon: Repeat, tint: TINTS.violet },
+  freelance: { label: "Freelance", icon: Laptop, tint: TINTS.amber },
+  emploi: { label: "Emploi", icon: Briefcase, tint: TINTS.teal },
+  projet: { label: "Projet", icon: Lightbulb, tint: "bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300" },
+  autre: { label: "Opportunité", icon: Building2, tint: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300" },
 };
-const deadlineText = (dl) =>
-  dl === null ? "Pas de limite" : dl < 0 ? `Délai dépassé de ${-dl} j` : dl === 0 ? "Aujourd'hui" : dl === 1 ? "Demain" : `Dans ${dl} j`;
-const timeProgress = (from, to) => {
-  if (!from || !to) return 0;
-  const a = new Date(from).getTime(), b = new Date(`${String(to).slice(0, 10)}T23:59:59`).getTime();
-  if (b <= a) return 100;
-  return Math.max(0, Math.min(100, Math.round(((Date.now() - a) / (b - a)) * 100)));
+const KIND_RULES = [
+  ["alternance", /alternan|apprenti/], ["stage", /stage|stagiaire|intern/], ["freelance", /freelance|free-lance|ind[ée]pendant|mission/],
+  ["emploi", /\bcdi\b|\bcdd\b|emploi|recrut|embauche|\bjob\b|\bposte\b/], ["projet", /projet|hackathon|b[ée]n[ée]vol|project/],
+];
+const kindOf = (o) => {
+  const sources = [[o.type, o.contract_type, o.kind, o.offer_type, o.contract].filter(Boolean).join(" "), o.title, o.description];
+  for (const src of sources) {
+    const t = String(src || "").toLowerCase();
+    const hit = KIND_RULES.find(([, re]) => re.test(t));
+    if (hit) return { id: hit[0], ...KINDS[hit[0]] };
+  }
+  return { id: "autre", ...KINDS.autre };
 };
 
-/* ------------------------------------------------------------------ */
-/*  Petits blocs réutilisables                                         */
-/* ------------------------------------------------------------------ */
-function Stack({ students = [], total = 0, size = 30 }) {
+/* Couleur par statut */
+const TONES = {
+  published: { dot: "bg-[#16B8B1]", chip: "bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300" },
+  draft: { dot: "bg-amber-400", chip: "bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300" },
+  closed: { dot: "bg-slate-400", chip: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300" },
+  expired: { dot: "bg-rose-400", chip: "bg-rose-50 text-rose-600 dark:bg-rose-400/10 dark:text-rose-300" },
+};
+const toneOf = (s) => TONES[s] || { dot: "bg-sky-400", chip: "bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300" };
+
+/* ───────────── Briques visuelles ───────────── */
+function Tile({ icon: Icon, tint, size = 40 }) {
   return (
-    <div className="flex items-center">
-      {students.slice(0, 4).map((s, i) => (
-        <span key={s.id} className={cx("rounded-full ring-2 ring-white dark:ring-[#0E2A3D]", i && "-ml-2.5")}>
-          <Avatar name={s.name} src={avatarOf(s)} size={size} round="rounded-full" />
-        </span>
-      ))}
-      {total > 4 && (
-        <span style={{ height: size, minWidth: size }} className="-ml-2.5 flex items-center justify-center rounded-full bg-[#0B3445] px-1.5 text-[10.5px] font-bold text-white ring-2 ring-white dark:ring-[#0E2A3D]">+{total - 4}</span>
-      )}
-    </div>
-  );
-}
-
-function StatusPill({ status, dark }) {
-  return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold", dark ? "bg-white/15 text-white" : "bg-white/60 text-[#0B3445] dark:bg-white/10 dark:text-white")}>
-      <span className={cx("h-1.5 w-1.5 rounded-full", STATUS_DOT[status] || "bg-slate-400")} />{LABELS.resStatus[status] || status}
+    <span style={{ height: size, width: size }} className={cx("grid shrink-0 place-items-center rounded-xl", TINTS[tint])}>
+      <Icon size={size * 0.45} strokeWidth={2} />
     </span>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  En-tête sobre : résumé en une phrase + priorités calculées         */
-/* ------------------------------------------------------------------ */
-function Header({ offers, pending, priorities }) {
-  const published = offers.filter((o) => o.status === "published");
-  const filled = offers.filter((o) => o.status === "filled").length;
-  const proposed = published.reduce((n, o) => n + (o.students_count || 0), 0);
-
-  const headline = offers.length === 0
-    ? "Publiez votre première ressource"
-    : `${plural(published.length, "ressource active", "ressources actives")}`;
-  const sub = offers.length === 0
-    ? "Proposez un groupe d'étudiants vérifiés aux entreprises depuis l'Accueil."
-    : `${plural(proposed, "étudiant proposé", "étudiants proposés")} · ${plural(pending, "demande à traiter", "demandes à traiter")} · ${plural(filled, "pourvue", "pourvues")}`;
-
+function KindTile({ kind, small = false }) {
+  const Icon = kind.icon;
   return (
-    <section className="rounded-[28px] border border-[#0B3445]/10 bg-white/75 p-5 shadow-[0_1px_2px_rgba(11,31,51,.04)] sm:p-6 dark:border-white/10 dark:bg-white/[0.06]">
-      <div className="flex items-start gap-3">
-        <span className="mt-1.5 h-6 w-1 rounded-full bg-[#16B8B1]" />
-        <div className="min-w-0">
-          <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#0B3445] dark:text-white sm:text-[26px]">{headline}</h2>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-[#0B3445]/60 dark:text-slate-400">{sub}</p>
-        </div>
-      </div>
+    <span title={kind.label} className={cx("grid shrink-0 place-items-center", kind.tint,
+      small ? "h-6 w-6 rounded-lg ring-2 ring-white dark:ring-slate-900" : "h-10 w-10 rounded-xl")}>
+      <Icon size={small ? 13 : 18} strokeWidth={2.2} />
+    </span>
+  );
+}
 
-      {offers.length > 0 && (
-        <div className="mt-5 border-t border-[#0B3445]/10 pt-4 dark:border-white/10">
-          <p className="mb-2.5 text-[12px] font-semibold text-slate-400">À traiter en priorité</p>
-          {priorities.length === 0 ? (
-            <p className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1.5 text-[12.5px] font-semibold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"><Check size={13} />Tout est à jour, rien d'urgent.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {priorities.map((p) => (
-                <button key={p.id} type="button" onClick={p.action}
-                  className={cx("group inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-semibold ring-1 transition hover:brightness-95",
-                    p.tone === "amber" ? "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-200 dark:ring-amber-300/20"
-                      : p.tone === "rose" ? "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-200 dark:ring-rose-300/20"
-                      : "bg-white/60 text-[#0B3445] ring-white/90 dark:bg-white/10 dark:text-white dark:ring-white/15")}>
-                  <p.icon size={13} className="shrink-0" /><span className="truncate">{p.text}</span>
-                  <ChevronRight size={13} className="shrink-0 opacity-60 transition group-hover:translate-x-0.5" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+/* Courbe cumulée sur 6 mois */
+function Spark({ dates, id }) {
+  const W = 96, H = 36;
+  const pts = [5, 4, 3, 2, 1, 0].map((m) => { const end = new Date(); end.setMonth(end.getMonth() - m); return dates.filter((d) => new Date(d) <= end).length; });
+  const max = Math.max(...pts, 1);
+  const xy = pts.map((v, i) => [(i * W) / 5, H - 4 - (v / max) * (H - 10)]);
+  const line = xy.map(([x, y]) => `${x},${y}`).join(" ");
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-10 w-24 shrink-0 overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id={`spark-${id}`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="#16B8B1" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#16B8B1" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon fill={`url(#spark-${id})`} points={`0,${H} ${line} ${W},${H}`} />
+      <polyline fill="none" stroke="#16B8B1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={line} />
+      <circle cx={lx} cy={ly} r="3" fill="#fff" stroke="#16B8B1" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function Box({ title, onMore, className, children }) {
+  return (
+    <section className={cx(CARD, "flex min-w-0 flex-col p-5", className)}>
+      <header className="mb-4 flex items-center justify-between gap-2">
+        <h2 className={cx("text-[14.5px] font-extrabold tracking-tight", INK)}>{title}</h2>
+        {onMore && <button type="button" onClick={onMore} className={LINK}>Voir tout<ChevronRight size={14} /></button>}
+      </header>
+      {children}
     </section>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Carte d'une ressource (vue grille)                                 */
-/* ------------------------------------------------------------------ */
-function OfferCard({ o, onOpen }) {
-  const T = TYPE_STYLE[o.type] || TYPE_STYLE.autre;
-  const Icon = T.icon;
-  const dl = daysLeft(o.deadline);
-  const live = o.status === "published";
-  const urgent = live && dl !== null && dl <= 7;
-  const empty = o.students_count === 0;
-  const progress = timeProgress(o.created_at, o.deadline);
-  const names = (o.students || []).slice(0, 2).map((s) => first(s.name)).filter(Boolean);
-  const skills = o.skills || [];
+const Nothing = ({ text }) => <p className={cx("col-span-full m-auto py-10 text-center text-[12.5px]", MUTED)}>{text}</p>;
+
+/* Pile d'avatars */
+function Stack({ items, photos, size = 32, max = 4, src }) {
+  const shown = items.slice(0, max);
+  const rest = items.length - shown.length;
+  return (
+    <span className="flex items-center">
+      {shown.map((s, i) => (
+        <span key={s.id ?? i} title={s.name} className="-mr-2 rounded-full ring-2 ring-white dark:ring-slate-900">
+          <Avatar name={s.name} src={src ? src(s) : photos?.[s.id]} size={size} round="rounded-full" />
+        </span>
+      ))}
+      {rest > 0 && <span style={{ height: size, width: size }} className="grid place-items-center rounded-full bg-slate-100 text-[10.5px] font-extrabold text-slate-600 ring-2 ring-white dark:bg-white/10 dark:text-slate-300 dark:ring-slate-900">+{rest}</span>}
+    </span>
+  );
+}
+
+const Bar = ({ show, pct, color }) => (
+  <span className="block h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+    {show && <span className={cx("block h-full rounded-full", color)} style={{ width: `${pct}%` }} />}
+  </span>
+);
+
+function metaOf(o, requests, programOf) {
+  const mine = requests.filter((r) => r.offer?.id === o.id);
+  const students = o.students || [];
+  const d = daysLeft(o.deadline);
+  const start = o.created_at ? new Date(o.created_at).getTime() : null;
+  const end = o.deadline ? new Date(`${String(o.deadline).slice(0, 10)}T23:59:59`).getTime() : null;
+  const pct = start && end && end > start ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
+  const late = d !== null && d < 0;
+  const soon = d !== null && d >= 0 && d <= 14;
+  return {
+    kind: kindOf(o), tone: toneOf(o.status), mine, students, d, late, soon,
+    pct: late ? 100 : pct,
+    pending: mine.filter((r) => r.status === "pending").length,
+    accepted: mine.filter((r) => r.status === "accepted").length,
+    companies: [...new Map(mine.filter((r) => r.company).map((r) => [r.company.id, r.company])).values()],
+    count: o.students_count ?? students.length,
+    barColor: late ? "bg-rose-400" : soon ? "bg-amber-400" : "bg-[#16B8B1]",
+    dayColor: late ? "text-rose-500" : soon ? "text-amber-600" : INK,
+    programOf,
+  };
+}
+
+const StatusChip = ({ o, tone }) => (
+  <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", tone.chip)}>
+    <span className={cx("h-1.5 w-1.5 rounded-full", tone.dot)} />{statusOf(o)}
+  </span>
+);
+
+/* ───────────── Carte d'une ressource ───────────── */
+function OfferCard({ o, requests, photos, programOf, onOpen }) {
+  const m = metaOf(o, requests, programOf);
+  const first = m.students[0];
+  const program = first && programOf(first);
+
+  const text = `${o.title || ""} ${o.description || ""}`;
+  const months = text.match(/(\d+)\s*mois/i)?.[1];
+  const duration = o.duration || (months && `${months} mois`);
+  const from = o.available_from
+    ? fmtDate(o.available_from)
+    : text.match(/à partir du (\d{1,2}(?:er)?\s+\S+\s+\d{4})/i)?.[1];
+  const level = text.match(/\b([LM][1-3])\b/)?.[1];
+
+  const formation = [program, level].filter(Boolean).join(", ");
+  const countLabel = m.count > 1 ? `${m.count} étudiants` : "Étudiant";
+  const title = formation ? `${countLabel} en ${formation}` : o.title;
 
   return (
-    <li className="h-full">
-      <button type="button" onClick={() => onOpen(o.id)}
-        className="group flex h-full w-full flex-col overflow-hidden rounded-[26px] border border-[#0B3445]/10 bg-white/75 text-left shadow-[0_1px_2px_rgba(11,31,51,.04)] transition duration-300 hover:border-[#16B8B1]/50 hover:shadow-[0_22px_44px_-22px_rgba(11,31,51,.3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16B8B1] dark:border-white/10 dark:bg-white/[0.06]">
-        {/* Bandeau */}
-        <div className={cx("relative flex items-center justify-between bg-gradient-to-br px-5 py-3.5 text-white", T.band)}>
-          <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
-          <div className="relative flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20"><Icon size={18} /></span>
-            <p className="text-[14px] font-bold leading-none">{LABELS.resType[o.type] || "Ressource"}</p>
-          </div>
-          <StatusPill status={o.status} dark />
+    <button type="button" onClick={() => onOpen(o)} className={cx(CARD, CARD_LINK, "group flex flex-col gap-4 p-4 text-left")}>
+      <span className="flex items-start gap-3">
+        <KindTile kind={m.kind} />
+        <span className="min-w-0 flex-1">
+          <span title={o.title} className={cx("line-clamp-2 block text-[14px] font-extrabold leading-snug", INK)}>{title}</span>
+          <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <StatusChip o={o} tone={m.tone} />
+            <span className={cx("text-[11px]", MUTED)}>
+              {m.kind.label}{duration ? ` de ${duration}` : ""}{o.created_at && `, ${ago(o.created_at)}`}
+            </span>
+          </span>
+        </span>
+        <ArrowRight size={16} className="mt-1 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#0F9691] motion-reduce:transform-none" />
+      </span>
+
+      <span className={cx(SUBTLE, "flex items-center gap-3 p-3")}>
+        {m.students.length ? <Stack items={m.students} photos={photos} size={36} max={3} /> : <Users size={18} className="text-[#0F9691]" />}
+        <span className="ml-1.5 min-w-0 flex-1">
+          <span className={cx("block text-[12.5px] font-bold leading-snug", INK)}>{first ? first.name : "Aucun étudiant"}</span>
+          <span className={cx("mt-0.5 block text-[11px] leading-snug", MUTED)}>{[program, level].filter(Boolean).join(", ")}</span>
+        </span>
+      </span>
+
+      {(duration || from) && (
+        <span className="grid grid-cols-2 gap-2">
+          {[["Durée", duration], ["Disponible dès", from]].map(([label, value]) => (
+            <span key={label} className={cx(SUBTLE, "block px-3 py-2")}>
+              <span className={cx("block text-[11px]", MUTED)}>{label}</span>
+              <b className={cx("block text-[12.5px]", INK)}>{value || "Non précisé"}</b>
+            </span>
+          ))}
+        </span>
+      )}
+
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className={cx(PILL, INK)}><Inbox size={12} className="text-amber-500" />{plural(m.mine.length, "demande")}{m.pending > 0 && <span className="text-amber-600">({m.pending})</span>}</span>
+        {/* ✅ Vocabulaire : « confirmés » au lieu de « acceptées » */}
+        <span className={cx(PILL, INK)}><Check size={12} className="text-[#16B8B1]" />{m.accepted} confirmé{m.accepted > 1 ? "s" : ""}</span>
+      </span>
+
+      <span className="mt-auto block border-t border-slate-100 pt-3 dark:border-white/10">
+        <span className="mb-2 flex items-center justify-between text-[11px]">
+          <span className={cx("flex items-center gap-1.5 font-semibold", MUTED)}><CalendarClock size={12} />{o.deadline ? `Réponse avant le ${fmtDate(o.deadline)}` : "Sans échéance"}</span>
+          {m.d !== null && <b className={m.dayColor}>{m.late ? "Dépassée" : m.d === 0 ? "Aujourd'hui" : `J-${m.d}`}</b>}
+        </span>
+        <Bar show={!!o.deadline} pct={m.pct} color={m.barColor} />
+      </span>
+    </button>
+  );
+}
+
+/* ───────────── Ligne de la vue "Liste" ───────────── */
+function OfferRow({ o, requests, photos, programOf, onOpen }) {
+  const m = metaOf(o, requests, programOf);
+  const program = m.students[0] ? m.programOf(m.students[0]) : null;
+  return (
+    <button type="button" onClick={() => onOpen(o)} className={cx(CARD, CARD_LINK, "group flex w-full items-center gap-4 p-3 text-left")}>
+      <KindTile kind={m.kind} />
+      <span className="min-w-0 flex-1">
+        <span title={o.title} className={cx("block truncate text-[13px] font-extrabold", INK)}>{o.title}</span>
+        <span className={cx("block truncate text-[11px]", MUTED)}>{m.kind.label}{o.created_at && `, ${ago(o.created_at)}`}{program ? `, ${program}` : ""}</span>
+      </span>
+      <span className="hidden sm:block">{m.students.length ? <Stack items={m.students} photos={photos} size={28} max={3} /> : null}</span>
+      <span className={cx("hidden w-20 text-[11.5px] md:block", MUTED)}><b className={cx("block text-[13px]", INK)}>{m.mine.length}</b>demande{m.mine.length > 1 ? "s" : ""}</span>
+      <span className="hidden w-32 md:block">
+        <span className="mb-1.5 flex justify-between text-[11px]"><span className={MUTED}>Échéance</span><b className={m.dayColor}>{m.d === null ? "-" : m.late ? "Dépassée" : `J-${m.d}`}</b></span>
+        <Bar show={!!o.deadline} pct={m.pct} color={m.barColor} />
+      </span>
+      <StatusChip o={o} tone={m.tone} />
+      <ArrowRight size={15} className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#0F9691] motion-reduce:transform-none" />
+    </button>
+  );
+}
+
+/* ───────────── Besoin d'entreprise ───────────── */
+function NeedCard({ n, photos, sent, canWrite, onPropose }) {
+  const [top, setTop] = useState(null);
+  useEffect(() => {
+    api.get(`/university/resources/needs/${n.id}/matches`).then((r) => setTop((r.data.matches || []).slice(0, 3))).catch(() => setTop([]));
+  }, [n.id]);
+  const best = top?.[0];
+  const kind = kindOf(n);
+  const d = daysLeft(n.deadline);
+  const skills = n.skills || [];
+
+  return (
+    <article className={cx(CARD, "flex flex-col gap-4 p-4")}>
+      <div className="flex items-start gap-3">
+        <span className="relative shrink-0">
+          <Avatar name={n.company?.name} src={n.company?.logo_url} size={44} />
+          <span className="absolute -bottom-1.5 -right-1.5"><KindTile kind={kind} small /></span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className={cx("truncate text-[11.5px] font-semibold", MUTED)}>{n.company?.name}</p>
+          <h3 className={cx("line-clamp-2 text-[14px] font-extrabold leading-snug", INK)} title={n.title}>{n.title}</h3>
         </div>
+        <Ring value={best?.total || 0} size={52} label="Meilleur profil" />
+      </div>
 
-        {/* Corps */}
-        <div className="flex flex-1 flex-col gap-4 p-5">
-          <h3 className="line-clamp-2 text-[16px] font-extrabold leading-snug tracking-tight text-[#0B3445] dark:text-white">{o.title}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        <span className={cx(PILL, "text-[#0F7F7A]")}><kind.icon size={12} />{kind.label}</span>
+        {n.duration && <span className={cx(PILL, INK)}><Clock size={12} className="text-[#0F9691]" />{n.duration}</span>}
+        {(n.location || n.city) && <span className={cx(PILL, INK)}><MapPin size={12} className="text-rose-400" />{n.location || n.city}</span>}
+        {n.deadline && <span className={cx(PILL, d !== null && d >= 0 && d <= 14 ? "text-amber-600" : INK)}><CalendarClock size={12} />{d !== null && d >= 0 ? `J-${d}` : "Clôturé"}</span>}
+        {skills.slice(0, 3).map((s, i) => <span key={i} className={CHIP}>{s.name || s}</span>)}
+        {skills.length > 3 && <span className={CHIP}>+{skills.length - 3}</span>}
+      </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1 text-[11.5px] font-semibold text-[#0B3445]/60 dark:bg-white/5 dark:text-slate-300"><Users size={12} />{plural(o.students_count, "étudiant", "étudiants")}</span>
-            {o.duration_months && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1 text-[11.5px] font-semibold text-[#0B3445]/60 dark:bg-white/5 dark:text-slate-300"><Clock size={12} />{o.duration_months} mois</span>}
-            {o.available_from && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1 text-[11.5px] font-semibold text-[#0B3445]/60 dark:bg-white/5 dark:text-slate-300"><CalendarDays size={12} />dès le {fmtDate(o.available_from)}</span>}
+      <div className={cx(SUBTLE, "mt-auto space-y-3 p-3")}>
+        <p className={cx("flex items-center justify-between text-[11.5px] font-bold", INK)}>
+          <span className="flex items-center gap-1.5"><GraduationCap size={13} className="text-[#0F9691]" />Meilleurs profils</span>
+          {top !== null && <span className={cx("font-semibold", MUTED)}>{plural(top.length, "profil")}</span>}
+        </p>
+        {top === null && <p className={cx("text-[11.5px]", MUTED)}>Analyse des profils…</p>}
+        {top !== null && !top.length && <p className={cx("text-[11.5px]", MUTED)}>Aucun profil correspondant</p>}
+        {(top || []).slice(0, 2).map((m, i) => (
+          <div key={m.student_id} className="flex items-center gap-2.5">
+            <span className="rounded-full ring-2 ring-white dark:ring-slate-900"><Avatar name={m.name} src={photos[m.student_id]} size={26} round="rounded-full" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                <span className={cx("truncate", i === 0 ? "font-extrabold" : "font-semibold", INK)}>{m.name}</span>
+                <b className={i === 0 ? "text-[#0F7F7A]" : MUTED}>{Math.round(m.total || 0)}%</b>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
+                <div className={cx("h-full rounded-full", i === 0 ? "bg-[#16B8B1]" : "bg-slate-300 dark:bg-slate-500")} style={{ width: `${Math.min(100, m.total || 0)}%` }} />
+              </div>
+            </div>
           </div>
+        ))}
+      </div>
 
-          {skills.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {skills.slice(0, 3).map((s) => <span key={s} className={cx("rounded-full px-2.5 py-1 text-[11px] font-semibold", T.chip)}>{s}</span>)}
-              {skills.length > 3 && <span className="self-center text-[11px] text-slate-400">+{skills.length - 3}</span>}
-            </div>
-          )}
+      {sent ? (
+        <p className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 py-2.5 text-[12px] font-extrabold text-teal-700 dark:bg-teal-400/10 dark:text-teal-300"><Check size={14} />Proposition envoyée</p>
+      ) : canWrite && n.company && <button type="button" onClick={() => onPropose(n)} className={cx(BTN, "w-full")}>Proposer des étudiants</button>}
+    </article>
+  );
+}
 
-          {/* Étudiants */}
-          {empty ? (
-            <div className="flex items-center gap-2.5 rounded-2xl bg-amber-50 px-3.5 py-3 text-[12px] font-semibold text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
-              <AlertCircle size={14} className="shrink-0" />Aucun étudiant associé à cette ressource
-            </div>
-          ) : (
-            <div className="flex items-center gap-3 rounded-2xl bg-white/50 px-3.5 py-3 dark:bg-white/5">
-              <Stack students={o.students} total={o.students_count} />
-              <p className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#0B3445]/60 dark:text-slate-300">
-                {names.join(", ")}{o.students_count > names.length && ` et ${o.students_count - names.length} autre${o.students_count - names.length > 1 ? "s" : ""}`}
+/* ───────────── Page ───────────── */
+export default function UniversityResources() {
+  const [sp, setSp] = useSearchParams();
+  const navigate = useNavigate();
+  const { data: me } = useFetch("/university/me");
+  const canWrite = ["owner", "admin", "internship_office"].includes(me?.role);
+  const offersQ = useFetch("/university/resources");
+  const reqsQ = useFetch("/university/resources/requests");
+  const needsQ = useFetch("/university/resources/needs");
+  const studentsQ = useFetch("/university/students", { verification_status: "verified", per_page: 100 });
+
+  const [q, setQ] = useState("");
+  const [status, setStatusFilter] = useState("all");
+  const [kindFilter, setKindFilter] = useState("all");
+  const [view, setView] = useState("cards");
+  const [byStage, setByStage] = useState(false);
+  const [reqFilter, setReqFilter] = useState("all");
+  const [need, setNeed] = useState(null);
+  const [syncedAt, setSyncedAt] = useState(new Date());
+  const [toast, notify] = useToast();
+  const [confirmNode, ask] = useUniConfirm();
+
+  /* Synchronisation : toutes les 30 s et au retour sur l'onglet */
+  const reloadRef = useRef(null);
+  const reload = () => { offersQ.reload(); reqsQ.reload(); needsQ.reload(); studentsQ.reload?.(); setSyncedAt(new Date()); };
+  reloadRef.current = reload;
+  useEffect(() => {
+    const run = () => !document.hidden && reloadRef.current();
+    const t = setInterval(run, 30000);
+    window.addEventListener("focus", run);
+    return () => { clearInterval(t); window.removeEventListener("focus", run); };
+  }, []);
+
+  const offers = offersQ.data?.offers || [];
+  const requests = reqsQ.data?.requests || [];
+  const needs = needsQ.data?.needs || [];
+  const students = studentsQ.data?.data || [];
+  const focused = offers.find((o) => o.id === Number(sp.get("focus"))) || null;
+
+  const photos = {};
+  students.forEach((s) => { photos[s.id] = s.avatar_url || s.user?.avatar_path; });
+  offers.forEach((o) => (o.students || []).forEach((s) => { photos[s.id] = s.avatar_url || photos[s.id]; }));
+
+  const studentById = Object.fromEntries(students.map((s) => [s.id, s]));
+  const programOf = (s) => s.program?.name || s.program_name || studentById[s.id]?.program?.name || null;
+
+  const active = offers.filter((o) => !["closed", "expired"].includes(o.status));
+  const taken = new Set(active.flatMap((o) => (o.students || []).map((s) => s.id)));
+  const published = offers.filter((o) => o.status === "published");
+  const pending = requests.filter((r) => r.status === "pending");
+  const accepted = requests.filter((r) => r.status === "accepted");
+  const declined = requests.filter((r) => r.status === "declined");
+  const live = requests.filter((r) => ["pending", "accepted"].includes(r.status));
+  const companies = new Set(requests.map((r) => r.company?.id)).size;
+  const sentFor = (n) => offers.some((o) => o.target_company?.id === n.company?.id && o.title === `Réponse : ${n.title}`.slice(0, 200));
+  const openNeeds = needs.filter((n) => !sentFor(n));
+  const dated = published.filter((o) => o.deadline && daysLeft(o.deadline) >= 0).sort((x, y) => daysLeft(x.deadline) - daysLeft(y.deadline));
+  const urgent = dated.filter((o) => daysLeft(o.deadline) <= 14);
+  const coverage = students.length ? Math.min(100, (taken.size / students.length) * 100) : 0;
+
+  const tab = sp.get("tab") || "overview";
+  const go = (t) => setSp({ tab: t });
+  const open = (o) => setSp({ tab, focus: String(o.id) });
+  const close = () => setSp({ tab });
+  const openRequest = (r) => navigate(`/university/resources/requests/${r.id ?? r}`);
+  const fail = (e) => notify(errMsg(e), "err");
+  const decline = (r) => ask({
+    title: "Refuser cette demande ?", text: `${r.company?.name} sera informée.`, danger: true, confirmLabel: "Refuser",
+    onYes: () => api.put(`/university/resources/requests/${r.id}`, { action: "decline" }).then(reload).catch(fail),
+  });
+  const setStatus = (o, s) => api.put(`/university/resources/${o.id}`, { status: s }).then(reload).catch(fail);
+  const del = (o) => ask({
+    title: "Supprimer cette ressource ?", text: "Les demandes associées seront aussi supprimées.", danger: true, confirmLabel: "Supprimer",
+    onYes: () => api.delete(`/university/resources/${o.id}`).then(() => { close(); reload(); }).catch(fail),
+  });
+  const exportCsv = () => {
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [["Titre", "Type", "Statut", "Nombre d'étudiants", "Étudiants", "Demandes", "Date limite", "Créée le"],
+      ...offers.map((o) => [o.title, kindOf(o).label, statusOf(o), o.students_count, (o.students || []).map((s) => s.name).join(", "), requests.filter((r) => r.offer?.id === o.id).length, o.deadline, o.created_at && fmtDate(o.created_at)])];
+    const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(";")).join("\n")], { type: "text/csv" }));
+    Object.assign(document.createElement("a"), { href: url, download: "ressources.csv" }).click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (offersQ.loading && !offersQ.data) return <Spinner />;
+
+  const stats = [
+    [Users, "blue", "Étudiants vérifiés", students.length, students],
+    [FileText, "violet", "Ressources publiées", published.length, published],
+    [Inbox, "amber", "Demandes reçues", requests.length, requests],
+    [Send, "teal", "Entreprises intéressées", companies, requests],
+  ];
+  const newThisMonth = (list) => list.filter((x) => Date.now() - new Date(x.created_at) < 30 * 86400000).length;
+
+  /* ✅ Vocabulaire : "Demandes traitées" retirée (l'université n'accepte plus) */
+  const checks = [
+    ["Étudiants vérifiés", students.length > 0],
+    ["Ressource publiée", published.length > 0],
+    ["Besoins couverts", openNeeds.length === 0],
+    ["Échéances sous contrôle", urgent.length === 0],
+  ];
+  const score = (checks.filter((c) => c[1]).length / checks.length) * 100;
+
+  /* ✅ Vocabulaire : "Traiter" → "Suivre" */
+  const actions = [
+    pending.length && { icon: Inbox, label: `Suivre ${plural(pending.length, "demande")} d'entreprise en cours`, run: () => go("requests") },
+    openNeeds.length && { icon: Building2, label: `Répondre à ${plural(openNeeds.length, "besoin")} d'entreprise`, run: () => go("needs") },
+    urgent.length && { icon: CalendarClock, label: `Vérifier ${plural(urgent.length, "échéance")} sous 14 jours`, run: () => go("mine") },
+  ].filter(Boolean);
+
+  /* ✅ Vocabulaire : "À traiter" → "En cours", "Traitée" → "Confirmée" */
+  const activity = [
+    ...requests.map((r) => ({ id: `r${r.id}`, at: r.created_at, who: r.company, title: `Demande de ${r.company?.name}`, sub: r.offer?.title, tag: r.status === "pending" ? "En cours" : "Confirmée", run: () => go("requests") })),
+    ...offers.map((o) => ({ id: `o${o.id}`, at: o.created_at, title: "Ressource créée", sub: o.title, tag: statusOf(o), run: () => open(o) })),
+  ].sort((x, y) => new Date(y.at) - new Date(x.at)).slice(0, 5);
+
+  const programs = Object.entries(students.reduce((m, x) => { const k = x.program?.name || "Sans filière"; m[k] = (m[k] || 0) + 1; return m; }, {}))
+    .sort((x, y) => y[1] - x[1]).slice(0, 5);
+
+  /* ✅ Onglet : "Demandes reçues" → "Demandes d'entreprises" */
+  const tabs = [["overview", "Vue d'ensemble"], ["mine", "Mes ressources", offers.length], ["needs", "Besoins des entreprises", openNeeds.length], ["requests", "Demandes d'entreprises", pending.length]];
+  const statuses = [...new Set(offers.map((o) => o.status))];
+  const statusLabel = (s) => LABELS.resStatus[s] || s;
+  const countOf = (s) => offers.filter((o) => s === "all" || o.status === s).length;
+  const kindIds = [...new Set(offers.map((o) => kindOf(o).id))];
+  const rows = offers.filter((o) => (status === "all" || o.status === status) && (kindFilter === "all" || kindOf(o).id === kindFilter) &&
+    `${o.title} ${(o.students || []).map((s) => s.name).join(" ")}`.toLowerCase().includes(q.toLowerCase()));
+  const shownRequests = live.filter((r) => reqFilter === "all" || r.status === reqFilter);
+
+  const pill = (on) => cx("rounded-full border px-3.5 py-1.5 text-[12px] font-bold transition active:scale-[0.97] motion-reduce:transition-none",
+    on ? "border-transparent bg-gradient-to-b from-[#1CC7C0] to-[#0F9691] text-white shadow-[0_6px_14px_-6px_rgba(15,150,145,0.8)]"
+      : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200");
+  const statusPill = (on) => cx("flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-bold transition motion-reduce:transition-none",
+    on ? "border-[#16B8B1]/60 bg-teal-50 text-[#0B2235] dark:bg-white/10 dark:text-white" : "border-transparent text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/10");
+
+  /* ✅ Vocabulaire : "Demandes en attente" → "Demandes en cours" ; hint "acceptée" → "confirmé" */
+  const summary = [
+    [FileText, "violet", "Ressources partagées", offers.length, `${published.length} publiée${published.length > 1 ? "s" : ""}`],
+    [Users, "blue", "Étudiants proposés", taken.size, `${Math.round(coverage)}% des vérifiés`],
+    [Inbox, "amber", "Demandes en cours", pending.length, `${accepted.length} confirmé${accepted.length > 1 ? "s" : ""}`],
+    [CalendarClock, "teal", "Échéances sous 14 j", urgent.length, urgent.length ? "À surveiller" : "Rien d'urgent"],
+  ];
+
+  const renderItems = (list) => view === "list" ? (
+    <div className="space-y-2">{list.map((o) => <OfferRow key={o.id} o={o} requests={requests} photos={photos} programOf={programOf} onOpen={open} />)}</div>
+  ) : (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+      {list.map((o) => <OfferCard key={o.id} o={o} requests={requests} photos={photos} programOf={programOf} onOpen={open} />)}
+    </div>
+  );
+
+  return (
+    <div className="space-y-5 font-['Plus_Jakarta_Sans',sans-serif]">
+      <PlacementHeader
+        students={students} takenIds={taken} requests={requests} openNeeds={openNeeds} dated={dated} photos={photos}
+        action={null} syncedAt={syncedAt} onReload={reload} onExport={exportCsv} onGo={go}
+        onStudents={() => navigate("/university/students")}
+      />
+
+      {/* Bannière d'alerte unifiée */}
+      {actions.length > 0 && (
+        <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-amber-50/90 to-orange-50/70 p-4 shadow-[0_8px_20px_-12px_rgba(245,158,11,0.5)] dark:border-amber-400/30 dark:from-amber-400/10 dark:via-amber-400/5 dark:to-orange-400/10 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3 sm:items-center">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-600 shadow-sm ring-1 ring-amber-200 dark:bg-amber-400/20 dark:text-amber-300 dark:ring-amber-400/30">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 9v4" /><path d="M12 17h.01" />
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-extrabold text-amber-900 dark:text-amber-100">
+                {actions.length} point{actions.length > 1 ? "s" : ""} nécessite{actions.length > 1 ? "nt" : ""} votre attention
+              </p>
+              <p className="text-[11.5px] font-medium text-amber-700/80 dark:text-amber-200/70">
+                Traitez ces éléments pour garder le circuit de placement à jour.
               </p>
             </div>
-          )}
-
-          {/* Délai */}
-          {o.deadline && (
-            <div className="mt-auto">
-              <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
-                <span className="text-slate-400">Réponse avant le {fmtDate(o.deadline)}</span>
-                <span className={cx("font-bold", dl !== null && dl < 0 ? "text-rose-500" : urgent ? "text-amber-600" : "text-[#0F9691]")}>{deadlineText(dl)}</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#0B3445]/10 dark:bg-white/10">
-                <div className={cx("h-full rounded-full transition-all duration-500", dl !== null && dl < 0 ? "bg-rose-400" : urgent ? "bg-amber-400" : "bg-gradient-to-r from-[#5EE0DA] to-[#16B8B1]")} style={{ width: `${progress}%` }} />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Pied */}
-        <div className="flex items-center justify-between border-t border-[#0B3445]/10 px-5 py-3 dark:border-white/10">
-          {o.pending_interests > 0 ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[11.5px] font-bold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"><Inbox size={12} />{plural(o.pending_interests, "demande", "demandes")}</span>
-          ) : (
-            <span className="text-[11.5px] text-slate-400">Aucune demande</span>
-          )}
-          <span className="inline-flex items-center gap-1 text-[12px] font-bold text-[#0F9691]">Ouvrir<ChevronRight size={14} className="transition group-hover:translate-x-0.5" /></span>
-        </div>
-      </button>
-    </li>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Ligne d'une ressource (vue liste)                                  */
-/* ------------------------------------------------------------------ */
-function OfferRow({ o, onOpen }) {
-  const T = TYPE_STYLE[o.type] || TYPE_STYLE.autre;
-  const Icon = T.icon;
-  const dl = daysLeft(o.deadline);
-  return (
-    <li>
-      <button type="button" onClick={() => onOpen(o.id)}
-        className="group flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-white/90 focus:outline-none focus-visible:bg-white/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#16B8B1] dark:hover:bg-white/5">
-        <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105", T.chip)}><Icon size={19} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-bold tracking-tight text-[#0B3445] dark:text-white">{o.title}</p>
-          <p className="mt-0.5 truncate text-[12px] text-slate-400">
-            {LABELS.resType[o.type]} · {plural(o.students_count, "étudiant", "étudiants")}
-            {o.duration_months && ` · ${o.duration_months} mois`}
-            {o.deadline && ` · réponse ${deadlineText(dl).toLowerCase()}`}
-          </p>
-        </div>
-        <div className="hidden shrink-0 sm:block">{o.students_count > 0 ? <Stack students={o.students} total={o.students_count} size={28} /> : <span className="text-[11.5px] font-semibold text-amber-600">Aucun étudiant</span>}</div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <StatusPill status={o.status} />
-          {o.pending_interests > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">{plural(o.pending_interests, "demande", "demandes")}</span>}
-        </div>
-        <ChevronRight size={16} className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-[#16B8B1]" />
-      </button>
-    </li>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Onglet « Mes ressources »                                          */
-/* ------------------------------------------------------------------ */
-const FILTERS = [["all", "Toutes"], ["published", "Publiées"], ["filled", "Pourvues"], ["closed", "Clôturées"]];
-
-function MyResources({ offers, loading, onOpen }) {
-  const [status, setStatus] = useState("all");
-  const [view, setView] = useState("grid");
-  const [q, setQ] = useState("");
-
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map(([id]) => [id, id === "all" ? offers.length : offers.filter((o) => o.status === id).length])), [offers]);
-  const rows = useMemo(
-    () => offers.filter((o) => (status === "all" || o.status === status) && (!q || norm(`${o.title} ${(o.skills || []).join(" ")}`).includes(norm(q)))),
-    [offers, status, q]
-  );
-
-  if (loading && !offers.length) return <Spinner />;
-  if (!offers.length) {
-    return (
-      <Card>
-        <Empty title="Aucune ressource publiée" text="Choisissez des étudiants vérifiés depuis l'Accueil : les entreprises sont notifiées automatiquement et leurs demandes arrivent ici."
-          action={<Link to="/university?tab=home"><Btn size="sm" variant="soft">Aller à l'Accueil</Btn></Link>} />
-      </Card>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#0B3445]/10 bg-white/75 p-2.5 shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
-        <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none]">
-          {FILTERS.map(([id, label]) => (
-            <button key={id} type="button" onClick={() => setStatus(id)} aria-pressed={status === id}
-              className={cx("inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold transition", status === id ? "bg-[#0B3445] text-white shadow-md dark:bg-[#16B8B1] dark:text-[#0B3445]" : "text-[#0B3445]/60 hover:bg-white/90 dark:text-slate-400 dark:hover:bg-white/5")}>
-              {label}<span className={cx("min-w-[20px] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold", status === id ? "bg-white/20" : "bg-white/60 dark:bg-white/10")}>{counts[id]}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div className="relative w-full sm:w-60">
-            <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" className="!h-10 !py-0 !pl-9" />
           </div>
-          <div className="flex rounded-full bg-white/60 p-1 dark:bg-white/5" role="group" aria-label="Affichage">
-            {[["grid", LayoutGrid, "Cartes"], ["list", List, "Liste"]].map(([id, Icon, label]) => (
-              <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} title={label} aria-label={label}
-                className={cx("flex h-8 w-8 items-center justify-center rounded-full transition", view === id ? "bg-white/75 text-[#0B3445] shadow-sm dark:bg-white/15 dark:text-white" : "text-slate-400 hover:text-[#0B3445] dark:hover:text-white")}>
-                <Icon size={15} />
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            {actions.map((a) => (
+              <button key={a.label} type="button" onClick={a.run}
+                className="group inline-flex items-center gap-2 rounded-xl border border-amber-300/70 bg-white/90 px-3 py-2 text-[12px] font-extrabold text-amber-800 shadow-sm transition hover:border-amber-400 hover:bg-amber-100 active:scale-[0.98] dark:border-amber-400/30 dark:bg-white/10 dark:text-amber-200 dark:hover:bg-amber-400/20">
+                <a.icon size={14} className="text-amber-600 dark:text-amber-300" />
+                {a.label}
+                <ChevronRight size={14} className="text-amber-500 transition group-hover:translate-x-0.5" />
               </button>
             ))}
           </div>
         </div>
-      </div>
-
-      {rows.length === 0 ? (
-        <Card><p className="px-5 py-12 text-center text-[13px] text-slate-400">Aucune ressource ne correspond.</p></Card>
-      ) : view === "grid" ? (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">{rows.map((o) => <OfferCard key={o.id} o={o} onOpen={onOpen} />)}</ul>
-      ) : (
-        <Card className="overflow-hidden"><ul className="divide-y divide-[#0B3445]/10 dark:divide-white/10">{rows.map((o) => <OfferRow key={o.id} o={o} onOpen={onOpen} />)}</ul></Card>
       )}
-    </div>
-  );
-}
 
-/* ------------------------------------------------------------------ */
-/*  Onglet « Besoins des entreprises » : triés par correspondance      */
-/* ------------------------------------------------------------------ */
-function Needs({ canWrite, offers, onPropose }) {
-  const { data, loading } = useFetch("/university/resources/needs");
+      {/* Onglets */}
+      <nav className={cx(CARD, "flex max-w-full gap-1 overflow-x-auto p-1.5")} aria-label="Sections">
+        {tabs.map(([id, label, n]) => (
+          <button key={id} type="button" onClick={() => go(id)} aria-current={tab === id ? "page" : undefined}
+            className={cx("flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-[12.5px] font-bold transition active:scale-[0.98] motion-reduce:transition-none",
+              tab === id ? "bg-gradient-to-b from-[#1CC7C0] to-[#0F9691] text-white shadow-[0_6px_14px_-6px_rgba(15,150,145,0.8)]" : cx("hover:bg-slate-50 dark:hover:bg-white/5", MUTED))}>
+            {label}
+            {n > 0 && <span className={cx("rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums", tab === id ? "bg-white/25 text-white" : "bg-slate-100 text-slate-500 dark:bg-white/10")}>{n}</span>}
+          </button>
+        ))}
+      </nav>
 
-  const mine = useMemo(() => {
-    const set = new Set();
-    offers.forEach((o) => {
-      (o.skills || []).forEach((s) => set.add(norm(s)));
-      (o.students || []).forEach((st) => (st.skills || []).forEach((s) => set.add(norm(s))));
-    });
-    return set;
-  }, [offers]);
-
-  const needs = useMemo(() => {
-    const list = (data?.needs || []).map((n) => {
-      const skills = n.skills || [];
-      const hit = skills.filter((s) => mine.has(norm(s)));
-      return { ...n, matched: hit, score: skills.length ? Math.round((hit.length / skills.length) * 100) : 0 };
-    });
-    return list.sort((a, b) => b.score - a.score);
-  }, [data, mine]);
-
-  if (loading && !data) return <Spinner />;
-  if (!needs.length) return <Card><Empty title="Aucun besoin publié" text="Les besoins en ressources des entreprises apparaîtront ici. Vous pourrez leur proposer vos étudiants en un clic." /></Card>;
-
-  return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))] gap-4">
-      {needs.map((n) => (
-        <article key={n.id} className="flex flex-col overflow-hidden rounded-[26px] border border-[#0B3445]/10 bg-white/75 shadow-[0_1px_2px_rgba(11,31,51,.04)] transition duration-300 hover:border-[#16B8B1]/50 hover:shadow-[0_22px_44px_-22px_rgba(11,31,51,.3)] dark:border-white/10 dark:bg-white/[0.06]">
-          <header className="flex items-center gap-3 border-b border-[#0B3445]/10 bg-white/50 px-5 py-3.5 dark:border-white/10 dark:bg-white/5">
-            <Avatar name={n.company?.name} src={n.company?.logo_url} size={42} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-bold text-[#0B3445] dark:text-white">{n.company?.name || "Entreprise"}</p>
-              <p className="truncate text-[11.5px] text-slate-400">{[n.company?.sector, n.company?.city].filter(Boolean).join(" · ") || "—"}</p>
+      {tab === "overview" && (
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {stats.map(([icon, tint, label, value, list], i) => {
+                const delta = newThisMonth(list);
+                return (
+                  <div key={label} className={cx(CARD, "p-4")}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-3"><Tile icon={icon} tint={tint} size={38} /><span className={cx("truncate text-[12.5px] font-bold", MUTED)}>{label}</span></div>
+                      <span className={cx("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-extrabold",
+                        delta > 0 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" : "bg-slate-100 text-slate-500 dark:bg-white/10")}>
+                        {delta > 0 ? <TrendingUp size={11} /> : <Minus size={11} />}{delta > 0 ? `+${delta}` : "Stable"}<span className="font-bold opacity-70">30 j</span>
+                      </span>
+                    </div>
+                    <div className="mt-4 flex items-end justify-between">
+                      <p className={cx("text-[32px] font-extrabold leading-none tracking-tight tabular-nums", INK)}>{value}</p>
+                      <Spark dates={list.map((x) => x.created_at)} id={i} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            {n.score > 0 && (
-              <span className={cx("inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold", n.score >= 60 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300" : "bg-[#16B8B1]/12 text-[#0F9691]")}>
-                {n.score}% de correspondance
-              </span>
-            )}
-          </header>
 
-          <div className="flex flex-1 flex-col p-5">
-            <h3 className="text-[16px] font-extrabold leading-snug tracking-tight text-[#0B3445] dark:text-white">{n.title}</h3>
-            {n.description && <p className="mt-1.5 line-clamp-3 text-[12.5px] leading-relaxed text-[#0B3445]/60 dark:text-slate-300">{n.description}</p>}
-            {(n.skills || []).length > 0 && (
-              <div className="mt-3.5 flex flex-wrap gap-1.5">
-                {n.skills.slice(0, 8).map((s) => {
-                  const ok = mine.has(norm(s));
-                  return <span key={s} className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", ok ? "bg-[#16B8B1]/12 text-[#0F9691]" : "bg-slate-100 text-[#0B3445]/60 dark:bg-white/10 dark:text-slate-300")}>{ok && <Check size={10} strokeWidth={3} />}{s}</span>;
-                })}
+            <Box title="Activité récente">
+              {!activity.length && <Nothing text="Aucune activité. Publiez une ressource pour commencer." />}
+              <div className="-mx-2 divide-y divide-slate-100 dark:divide-white/10">
+                {activity.map((x) => (
+                  <button key={x.id} type="button" onClick={x.run} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-white/5">
+                    {x.who ? <Avatar name={x.who.name} src={x.who.logo_url} size={38} /> : <Tile icon={FileText} tint="teal" size={38} />}
+                    <span className="min-w-0 flex-1">
+                      <span className={cx("block truncate text-[12.5px] font-bold", INK)}>{x.title}</span>
+                      <span className={cx("block truncate text-[11.5px]", MUTED)}>{x.sub}, {ago(x.at)}</span>
+                    </span>
+                    <span className={CHIP}>{x.tag}</span>
+                  </button>
+                ))}
               </div>
-            )}
+            </Box>
+
+            <Box title="Répartition par filière">
+              {!programs.length && <Nothing text="Aucun étudiant vérifié." />}
+              <div className="space-y-3.5">
+                {programs.map(([name, n]) => (
+                  <div key={name}>
+                    <div className={cx("mb-1.5 flex justify-between gap-2 text-[12px] font-semibold", INK)}><span className="truncate">{name}</span><span className={MUTED}>{plural(n, "étudiant")}</span></div>
+                    <div className="h-2 rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#7CEDE5] to-[#0F9691]" style={{ width: `${(n / students.length) * 100}%` }} /></div>
+                  </div>
+                ))}
+              </div>
+            </Box>
           </div>
 
-          {canWrite && n.company && (
-            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0B3445]/10 px-5 py-3 dark:border-white/10">
-              <p className="text-[11.5px] text-slate-400">{n.matched.length > 0 ? `${plural(n.matched.length, "compétence couverte", "compétences couvertes")}` : "Aucune compétence en commun pour l'instant"}</p>
-              <Btn size="sm" onClick={() => onPropose({ title: `Réponse : ${n.title}`, skills: n.skills, resource_request_id: n.id, target_company_id: n.company.id, target_company_name: n.company.name })}>
-                Proposer des étudiants
-              </Btn>
-            </footer>
-          )}
-        </article>
-      ))}
-    </div>
-  );
-}
+          <aside className="space-y-5">
+            <Box title="Santé du placement">
+              <div className="flex items-center gap-4">
+                <Ring value={score} size={84} label="Santé du placement" />
+                <p className={cx("text-[12px]", MUTED)}>{checks.filter((c) => c[1]).length} critères sur {checks.length} remplis</p>
+              </div>
+              <ul className="mt-4 space-y-2.5">
+                {checks.map(([label, ok]) => (
+                  <li key={label} className={cx("flex items-center gap-2.5 text-[12px] font-semibold", ok ? "text-[#0F7F7A]" : MUTED)}>
+                    <span className={cx("grid h-5 w-5 place-items-center rounded-full", ok ? "bg-[#16B8B1] text-white" : "border-2 border-dashed border-slate-300")}>{ok && <Check size={11} strokeWidth={3} />}</span>{label}
+                  </li>
+                ))}
+              </ul>
+            </Box>
 
-/* ------------------------------------------------------------------ */
-/*  Page                                                               */
-/* ------------------------------------------------------------------ */
-export default function UniversityResources() {
-  const [sp, setSp] = useSearchParams();
-  const navigate = useNavigate();
-  const tab = ["needs", "mine", "requests"].includes(sp.get("tab")) ? sp.get("tab") : "mine";
-  const focusId = Number(sp.get("focus")) || null;
-
-  const { data: me } = useFetch("/university/me");
-  const canWrite = ["owner", "admin", "internship_office"].includes(me?.role);
-
-  const offersQ = useFetch("/university/resources");
-  const reqsQ = useFetch("/university/resources/requests");
-  const rawOffers = offersQ.data?.offers || [];
-  const requests = reqsQ.data?.requests || [];
-  const pending = requests.filter((r) => r.status === "pending").length;
-
-  const offers = useMemo(() => {
-    const rank = (o) => (o.status === "published" ? 0 : o.status === "filled" ? 1 : 2);
-    return [...rawOffers].sort((a, b) =>
-      rank(a) - rank(b) ||
-      (b.pending_interests || 0) - (a.pending_interests || 0) ||
-      (daysLeft(a.deadline) ?? 9999) - (daysLeft(b.deadline) ?? 9999) ||
-      new Date(b.created_at) - new Date(a.created_at));
-  }, [rawOffers]);
-
-  const [publish, setPublish] = useState(null);
-  const [result, setResult] = useState(null);
-  const [done, setDone] = useState(null); // { title, text } : fenêtre de succès
-  const [toast, notify] = useToast();
-  const [confirmNode, ask] = useUniConfirm();
-
-  const reloadAll = () => { offersQ.reload(); reqsQ.reload(); };
-  const setTab = (t) => setSp({ tab: t });
-  const openOffer = (id) => setSp({ tab: "mine", focus: String(id) });
-  const closeOffer = () => setSp({ tab: "mine" });
-  const focused = focusId ? offers.find((o) => o.id === focusId) : null;
-
-  const priorities = useMemo(() => {
-    const list = [];
-    if (pending > 0) list.push({ id: "requests", tone: "amber", icon: Inbox, text: plural(pending, "demande à traiter", "demandes à traiter"), action: () => setSp({ tab: "requests" }) });
-    offers.filter((o) => o.status === "published").forEach((o) => {
-      const d = daysLeft(o.deadline);
-      if (d !== null && d < 0) list.push({ id: `late-${o.id}`, tone: "rose", icon: AlertCircle, text: `Délai dépassé · ${o.title}`, action: () => openOffer(o.id) });
-      else if (d !== null && d <= 7) list.push({ id: `soon-${o.id}`, tone: "amber", icon: Clock, text: `Réponse ${deadlineText(d).toLowerCase()} · ${o.title}`, action: () => openOffer(o.id) });
-      if (o.students_count === 0) list.push({ id: `empty-${o.id}`, tone: "amber", icon: Users, text: `Sans étudiant · ${o.title}`, action: () => openOffer(o.id) });
-    });
-    return list.slice(0, 4);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offers, pending]);
-
-  const setStatus = (o, status) => api.put(`/university/resources/${o.id}`, { status })
-    .then(() => { reloadAll(); setDone({ title: "Statut mis à jour", text: `La ressource « ${o.title} » est maintenant « ${LABELS.resStatus[status] || status} ».` }); })
-    .catch((e) => notify(errMsg(e), "err"));
-  const del = (o) => ask({
-    title: "Supprimer cette ressource ?", text: "Les demandes associées seront aussi supprimées.", danger: true, confirmLabel: "Supprimer",
-    onYes: () => api.delete(`/university/resources/${o.id}`)
-      .then(() => { closeOffer(); reloadAll(); setDone({ title: "Ressource supprimée", text: `« ${o.title} » et ses demandes associées ont été supprimées.` }); })
-      .catch((e) => notify(errMsg(e), "err")),
-  });
-  const accept = (r) => ask({
-    title: `Accepter la demande de ${r.company?.name} ?`,
-    text: `Automatiquement : le partenariat est activé, les ${r.offer.students_count} étudiant(s) sont placés, des conventions en brouillon sont créées, et chacun est notifié.`,
-    confirmLabel: "Accepter et lancer le processus",
-    onYes: () => api.put(`/university/resources/requests/${r.id}`, { action: "accept" })
-      .then((res) => { closeOffer(); setResult({ company: r.company?.name, ...res.data.summary }); reloadAll(); })
-      .catch((e) => notify(errMsg(e), "err")),
-  });
-  const decline = (r) => ask({
-    title: "Refuser cette demande ?", text: `${r.company?.name} sera informée.`, danger: true, confirmLabel: "Refuser",
-    onYes: () => api.put(`/university/resources/requests/${r.id}`, { action: "decline" })
-      .then(() => { reloadAll(); setDone({ title: "Demande refusée", text: `${r.company?.name} a été informée de votre décision.` }); })
-      .catch((e) => notify(errMsg(e), "err")),
-  });
-
-  return (
-    <div className="space-y-6 font-['Plus_Jakarta_Sans',sans-serif]">
-      <Header offers={offers} pending={pending} priorities={priorities} />
-
-      <div>
-        <Tabs value={tab} onChange={setTab} tabs={[
-          { id: "needs", label: "Besoins des entreprises" },
-          { id: "mine", label: "Mes ressources", count: offers.length || undefined },
-          { id: "requests", label: "Demandes reçues", count: pending || undefined },
-        ]} />
-
-        <div className="mt-5">
-          {tab === "needs" && <Needs canWrite={canWrite} offers={offers} onPropose={setPublish} />}
-          {tab === "mine" && <MyResources offers={offers} loading={offersQ.loading} onOpen={openOffer} />}
-          {tab === "requests" && <RequestsTab rows={requests} loading={reqsQ.loading} canWrite={canWrite} onAccept={accept} onDecline={decline} />}
+            <Box title="Prochaines échéances" onMore={() => go("mine")}>
+              {!dated.length && <Nothing text="Aucune échéance." />}
+              <div className="divide-y divide-slate-100 dark:divide-white/10">
+                {dated.slice(0, 4).map((o) => (
+                  <button key={o.id} type="button" onClick={() => open(o)} className="flex w-full items-center gap-3 py-3 text-left first:pt-0 last:pb-0">
+                    <span className={cx(SUBTLE, "w-12 shrink-0 py-1.5 text-center", INK)}>
+                      <b className="block text-[16px] leading-none">{new Date(o.deadline).getDate()}</b>
+                      <span className={cx("text-[10.5px]", MUTED)}>{new Date(o.deadline).toLocaleDateString("fr-FR", { month: "short" })}</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className={cx("block truncate text-[12.5px] font-bold", INK)}>{o.title}</span>
+                      <span className={cx("text-[11.5px] font-semibold", daysLeft(o.deadline) <= 14 ? "text-amber-600" : MUTED)}>Dans {daysLeft(o.deadline)} j</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </Box>
+          </aside>
         </div>
-      </div>
+      )}
 
-      <OfferDrawer offer={focused} requests={focused ? requests.filter((r) => r.offer.id === focused.id) : []} canWrite={canWrite}
-        onClose={closeOffer} onStatus={setStatus} onDelete={del} onAccept={accept} onDecline={decline}
-        onOpenRequest={(id) => navigate(`/university/resources/requests/${id}`)} />
+      {tab === "mine" && (
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {summary.map(([icon, tint, label, value, hint]) => (
+              <div key={label} className={cx(CARD, "flex items-center gap-3 p-4")}>
+                <Tile icon={icon} tint={tint} size={42} />
+                <div className="min-w-0">
+                  <p className={cx("truncate text-[12px] font-semibold", MUTED)}>{label}</p>
+                  <p className={cx("text-[22px] font-extrabold leading-tight tabular-nums", INK)}>{value}</p>
+                  <p className="truncate text-[11.5px] font-bold text-[#0F9691]">{hint}</p>
+                </div>
+              </div>
+            ))}
+          </div>
 
-      <PublishResourceModal open={publish !== null} preset={publish || {}} onClose={() => setPublish(null)}
-        onPublished={() => { reloadAll(); setSp({ tab: "mine" }); }} />
+          <section className={cx(CARD, "space-y-3 p-3")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className={cx(FIELD, "flex min-w-[220px] flex-1 items-center gap-2")}>
+                <Search size={15} className="text-slate-400" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une ressource ou un étudiant…" className={cx("w-full bg-transparent outline-none", INK)} />
+              </label>
+              <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} aria-label="Filtrer par type" className={cx(FIELD, "font-semibold", INK)}>
+                <option value="all">Tous les types</option>
+                {kindIds.map((k) => <option key={k} value={k}>{KINDS[k].label}</option>)}
+              </select>
+              <button type="button" onClick={() => setByStage((v) => !v)} aria-pressed={byStage}
+                className={cx("flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-[12.5px] font-bold transition active:scale-[0.98] motion-reduce:transition-none",
+                  byStage ? "border-[#16B8B1]/60 bg-teal-50 text-[#0F7F7A]" : "border-slate-200 bg-white text-slate-600 hover:border-[#16B8B1]/60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200")}>
+                <Layers size={14} />Par étape
+              </button>
+              <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-white/5" role="group" aria-label="Affichage">
+                {[["cards", "Cartes", LayoutGrid], ["list", "Liste", ListIcon]].map(([id, label, Icon]) => (
+                  <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id}
+                    className={cx("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-bold transition motion-reduce:transition-none", view === id ? "bg-white text-[#0B2235] shadow-sm dark:bg-white/20 dark:text-white" : MUTED)}>
+                    <Icon size={14} />{label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      <UniDone open={!!result} title="Collaboration lancée" text={result ? `Votre accord avec ${result.company} est enregistré.` : ""}
-        onClose={() => setResult(null)} closeLabel="Terminer"
-        primary={result?.convention_ids?.[0] ? { label: "Ouvrir la convention", onClick: () => navigate(`/conventions/${result.convention_ids[0]}`) } : undefined}>
-        {result && (
-          <ul className="space-y-2 rounded-2xl bg-white/50 p-4 text-[13px] text-[#0B3445] dark:bg-white/5 dark:text-white">
-            <li>✓ {plural(result.students, "étudiant placé", "étudiants placés")}</li>
-            <li>✓ {plural(result.conventions, "convention en brouillon créée", "conventions en brouillon créées")}</li>
-            <li>✓ {result.partnership_created ? "Partenariat activé" : "Partenariat déjà actif"}</li>
-          </ul>
-        )}
-      </UniDone>
+            <div className="flex gap-1 overflow-x-auto pb-0.5">
+              {["all", ...statuses].map((s) => (
+                <button key={s} type="button" onClick={() => setStatusFilter(s)} aria-pressed={status === s} className={statusPill(status === s)}>
+                  {s !== "all" && <span className={cx("h-2 w-2 rounded-full", toneOf(s).dot)} />}
+                  <span>{s === "all" ? "Toutes" : statusLabel(s)}</span>
+                  <span className={cx("text-[11px] tabular-nums", status === s ? "text-[#0F9691]" : MUTED)}>{countOf(s)}</span>
+                </button>
+              ))}
+            </div>
 
-      <SuccessModal open={!!done} title={done?.title} text={done?.text} onClose={() => setDone(null)} />
+            <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10" aria-hidden="true">
+              {statuses.map((s) => countOf(s) > 0 && <span key={s} title={`${statusLabel(s)} : ${countOf(s)}`} className={cx("h-full rounded-full", toneOf(s).dot)} style={{ flex: countOf(s) }} />)}
+            </div>
+          </section>
+
+          {!rows.length && <Nothing text="Aucune ressource ne correspond." />}
+          {rows.length > 0 && !byStage && renderItems(rows)}
+          {rows.length > 0 && byStage && statuses.map((s) => {
+            const list = rows.filter((o) => o.status === s);
+            return list.length ? (
+              <section key={s} className="space-y-3">
+                <h3 className={cx("flex items-center gap-2 px-1 text-[13px] font-extrabold", INK)}>
+                  <span className={cx("h-2 w-2 rounded-full", toneOf(s).dot)} />{statusLabel(s)}<span className={cx("text-[12px] font-semibold", MUTED)}>{list.length}</span>
+                </h3>
+                {renderItems(list)}
+              </section>
+            ) : null;
+          })}
+        </>
+      )}
+
+      {tab === "needs" && (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4">
+          {needs.map((n) => <NeedCard key={n.id} n={n} photos={photos} sent={sentFor(n)} canWrite={canWrite} onPropose={setNeed} />)}
+          {!needs.length && <Nothing text="Aucun besoin publié." />}
+        </div>
+      )}
+
+      {tab === "requests" && (
+        <>
+          {/* ✅ Vocabulaire : "En attente" → "En cours" ; "Acceptées" → "Placements confirmés" */}
+          <div className="flex flex-wrap gap-2">
+            {[["all", "Toutes", live.length], ["pending", "En cours", pending.length], ["accepted", "Placements confirmés", accepted.length]].map(([id, label, n]) => (
+              <button key={id} type="button" onClick={() => setReqFilter(id)} aria-pressed={reqFilter === id} className={pill(reqFilter === id)}>{label} ({n})</button>
+            ))}
+            {declined.length > 0 && <span className={cx("ml-auto self-center text-[11.5px]", MUTED)}>{plural(declined.length, "demande")} refusée{declined.length > 1 ? "s" : ""}</span>}
+          </div>
+          <div className={cx("grid items-start gap-4", shownRequests.length > 1 && "2xl:grid-cols-2")}>
+            {shownRequests.map((r) => <Track key={r.id} request={r} photos={photos} canWrite={canWrite} onDecline={decline} onOpen={openRequest} notify={notify} onChanged={reload} />)}
+            {!shownRequests.length && <Nothing text="Aucune demande en cours." />}
+          </div>
+        </>
+      )}
+
+      {need && <MatchModal need={need} photos={photos} taken={taken} notify={notify} onClose={() => setNeed(null)}
+        onSent={() => { setNeed(null); reload(); notify("Proposition envoyée à l'entreprise"); }} />}
+      <OfferDrawer offer={focused} requests={focused ? requests.filter((r) => r.offer?.id === focused.id) : []} canWrite={canWrite}
+        onClose={close} onStatus={setStatus} onDelete={del} onAccept={openRequest} onDecline={decline} onOpenRequest={openRequest} />
       {confirmNode}{toast}
     </div>
   );

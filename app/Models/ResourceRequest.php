@@ -44,11 +44,22 @@ class ResourceRequest extends Model
     public function likes() { return $this->hasMany(ResourceRequestLike::class); }
     public function comments() { return $this->hasMany(ResourceRequestComment::class); }
 
-    public function scopePublished(Builder $q): Builder
-    {
-        return $q->where('status', 'published')
-                 ->where(fn ($sq) => $sq->whereNull('expires_at')->orWhere('expires_at', '>=', now()));
-    }
+   public function scopePublished(Builder $q): Builder
+{
+    return $q->whereIn('status', ['published', 'expired'])
+        ->where(function ($sq) {
+            // soit la date limite n'est pas passée
+            $sq->where(function ($d) {
+                $d->where('status', 'published')
+                  ->where(fn ($e) => $e->whereNull('expires_at')
+                      ->orWhere('expires_at', '>=', now()->toDateString()));
+            })
+            // soit il reste au moins un poste
+            ->orWhereRaw("(select count(*) from proposals
+                where proposals.resource_request_id = resource_requests.id
+                and proposals.status = 'accepted') < coalesce(resource_requests.positions_count, 1)");
+        });
+}
 
     public function scopeNotExpired(Builder $q): Builder
     {
@@ -75,19 +86,29 @@ class ResourceRequest extends Model
         });
     }
 
-    public function getDisplayStatusAttribute(): string
-    {
-        if ($this->status === 'published' && $this->expires_at && $this->expires_at < now()->startOfDay()) {
-            return 'expired';
-        }
+   public function getDisplayStatusAttribute(): string
+{
+    if (!in_array($this->status, ['published', 'expired'])) {
         return $this->status;
     }
 
-    public function getDaysUntilExpiryAttribute(): ?int
-    {
-        if (!$this->expires_at) return null;
-        return max(0, (int) Carbon::now()->startOfDay()->diffInDays($this->expires_at, false));
+    if ($this->remaining_positions > 0) {
+        return 'published';
     }
+
+    $datePassee = $this->expires_at && $this->expires_at->lt(now()->startOfDay());
+
+    return ($this->status === 'expired' || $datePassee) ? 'expired' : 'published';
+}
+public function getDaysUntilExpiryAttribute(): ?int
+{
+    if (!$this->expires_at) return null;
+
+    $jours = (int) Carbon::now()->startOfDay()->diffInDays($this->expires_at, false);
+
+    // date dépassée mais demande encore ouverte : pas de compte à rebours
+    return $jours < 0 ? null : $jours;
+}
 
     public function getStatusLabelAttribute(): string
     {
@@ -103,10 +124,9 @@ class ResourceRequest extends Model
     }
 
     public function getIsOpenAttribute(): bool
-    {
-        return $this->display_status === 'published'
-            && $this->proposals()->whereIn('status', ['sent', 'viewed', 'accepted'])->count() < $this->positions_count;
-    }
+{
+    return $this->display_status === 'published' && $this->remaining_positions > 0;
+}
 
     public function getIsTalentRequestAttribute(): bool
     {
